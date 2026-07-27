@@ -4,7 +4,7 @@
 ![Stack](https://img.shields.io/badge/Stack-React_19_%7C_Vite_%7C_TypeScript-61DAFB?logo=react&logoColor=black)
 ![Canvas](https://img.shields.io/badge/Canvas-React_Flow-FF6B6B)
 
-The React frontend for [LLMOps Studio](../LLMOpsStudio/llmops-studio) — a drag-and-drop DAG canvas for building LLM evaluation pipelines, plus standalone tabs for each independent laboratory (RAG Benchmark, PromptOps, Schema, Review, Memory, Batch/Golden-Dataset Evaluation).
+The React frontend for [LLMOps Studio](../llmops-studio) — a drag-and-drop DAG canvas for building LLM evaluation pipelines, plus standalone tabs for each independent laboratory (RAG Benchmark, PromptOps, Schema, Review, Memory, Batch/Golden-Dataset Evaluation).
 
 ## What it does
 
@@ -49,7 +49,7 @@ graph TD
 **Docker (recommended, part of the full stack):**
 
 ```bash
-cd ../LLMOpsPlatform/llmops-platform
+cd ../llmops-platform
 docker compose up --build
 ```
 
@@ -59,10 +59,14 @@ The UI is served by nginx on `http://localhost:5173`.
 
 ```bash
 npm install
-npm run dev
+npm run dev      # dev server, http://localhost:3000
+npm run build    # production build to dist/
+npm run preview  # serve the production build locally
+npm run lint     # type-check with tsc --noEmit
+npm test         # run the Vitest suite
 ```
 
-By default the dev server runs on port 3000 (see `vite.config.ts` / `package.json`); the Studio Core API is expected at `http://localhost:8000` (see `VITE_API_BASE_URL` handling in `src/lib/api.ts`) and each lab's own port as listed in the component map above. Make sure the backend services are running first — see the [platform README](../LLMOpsPlatform/llmops-platform/README.md).
+By default the dev server runs on port 3000 (see `vite.config.ts` / `package.json`); the Studio Core API is expected at `http://localhost:8000` (see `VITE_API_BASE_URL` handling in `src/lib/api.ts`) and each lab's own port as listed in the component map above. Make sure the backend services are running first — see the [platform README](../llmops-platform/README.md).
 
 ## Project Structure
 
@@ -81,5 +85,4 @@ src/
 
 ## Known Limitations
 
-- No automated test suite yet (component tests are on the roadmap).
 - Lab tab base URLs are hardcoded to `localhost:<port>` rather than being environment-configurable — fine for local/Docker Compose use, but would need to change for a remote deployment.
