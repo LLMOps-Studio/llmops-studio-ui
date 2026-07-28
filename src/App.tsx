@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { motion } from 'motion/react';
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { Dashboard } from './components/labs/Dashboard';
@@ -79,17 +80,33 @@ export default function App() {
 
       <div className="flex-1 flex flex-col h-full overflow-hidden">
         <Header theme={theme} toggleTheme={toggleTheme} activeTabTitle={activeTabTitle} />
-        <main className={`flex-1 overflow-y-auto ${activeTab === 'studio' ? '' : 'p-6'}`}>
-          {TABS.filter(tab => visitedTabs.has(tab.id)).map(tab => (
-            <div
-              key={tab.id}
-              // hidden (not unmounted) when inactive -- keeps component state alive
-              style={{ display: activeTab === tab.id ? 'block' : 'none' }}
-              className={tab.noPadding ? 'h-full w-full' : 'max-w-7xl mx-auto h-full'}
-            >
-              {tab.render()}
-            </div>
-          ))}
+        <main className="flex-1 relative overflow-hidden">
+          {TABS.filter(tab => visitedTabs.has(tab.id)).map(tab => {
+            const isActive = activeTab === tab.id;
+            return (
+              <motion.div
+                key={tab.id}
+                // Kept mounted (never unmounted) when inactive -- only opacity
+                // and pointer-events change -- so component state stays alive
+                // across tab switches. `display: none` would kill the
+                // crossfade transition outright (an element can't animate
+                // opacity while display:none removes it from the render
+                // tree), so visibility is opacity/pointer-events-driven
+                // instead, with every tab absolutely stacked in the same box.
+                initial={false}
+                animate={{ opacity: isActive ? 1 : 0, y: isActive ? 0 : 4 }}
+                transition={{ duration: 0.2, ease: 'easeOut' }}
+                aria-hidden={!isActive}
+                className={`absolute inset-0 overflow-y-auto ${isActive ? '' : 'pointer-events-none'} ${
+                  tab.noPadding ? 'h-full w-full' : 'p-6'
+                }`}
+              >
+                <div className={tab.noPadding ? 'h-full w-full' : 'max-w-7xl mx-auto h-full'}>
+                  {tab.render()}
+                </div>
+              </motion.div>
+            );
+          })}
         </main>
       </div>
     </div>

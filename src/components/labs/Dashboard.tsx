@@ -3,8 +3,20 @@ import {
   LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
 } from 'recharts';
 import axios from 'axios';
+import { motion, type Variants } from 'motion/react';
 import { API_BASE_URL } from '../../lib/api';
 import { Download, FileText, Activity } from 'lucide-react';
+
+// Cards cascade in shortly after one another, instead of appearing all at
+// once, via staggerChildren on the shared parent below.
+const containerVariants: Variants = {
+  hidden: {},
+  visible: { transition: { staggerChildren: 0.08 } },
+};
+const cardVariants: Variants = {
+  hidden: { opacity: 0, y: 12 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.35, ease: 'easeOut' } },
+};
 
 interface RunData {
   experiment_id: string;
@@ -104,8 +116,13 @@ export const Dashboard: React.FC = () => {
   }
 
   return (
-    <div className="h-full w-full p-6 bg-gray-50 dark:bg-gray-950 overflow-y-auto font-sans">
-      <div className="mb-8 flex justify-between items-end">
+    <motion.div
+      variants={containerVariants}
+      initial="hidden"
+      animate="visible"
+      className="h-full w-full p-6 bg-gray-50 dark:bg-gray-950 overflow-y-auto font-sans"
+    >
+      <motion.div variants={cardVariants} className="mb-8 flex justify-between items-end">
         <div>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
             <Activity className="text-blue-500" /> Analytics & Hardware Profiling
@@ -120,10 +137,10 @@ export const Dashboard: React.FC = () => {
             <FileText size={16} /> Markdown
           </button>
         </div>
-      </div>
+      </motion.div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white dark:bg-gray-900 p-5 rounded-xl shadow-sm border border-gray-200 dark:border-gray-800">
+        <motion.div variants={cardVariants} className="bg-white dark:bg-gray-900 p-5 rounded-xl shadow-sm border border-gray-200 dark:border-gray-800">
           <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4">Accuracy Optimization (Score)</h3>
           <div className="h-72 w-full">
             {chartData.length === 0 ? (
@@ -146,9 +163,9 @@ export const Dashboard: React.FC = () => {
             </ResponsiveContainer>
             )}
           </div>
-        </div>
+        </motion.div>
 
-        <div className="bg-white dark:bg-gray-900 p-5 rounded-xl shadow-sm border border-gray-200 dark:border-gray-800">
+        <motion.div variants={cardVariants} className="bg-white dark:bg-gray-900 p-5 rounded-xl shadow-sm border border-gray-200 dark:border-gray-800">
           <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4">Edge Hardware Throughput (TPS)</h3>
           <div className="h-72 w-full">
             {chartData.length === 0 ? (
@@ -172,10 +189,10 @@ export const Dashboard: React.FC = () => {
             </ResponsiveContainer>
             )}
           </div>
-        </div>
+        </motion.div>
       </div>
-      
-      <div className="mt-8 bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-200 dark:border-gray-800 overflow-hidden">
+
+      <motion.div variants={cardVariants} className="mt-8 bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-200 dark:border-gray-800 overflow-hidden">
         <div className="px-5 py-4 border-b border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900/50">
           <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-200 uppercase tracking-wider">Evaluation Registry (MLflow)</h3>
         </div>
@@ -210,7 +227,7 @@ export const Dashboard: React.FC = () => {
             </tbody>
           </table>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };

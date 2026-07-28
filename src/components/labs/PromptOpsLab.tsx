@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { motion } from 'motion/react';
 import axios from 'axios';
 import { Play, Settings2, FileText, Download } from 'lucide-react';
 import { PROMPTOPS_LAB_URL, STUDIO_CORE_URL } from '../../lib/config';
@@ -219,14 +220,16 @@ export const PromptOpsLab: React.FC = () => {
                   {models.map(m => <option key={m} value={m}>{m}</option>)}
                 </select>
               </div>
-              <button
+              <motion.button
                 onClick={handleEvaluate}
                 disabled={isEvaluating || !canRun}
-                className={`w-full py-3 mt-2 rounded-xl font-bold text-white shadow-md transition-all flex justify-center items-center gap-2
-                  ${(isEvaluating || !canRun) ? 'bg-gray-400 dark:bg-gray-700 cursor-not-allowed opacity-70' : 'bg-blue-600 hover:bg-blue-700 active:scale-95'}`}
+                whileTap={{ scale: 0.96 }}
+                whileHover={{ scale: isEvaluating || !canRun ? 1 : 1.01 }}
+                className={`w-full py-3 mt-2 rounded-xl font-bold text-white shadow-md transition-colors flex justify-center items-center gap-2
+                  ${(isEvaluating || !canRun) ? 'bg-gray-400 dark:bg-gray-700 cursor-not-allowed opacity-70' : 'bg-blue-600 hover:bg-blue-700'}`}
               >
                 <span className="flex items-center gap-2"><Play size={16} /> Run Evaluation</span>
-              </button>
+              </motion.button>
             </div>
           </div>
         </div>

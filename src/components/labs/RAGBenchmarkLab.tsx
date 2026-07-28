@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
+import { motion } from 'motion/react';
 import { Play, FileSearch, BarChart2, UploadCloud, X } from 'lucide-react';
 import { RAG_LAB_URL, STUDIO_CORE_URL } from '../../lib/config';
 
@@ -238,14 +239,16 @@ export const RAGBenchmarkLab: React.FC = () => {
                 </div>
               </div>
 
-              <button
+              <motion.button
                 onClick={handleRunBenchmark}
                 disabled={isRunning || selectedModels.length === 0}
-                className={`w-full py-3 mt-2 rounded-xl font-bold text-white shadow-md transition-all flex justify-center items-center gap-2
-                  ${(isRunning || selectedModels.length === 0) ? 'bg-gray-400 dark:bg-gray-700 cursor-not-allowed opacity-70' : 'bg-blue-600 hover:bg-blue-700 active:scale-95'}`}
+                whileTap={{ scale: 0.96 }}
+                whileHover={{ scale: isRunning || selectedModels.length === 0 ? 1 : 1.01 }}
+                className={`w-full py-3 mt-2 rounded-xl font-bold text-white shadow-md transition-colors flex justify-center items-center gap-2
+                  ${(isRunning || selectedModels.length === 0) ? 'bg-gray-400 dark:bg-gray-700 cursor-not-allowed opacity-70' : 'bg-blue-600 hover:bg-blue-700'}`}
               >
                 <span className="flex items-center gap-2"><Play size={16} /> Run Benchmark</span>
-              </button>
+              </motion.button>
             </div>
           </div>
         </div>
