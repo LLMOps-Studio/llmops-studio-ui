@@ -48,16 +48,22 @@ describe('BatchEvalLab', () => {
   it('runs the batch evaluation and shows the accuracy metrics', async () => {
     vi.mocked(axios.post).mockResolvedValueOnce({
       data: {
-        metrics: {
-          total_tested: 4,
-          format_violations: 1,
-          strict_accuracy_percentage: 75,
-          format_penalty_percentage: 25,
+        status: 'success',
+        results_by_model: {
+          'phi3:latest': {
+            metrics: {
+              total_tested: 4,
+              format_violations: 1,
+              strict_accuracy_percentage: 75,
+              format_penalty_percentage: 25,
+            },
+            detailed_results: [
+              { query: 'q1', expected: 'BULLISH', actual: 'BULLISH', format_valid: true },
+              { query: 'q2', expected: 'BEARISH', actual: 'maybe', format_valid: false },
+            ],
+          },
         },
-        detailed_results: [
-          { query: 'q1', expected: 'BULLISH', actual: 'BULLISH', format_valid: true },
-          { query: 'q2', expected: 'BEARISH', actual: 'maybe', format_valid: false },
-        ],
+        comparisons: [],
       },
     });
 
@@ -81,7 +87,66 @@ describe('BatchEvalLab', () => {
     expect(await screen.findByText('75.0%')).toBeInTheDocument();
     expect(axios.post).toHaveBeenCalledWith(
       expect.stringContaining('/batch-evaluate'),
-      expect.objectContaining({ model: 'phi3:latest' }),
+      expect.objectContaining({ models: ['phi3:latest'] }),
+    );
+  });
+
+  it('runs a multi-model evaluation and shows a pairwise comparison', async () => {
+    vi.mocked(axios.get).mockResolvedValueOnce({
+      data: { models: ['phi3:latest', 'qwen2.5:3b'] },
+    });
+    vi.mocked(axios.post).mockResolvedValueOnce({
+      data: {
+        status: 'success',
+        results_by_model: {
+          'phi3:latest': {
+            metrics: {
+              total_tested: 2,
+              format_violations: 0,
+              strict_accuracy_percentage: 100,
+              format_penalty_percentage: 0,
+            },
+            detailed_results: [
+              { query: 'q1', expected: 'BULLISH', actual: 'BULLISH', format_valid: true },
+            ],
+          },
+          'qwen2.5:3b': {
+            metrics: {
+              total_tested: 2,
+              format_violations: 1,
+              strict_accuracy_percentage: 50,
+              format_penalty_percentage: 50,
+            },
+            detailed_results: [
+              { query: 'q1', expected: 'BULLISH', actual: 'maybe', format_valid: false },
+            ],
+          },
+        },
+        comparisons: [
+          { model_a: 'phi3:latest', model_b: 'qwen2.5:3b', p_value: 0.04, effect_size: 0.5, method: 'exact' },
+        ],
+      },
+    });
+
+    render(<BatchEvalLab />);
+
+    // Wait for model auto-discovery to populate the checkbox list.
+    await waitFor(() => expect(screen.getByText('qwen2.5:3b')).toBeInTheDocument());
+    fireEvent.click(screen.getByText('qwen2.5:3b'));
+
+    const file = makeJsonFile([{ query: 'q1', expected_output: 'BULLISH' }]);
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [file] } });
+    await waitFor(() =>
+      expect(screen.getByText('Dataset Loaded')).toBeInTheDocument(),
+    );
+
+    fireEvent.click(screen.getByText('Execute Batch Regression'));
+
+    expect(await screen.findByText('Pairwise Significance (McNemar)')).toBeInTheDocument();
+    expect(axios.post).toHaveBeenCalledWith(
+      expect.stringContaining('/batch-evaluate'),
+      expect.objectContaining({ models: ['phi3:latest', 'qwen2.5:3b'] }),
     );
   });
 });
