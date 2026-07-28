@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import { cn } from '../../lib/utils';
 import {
   LayoutDashboard,
@@ -48,14 +49,23 @@ export function Sidebar({ activeTab, setActiveTab }: SidebarProps) {
               key={item.id}
               onClick={() => setActiveTab(item.id)}
               className={cn(
-                'w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors',
+                'relative w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors',
                 isActive
-                  ? 'bg-primary-50 dark:bg-purple-600/10 text-primary-600 dark:text-purple-400'
+                  ? 'text-primary-600 dark:text-purple-400'
                   : 'text-gray-600 dark:text-gray-500 hover:bg-gray-100 dark:hover:bg-white/5 hover:text-gray-900 dark:hover:text-white'
               )}
             >
-              <Icon className="w-4 h-4" />
-              {item.label}
+              {isActive && (
+                <motion.div
+                  layoutId="active-nav-indicator"
+                  className="absolute inset-0 rounded-md bg-primary-50 dark:bg-purple-600/10"
+                  transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                />
+              )}
+              <span className="relative flex items-center gap-3">
+                <Icon className="w-4 h-4" />
+                {item.label}
+              </span>
             </button>
           );
         })}
@@ -64,7 +74,10 @@ export function Sidebar({ activeTab, setActiveTab }: SidebarProps) {
         <div className="text-xs text-gray-500 uppercase tracking-widest mb-2">Environment</div>
         <div className="flex items-center justify-between mb-1">
           <span className="text-sm font-medium text-gray-900 dark:text-gray-200">Local Node</span>
-          <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]"></span>
+          <span className="relative flex w-2 h-2">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span className="relative inline-flex w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]"></span>
+          </span>
         </div>
         <div className="flex items-center justify-between">
           <span className="text-sm font-medium text-gray-500 dark:text-gray-400">Cloud Hybrid</span>

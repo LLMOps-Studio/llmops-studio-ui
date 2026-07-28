@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
+import { motion } from 'motion/react';
 import { Play, Database, UploadCloud, BarChart2, CheckCircle, XCircle } from 'lucide-react';
 import { STUDIO_CORE_URL, RAG_LAB_URL } from '../../lib/config';
+import { AnimatedNumber } from '../ui/AnimatedNumber';
 
 interface DatasetItem {
   query: string;
@@ -288,14 +290,16 @@ export const BatchEvalLab: React.FC = () => {
                 </div>
               </div>
 
-              <button
+              <motion.button
                 onClick={handleRunBatchEvaluation}
                 disabled={isEvaluating || dataset.length === 0 || selectedModels.length === 0}
-                className={`w-full py-3 mt-4 rounded-xl font-bold text-white shadow-md transition-all flex justify-center items-center gap-2
-                  ${(isEvaluating || dataset.length === 0 || selectedModels.length === 0) ? 'bg-gray-400 dark:bg-gray-700 cursor-not-allowed opacity-70' : 'bg-emerald-600 hover:bg-emerald-700 active:scale-95'}`}
+                whileTap={{ scale: 0.96 }}
+                whileHover={{ scale: isEvaluating || dataset.length === 0 || selectedModels.length === 0 ? 1 : 1.01 }}
+                className={`w-full py-3 mt-4 rounded-xl font-bold text-white shadow-md transition-colors flex justify-center items-center gap-2
+                  ${(isEvaluating || dataset.length === 0 || selectedModels.length === 0) ? 'bg-gray-400 dark:bg-gray-700 cursor-not-allowed opacity-70' : 'bg-emerald-600 hover:bg-emerald-700'}`}
               >
                 <span className="flex items-center gap-2"><Play size={16} /> Execute Batch Regression</span>
-              </button>
+              </motion.button>
             </div>
           </div>
         </div>
@@ -346,10 +350,10 @@ export const BatchEvalLab: React.FC = () => {
                           <tr key={model} className="bg-white dark:bg-gray-900">
                             <td className="px-4 py-2 font-mono text-xs text-gray-800 dark:text-gray-200">{model}</td>
                             <td className="px-4 py-2 font-mono text-emerald-700 dark:text-emerald-300 font-semibold">
-                              {metrics.strict_accuracy_percentage.toFixed(1)}%
+                              <AnimatedNumber value={metrics.strict_accuracy_percentage} suffix="%" />
                             </td>
                             <td className="px-4 py-2 font-mono text-red-600 dark:text-red-400 font-semibold">
-                              {metrics.format_penalty_percentage.toFixed(1)}%
+                              <AnimatedNumber value={metrics.format_penalty_percentage} suffix="%" />
                             </td>
                             <td className="px-4 py-2 font-mono text-gray-600 dark:text-gray-400">
                               {metrics.format_violations} / {metrics.total_tested}

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import axios from 'axios';
 import { Play, Database, FileJson, AlertCircle, Plus, Trash2 } from 'lucide-react';
 import { SCHEMA_LAB_URL } from '../../lib/config';
@@ -191,18 +192,20 @@ export const SchemaLab: React.FC = () => {
             </div>
           )}
 
-          <button
+          <motion.button
             onClick={handleExtract}
             disabled={isExtracting || !rawText || !schemaIsValid}
-            className={`mt-4 w-full py-3 rounded-lg font-bold text-white shadow-md transition-all flex justify-center items-center gap-2
-              ${(isExtracting || !rawText || !schemaIsValid) ? 'bg-gray-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 active:scale-95'}`}
+            whileTap={{ scale: 0.96 }}
+            whileHover={{ scale: isExtracting || !rawText || !schemaIsValid ? 1 : 1.01 }}
+            className={`mt-4 w-full py-3 rounded-lg font-bold text-white shadow-md transition-colors flex justify-center items-center gap-2
+              ${(isExtracting || !rawText || !schemaIsValid) ? 'bg-gray-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'}`}
           >
             {isExtracting ? (
               <span className="animate-pulse flex items-center gap-2"><Play size={16} /> Extracting...</span>
             ) : (
               <span className="flex items-center gap-2"><Play size={16} /> Enforce Schema</span>
             )}
-          </button>
+          </motion.button>
         </div>
 
         {/* Right Column: Output Panel */}
