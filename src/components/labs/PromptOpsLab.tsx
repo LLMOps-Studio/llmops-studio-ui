@@ -9,7 +9,7 @@ export const PromptOpsLab: React.FC = () => {
   const [selectedPrompt, setSelectedPrompt] = useState('v1');
 
   // Auto-discovered from whichever Ollama studio-core is pointed at (was a
-  // hardcoded 3-model list before -- finwise_scribe_v1 or any other real
+  // hardcoded 3-model list before -- a fine-tuned or any other real
   // model could never appear here even once loaded and reachable).
   const [models, setModels] = useState<string[]>(['phi3:latest', 'qwen2.5:3b', 'llama3:8b']);
   const [selectedModel, setSelectedModel] = useState('phi3:latest');

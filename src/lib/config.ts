@@ -8,7 +8,7 @@
  * the exact same port mapping -- it breaks the moment the UI is opened
  * from another device, deployed to a server, or pointed at a differently
  * configured backend (e.g. an external Ollama / a remote LLMOps instance
- * used to evaluate a Finwise model).
+ * used to evaluate a fine-tuned model).
  *
  * Resolution order, highest priority first:
  *   1. window.__APP_CONFIG__  -- injected by docker-entrypoint.sh at

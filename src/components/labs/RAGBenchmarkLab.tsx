@@ -17,8 +17,8 @@ export const RAGBenchmarkLab: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   // Auto-discovered from whichever Ollama studio-core is pointed at (see
-  // src/lib/config.ts / docker-compose.finwise-eval.yml) -- was a
-  // hardcoded 3-model list before, so e.g. finwise_scribe_v1 could never
+  // src/lib/config.ts / docker-compose.host-ollama.yml) -- was a
+  // hardcoded 3-model list before, so e.g. a fine-tuned model could never
   // show up here even once it was actually loaded and reachable.
   const [availableModels, setAvailableModels] = useState<string[]>(['phi3:latest', 'qwen2.5:3b', 'llama3:8b']);
   const [selectedModels, setSelectedModels] = useState<string[]>(['phi3:latest']);
