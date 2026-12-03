@@ -45,7 +45,7 @@ interface BatchEvalResponse {
 
 export const BatchEvalLab: React.FC = () => {
   const [rawText, setRawText] = useState<string>(
-    "Market data indicates a sudden spike in trading volume coupled with a 5% price surge over the last 4 hours. Historically, this aligns with the P_8_V_9 neuro-symbolic token, indicating strong bullish momentum."
+    "ACME refund policy: customers can return an item within 45 days of delivery. Refunds go to the original payment method within 5 business days. Opened software is not refundable."
   );
 
   const [dataset, setDataset] = useState<DatasetItem[]>([]);
@@ -129,7 +129,7 @@ export const BatchEvalLab: React.FC = () => {
 
     try {
       const payload = {
-        experiment_name: "finwise_golden_dataset_eval",
+        experiment_name: "golden_dataset_eval",
         raw_text: rawText,
         dataset: dataset,
         models: selectedModels,

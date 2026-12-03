@@ -30,7 +30,7 @@ describe('BatchEvalLab', () => {
   it('parses an uploaded golden-dataset JSON file and enables the run button', async () => {
     render(<BatchEvalLab />);
 
-    const file = makeJsonFile([{ query: 'q1', expected_output: 'BULLISH' }]);
+    const file = makeJsonFile([{ query: 'q1', expected_output: 'APPROVED' }]);
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [file] } });
 
@@ -58,8 +58,8 @@ describe('BatchEvalLab', () => {
               format_penalty_percentage: 25,
             },
             detailed_results: [
-              { query: 'q1', expected: 'BULLISH', actual: 'BULLISH', format_valid: true },
-              { query: 'q2', expected: 'BEARISH', actual: 'maybe', format_valid: false },
+              { query: 'q1', expected: 'APPROVED', actual: 'APPROVED', format_valid: true },
+              { query: 'q2', expected: 'REJECTED', actual: 'maybe', format_valid: false },
             ],
           },
         },
@@ -70,8 +70,8 @@ describe('BatchEvalLab', () => {
     render(<BatchEvalLab />);
 
     const file = makeJsonFile([
-      { query: 'q1', expected_output: 'BULLISH' },
-      { query: 'q2', expected_output: 'BEARISH' },
+      { query: 'q1', expected_output: 'APPROVED' },
+      { query: 'q2', expected_output: 'REJECTED' },
     ]);
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [file] } });
@@ -107,7 +107,7 @@ describe('BatchEvalLab', () => {
               format_penalty_percentage: 0,
             },
             detailed_results: [
-              { query: 'q1', expected: 'BULLISH', actual: 'BULLISH', format_valid: true },
+              { query: 'q1', expected: 'APPROVED', actual: 'APPROVED', format_valid: true },
             ],
           },
           'qwen2.5:3b': {
@@ -118,7 +118,7 @@ describe('BatchEvalLab', () => {
               format_penalty_percentage: 50,
             },
             detailed_results: [
-              { query: 'q1', expected: 'BULLISH', actual: 'maybe', format_valid: false },
+              { query: 'q1', expected: 'APPROVED', actual: 'maybe', format_valid: false },
             ],
           },
         },
@@ -134,7 +134,7 @@ describe('BatchEvalLab', () => {
     await waitFor(() => expect(screen.getByText('qwen2.5:3b')).toBeInTheDocument());
     fireEvent.click(screen.getByText('qwen2.5:3b'));
 
-    const file = makeJsonFile([{ query: 'q1', expected_output: 'BULLISH' }]);
+    const file = makeJsonFile([{ query: 'q1', expected_output: 'APPROVED' }]);
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [file] } });
     await waitFor(() =>
