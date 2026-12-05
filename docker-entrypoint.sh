@@ -7,7 +7,6 @@
 set -eu
 
 : "${STUDIO_CORE_UPSTREAM:=http://studio-core:8000}"
-: "${STUDIO_CORE_URL:=http://localhost:8000/api/v1}"
 : "${RAG_LAB_URL:=http://localhost:8002}"
 : "${PROMPTOPS_LAB_URL:=http://localhost:8003}"
 : "${SCHEMA_LAB_URL:=http://localhost:8004}"
@@ -16,7 +15,6 @@ set -eu
 
 cat > /usr/share/nginx/html/config.js <<EOF
 window.__APP_CONFIG__ = {
-  STUDIO_CORE_URL: "${STUDIO_CORE_URL}",
   RAG_LAB_URL: "${RAG_LAB_URL}",
   PROMPTOPS_LAB_URL: "${PROMPTOPS_LAB_URL}",
   SCHEMA_LAB_URL: "${SCHEMA_LAB_URL}",
