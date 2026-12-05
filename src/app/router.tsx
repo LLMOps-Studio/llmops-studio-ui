@@ -1,0 +1,25 @@
+import { createBrowserRouter, Navigate } from 'react-router';
+import { AppShell } from '../layout/AppShell';
+import { HOME_PATH } from '../layout/navigation';
+import { LoginPage } from '../pages/LoginPage';
+
+/**
+ * Pages load on first visit, so the canvas and the chart libraries of the
+ * labs are not part of the first download.
+ */
+export const router = createBrowserRouter([
+  { path: '/login', element: <LoginPage /> },
+  {
+    element: <AppShell />,
+    children: [
+      { index: true, element: <Navigate to={HOME_PATH} replace /> },
+      { path: 'agents', lazy: async () => ({ Component: (await import('../pages/AgentsPage')).AgentsPage }) },
+      { path: 'studio', lazy: async () => ({ Component: (await import('../pages/LegacyPages')).LegacyStudioPage }) },
+      { path: 'labs/:lab', lazy: async () => ({ Component: (await import('../pages/LegacyPages')).LegacyLabPage }) },
+      { path: 'access', lazy: async () => ({ Component: (await import('../pages/AccessPage')).AccessPage }) },
+      { path: 'teams', lazy: async () => ({ Component: (await import('../pages/TeamsPage')).TeamsPage }) },
+      { path: 'audit', lazy: async () => ({ Component: (await import('../pages/AuditPage')).AuditPage }) },
+      { path: '*', lazy: async () => ({ Component: (await import('../pages/NotFoundPage')).NotFoundPage }) },
+    ],
+  },
+]);
