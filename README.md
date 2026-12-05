@@ -1,88 +1,161 @@
-# 🖥️ LLMOps Studio UI
+# LLMOps Studio UI
 
-![Status](https://img.shields.io/badge/Status-Active-brightgreen)
-![Stack](https://img.shields.io/badge/Stack-React_19_%7C_Vite_%7C_TypeScript-61DAFB?logo=react&logoColor=black)
-![Canvas](https://img.shields.io/badge/Canvas-React_Flow-FF6B6B)
+> Part of **[LLMOps Studio](https://github.com/LLMOps-Studio/llmops-platform)**: an on-prem station that measures LLM reliability with statistics and blocks bad releases in CI.
 
-The React frontend for [LLMOps Studio](../llmops-studio) — a drag-and-drop DAG canvas for building LLM evaluation pipelines, plus standalone tabs for each independent laboratory (RAG Benchmark, PromptOps, Schema, Review, Memory, Batch/Golden-Dataset Evaluation).
+**The web interface: the fleet of agent versions, release gates with their statistics, and a workflow canvas.**
 
-## What it does
+> **Language note.** This README uses ASD-STE100 Simplified Technical English: short sentences, active voice, one meaning for each word.
 
-- **Studio Canvas** — build evaluation DAGs visually with [React Flow](https://reactflow.dev/): drag node types onto the canvas, wire outputs to inputs, configure each node from a schema-driven side panel, and run the whole graph against the Studio Core API.
-- **Standalone lab tabs** — each laboratory also has a dedicated tab that talks directly to its own microservice, for quick one-off tests without building a full DAG.
-- **Live model discovery** — model pickers (both in the DAG node config panel and in lab tabs) are populated from `GET /api/v1/models`, which proxies whatever is actually pulled into the local Ollama instance, instead of a hardcoded list.
-- **Golden-dataset batch evaluation** — upload a JSON dataset, run it against the RAG pipeline, and get strict-accuracy / format-penalty metrics with a one-click CSV export for downstream analysis (e.g. a thesis methodology section).
+## Contents
 
-## Component Map
+- [Highlights](#highlights)
+- [Pages](#pages)
+- [Quick start](#quick-start)
+- [API client](#api-client)
+- [Workflow Studio](#workflow-studio)
+- [Configuration](#configuration)
+- [Tests](#tests)
+- [End-to-end demo](#end-to-end-demo)
+- [Project structure](#project-structure)
+- [Known limitations](#known-limitations)
 
-```mermaid
-graph TD
-    App["App.tsx"] --> Sidebar["Sidebar<br/>lab navigation"]
-    App --> Header
-    App --> Dashboard
-    App --> Studio["StudioCanvas<br/>React Flow DAG builder"]
-    App --> RAG["RAGBenchmarkLab tab<br/>:8002"]
-    App --> Prompt["PromptOpsLab tab<br/>:8003"]
-    App --> Schema["SchemaLab tab<br/>:8004"]
-    App --> Review["ReviewLab tab<br/>:8005"]
-    App --> Memory["MemoryLab tab<br/>:8006"]
-    App --> Batch["BatchEvalLab tab<br/>golden dataset regression"]
+## Highlights
 
-    Studio -->|"GET /api/v1/nodes, /projects, /models"| Core["Studio Core API :8000"]
-    Studio -->|"POST /api/v1/run-dag"| Core
-    RAG -->|"POST /benchmark, /batch-evaluate"| RagAPI["rag-benchmark-lab :8002"]
-    Prompt -->|"POST /evaluate"| PromptAPI["promptops-lab :8003"]
-    Schema -->|"POST /extract"| SchemaAPI["schema-lab :8004"]
-    Review -->|"POST /review"| ReviewAPI["review-lab :8005"]
-    Memory -->|"POST /chat"| MemoryAPI["memory-lab :8006"]
-```
+| Area | Function |
+|---|---|
+| Fleet | The production and candidate versions of each agent, with the Wilson 95% intervals, the latency and the baseline comparison of their latest gate. |
+| Release gates | Start a gate, follow its nodes live (SSE), read each check with its interval and threshold, download a Markdown report. |
+| Promotion | Stage changes in the limits of the team role. The API refuses a promotion without a `PASS` gate. |
+| Workflow Studio | A canvas with a palette from the node catalog, typed ports, config forms from JSON Schema, live validation, runs with live status, and YAML import and export. |
+| Access | Sign-in with a session cookie and CSRF protection. API keys. Users, teams and the audit log for admins. |
+| Typed API | The client types come from the OpenAPI document of studio-core. |
 
-## Tech Stack
+## Pages
 
-- **React 19 + TypeScript + Vite**
-- **[React Flow](https://reactflow.dev/)** for the DAG canvas
-- **Tailwind CSS** utility classes for styling (dark-mode aware)
-- **axios** for API calls, **lucide-react** for icons
+| Path | Page | Function |
+|---|---|---|
+| `/fleet` | Fleet | Agent versions with the figures of their latest gate. The home page. |
+| `/agents`, `/agents/{team}/{agent}` | Agents | The agent list. An agent page shows the versions, the spec next to the production spec, the gate history, and the gate and stage actions. |
+| `/gates`, `/gates/{id}` | Gate runs | The newest gate runs. A gate page shows the verdict in words, the checks, the workflow nodes, the report and a re-run. |
+| `/suites` | Suites | Each suite file with its dataset, scorer and thresholds. |
+| `/studio` | Workflow Studio | The canvas. `/studio?run={id}` shows the graph of a run with its node status. |
+| `/labs/{lab}` | Labs | The lab pages: RAG, Prompt, Schema, Memory, Review, Batch eval. |
+| `/access`, `/teams`, `/audit` | Operate | API keys, users, teams, the audit log. |
 
-## Quick Start
+The header shows the gateway status, the egress mode and the run queue.
 
-**Docker (recommended, part of the full stack):**
+## Quick start
+
+The platform stack serves the UI on `http://localhost:5173`:
 
 ```bash
 cd ../llmops-platform
-docker compose up --build
+make up
 ```
 
-The UI is served by nginx on `http://localhost:5173`.
-
-**Native development:**
+Development mode:
 
 ```bash
 npm install
-npm run dev      # dev server, http://localhost:3000
-npm run build    # production build to dist/
-npm run preview  # serve the production build locally
-npm run lint     # type-check with tsc --noEmit
-npm test         # run the Vitest suite
+STUDIO_API_PROXY=http://localhost:8000 npm run dev   # http://localhost:3000
 ```
 
-By default the dev server runs on port 3000 (see `vite.config.ts` / `package.json`); the Studio Core API is expected at `http://localhost:8000` (see `VITE_API_BASE_URL` handling in `src/lib/api.ts`) and each lab's own port as listed in the component map above. Make sure the backend services are running first — see the [platform README](../llmops-platform/README.md).
+The dev server sends `/api` to studio-core, thus the session cookie stays on one origin. Start studio-core first. See the [studio README](https://github.com/LLMOps-Studio/llmops-studio#quick-start).
 
-## Project Structure
+| Command | Function |
+|---|---|
+| `npm run dev` | Dev server on port 3000. |
+| `npm run build` | Production build to `dist/`. |
+| `npm run lint` | Type check (`strict`). |
+| `npm test` | Unit and component tests (Vitest). |
+| `npm run e2e` | The demo flow in a browser (Playwright). |
+| `npm run gen:api` | Generate `src/api/schema.d.ts` from `api/openapi.json`. |
+
+## API client
+
+`src/api/client.ts` makes one typed client with `openapi-fetch`. It sends the CSRF token on unsafe methods and changes an error status into an `ApiError`. `src/api/queries.ts` holds the TanStack Query hooks and their keys. Lists poll while a gate in them runs. `src/api/runEvents.ts` follows a run over SSE.
+
+When the API of studio-core changes, update the types:
+
+```bash
+cd ../llmops-studio && python -m llmops_studio.openapi ../llmops-studio-ui/api/openapi.json
+cd ../llmops-studio-ui && npm run gen:api
+```
+
+## Workflow Studio
+
+- The palette comes from `GET /api/v1/nodes`. Click a node type or drag it to the canvas.
+- A connection is possible only from an output to a free input of the same port type. The colour of a port shows its type.
+- The inspector makes the config form from the JSON Schema of the node config: text, numbers, booleans, enums, lists (one item for each line) and JSON for other shapes.
+- `POST /api/v1/workflows/validate` checks the graph 400 ms after each change. The issues show on their nodes.
+- **Run** starts the workflow. The nodes show their status, and the log shows the events.
+- **Export YAML** writes the file format of the `llmops` CLI. **Import YAML** reads it and puts the nodes in columns by their depth.
+- The browser keeps the last workflow between visits.
+
+## Configuration
+
+| Variable | Where | Default | Function |
+|---|---|---|---|
+| `STUDIO_API_PROXY` | dev server | `http://localhost:8000` | studio-core for `/api`. |
+| `STUDIO_CORE_UPSTREAM` | container | `http://studio-core:8000` | studio-core for `/api` in nginx. |
+| `RAG_LAB_URL`, `PROMPTOPS_LAB_URL`, `SCHEMA_LAB_URL`, `REVIEW_LAB_URL`, `MEMORY_LAB_URL` | container | `http://localhost:800x` | URLs of the lab services for the lab pages. |
+
+In development, the `VITE_*_LAB_URL` variables in `.env` set the lab URLs.
+
+## Tests
+
+```bash
+npm test
+```
+
+The tests use jsdom and a fetch stub (`src/test/render.tsx`). They need no backend.
+
+## End-to-end demo
+
+`e2e/demo.spec.ts` makes a team, an agent and a version through the API. Then it signs in, finds the version in the fleet, runs the `chat` gate, waits for the verdict, opens the workflow of the gate in the studio and signs out.
+
+Start studio-core with the mock gateway (no GPU, no network, no cost):
+
+```bash
+cd ../llmops-studio
+GATEWAY_CONFIG=ci/gateway-mock.yaml llmops-gateway serve --port 8080 &
+GATEWAY_URL=http://127.0.0.1:8080 STUDIO_ADMIN_USERNAME=admin \
+  STUDIO_ADMIN_PASSWORD=change-me-now uvicorn llmops_studio.app:app --port 8000 &
+cd ../llmops-studio-ui
+npm run dev &
+npx playwright install chromium
+E2E_PASSWORD=change-me-now npm run e2e
+```
+
+| Variable | Default | Function |
+|---|---|---|
+| `E2E_BASE_URL` | `http://localhost:3000` | The UI. |
+| `E2E_USERNAME`, `E2E_PASSWORD` | `admin`, none | A platform admin. Without a password, the test does not run. |
+| `E2E_MODEL` | `mock` | The model of the new version. |
+| `E2E_GATE_TIMEOUT_S` | `300` | The longest time for the gate. |
+
+## Project structure
 
 ```
 src/
+├── api/          # typed client, query hooks, SSE run events
+├── app/          # router, query client
+├── auth/         # session hooks, Access (permissions from /me)
 ├── components/
-│   ├── layout/        # Header, Sidebar
-│   ├── labs/           # One component per standalone lab tab + Dashboard
-│   └── studio/          # StudioCanvas — the DAG builder
-├── lib/
-│   ├── api.ts           # Studio Core API client
-│   └── utils.ts
-├── App.tsx
-└── main.tsx
+│   ├── ui/       # Button, Card, Field, Table, Badge, Toast, states
+│   ├── release/  # interval bar, check table, KPI, rate cell
+│   └── labs/     # lab pages
+├── layout/       # app shell, sidebar, header, system status
+├── lib/          # formatting, gate report
+├── pages/        # one module for each route
+├── studio/       # canvas: graph model, node card, palette, inspector, schema form
+└── test/         # test helpers and fixtures
+e2e/              # Playwright demo flow
+api/openapi.json  # API document of studio-core
 ```
 
-## Known Limitations
+## Known limitations
 
-- Lab tab base URLs are hardcoded to `localhost:<port>` rather than being environment-configurable — fine for local/Docker Compose use, but would need to change for a remote deployment.
+- The lab pages call each lab service directly from the browser, with their own URLs.
+- The workflow file has no node positions. An imported graph gets an automatic layout.
+- The canvas keeps one draft, in the browser.
