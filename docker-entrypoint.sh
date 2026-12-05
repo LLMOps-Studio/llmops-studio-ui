@@ -6,6 +6,7 @@
 # container, with no rebuild of the image.
 set -eu
 
+: "${STUDIO_CORE_UPSTREAM:=http://studio-core:8000}"
 : "${STUDIO_CORE_URL:=http://localhost:8000/api/v1}"
 : "${RAG_LAB_URL:=http://localhost:8002}"
 : "${PROMPTOPS_LAB_URL:=http://localhost:8003}"
@@ -23,5 +24,8 @@ window.__APP_CONFIG__ = {
   MEMORY_LAB_URL: "${MEMORY_LAB_URL}"
 };
 EOF
+
+# nginx does not read environment variables in its config.
+sed -i "s|__STUDIO_CORE_UPSTREAM__|${STUDIO_CORE_UPSTREAM}|" /etc/nginx/conf.d/default.conf
 
 exec nginx -g "daemon off;"
