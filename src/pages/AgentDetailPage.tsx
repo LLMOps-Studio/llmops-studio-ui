@@ -39,7 +39,7 @@ export function AgentDetailPage() {
       </Page>
     );
   }
-  if (record.isPending || versions.isPending) return <Spinner />;
+  if (!record.data || !versions.data) return <Spinner />;
 
   const list = [...versions.data].sort((a, b) => b.number - a.number);
   const wanted = Number(params.get('v'));
