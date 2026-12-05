@@ -335,6 +335,108 @@
         "title": "AuditEntry",
         "type": "object"
       },
+      "CheckSummary": {
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "observed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          },
+          "verdict": {
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "verdict",
+          "n"
+        ],
+        "title": "CheckSummary",
+        "type": "object"
+      },
+      "FleetEntry": {
+        "properties": {
+          "agent": {
+            "title": "Agent",
+            "type": "string"
+          },
+          "agent_type": {
+            "$ref": "#/components/schemas/AgentType"
+          },
+          "gate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GateRunRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/Stage"
+          },
+          "team": {
+            "title": "Team",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "team",
+          "agent",
+          "agent_type",
+          "number",
+          "stage",
+          "model",
+          "gate"
+        ],
+        "title": "FleetEntry",
+        "type": "object"
+      },
       "GateRequest": {
         "properties": {
           "baseline": {
@@ -423,6 +525,16 @@
             "title": "Suite Hash",
             "type": "string"
           },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GateSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "verdict": {
             "anyOf": [
               {
@@ -453,6 +565,69 @@
         "title": "GateRunRecord",
         "type": "object"
       },
+      "GateSummary": {
+        "description": "The figures of a finished gate run, kept with the run for list views.",
+        "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/CheckSummary"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "latency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LatencySummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rates": {
+            "items": {
+              "$ref": "#/components/schemas/RateSummary"
+            },
+            "title": "Rates",
+            "type": "array"
+          }
+        },
+        "title": "GateSummary",
+        "type": "object"
+      },
+      "GatewayStatus": {
+        "properties": {
+          "egress_mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Egress Mode"
+          },
+          "providers": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Providers",
+            "type": "array"
+          },
+          "reachable": {
+            "title": "Reachable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "reachable"
+        ],
+        "title": "GatewayStatus",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -464,6 +639,43 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "LatencySummary": {
+        "properties": {
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "p50": {
+            "title": "P50",
+            "type": "number"
+          },
+          "p95": {
+            "title": "P95",
+            "type": "number"
+          }
+        },
+        "required": [
+          "n",
+          "p50",
+          "p95"
+        ],
+        "title": "LatencySummary",
+        "type": "object"
+      },
+      "LatencyThreshold": {
+        "properties": {
+          "p95_max_s": {
+            "exclusiveMinimum": 0.0,
+            "title": "P95 Max S",
+            "type": "number"
+          }
+        },
+        "required": [
+          "p95_max_s"
+        ],
+        "title": "LatencyThreshold",
         "type": "object"
       },
       "LoginRequest": {
@@ -553,6 +765,30 @@
           "role"
         ],
         "title": "MemberSet",
+        "type": "object"
+      },
+      "MinimumSamples": {
+        "properties": {
+          "latency": {
+            "default": 20,
+            "minimum": 1.0,
+            "title": "Latency",
+            "type": "integer"
+          },
+          "paired": {
+            "default": 30,
+            "minimum": 1.0,
+            "title": "Paired",
+            "type": "integer"
+          },
+          "rate": {
+            "default": 30,
+            "minimum": 1.0,
+            "title": "Rate",
+            "type": "integer"
+          }
+        },
+        "title": "MinimumSamples",
         "type": "object"
       },
       "NodeRunRecord": {
@@ -668,6 +904,19 @@
         "title": "NodeRunStatus",
         "type": "string"
       },
+      "PairedSettings": {
+        "properties": {
+          "alpha": {
+            "default": 0.05,
+            "exclusiveMaximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Alpha",
+            "type": "number"
+          }
+        },
+        "title": "PairedSettings",
+        "type": "object"
+      },
       "PromptSpec": {
         "properties": {
           "name": {
@@ -696,6 +945,60 @@
         "title": "PromptSpec",
         "type": "object"
       },
+      "RateSummary": {
+        "description": "A proportion with its Wilson interval.",
+        "properties": {
+          "k": {
+            "title": "K",
+            "type": "integer"
+          },
+          "lower": {
+            "title": "Lower",
+            "type": "number"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "proportion": {
+            "title": "Proportion",
+            "type": "number"
+          },
+          "upper": {
+            "title": "Upper",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "k",
+          "n",
+          "proportion",
+          "lower",
+          "upper"
+        ],
+        "title": "RateSummary",
+        "type": "object"
+      },
+      "RateThreshold": {
+        "properties": {
+          "min_ci_lower": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Min Ci Lower",
+            "type": "number"
+          }
+        },
+        "required": [
+          "min_ci_lower"
+        ],
+        "title": "RateThreshold",
+        "type": "object"
+      },
       "Role": {
         "enum": [
           "viewer",
@@ -720,6 +1023,24 @@
           "status"
         ],
         "title": "RunAccepted",
+        "type": "object"
+      },
+      "RunCounts": {
+        "properties": {
+          "running": {
+            "title": "Running",
+            "type": "integer"
+          },
+          "waiting": {
+            "title": "Waiting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "waiting",
+          "running"
+        ],
+        "title": "RunCounts",
         "type": "object"
       },
       "RunRecord": {
@@ -861,6 +1182,43 @@
         "title": "RunSummary",
         "type": "object"
       },
+      "ScorerConfig": {
+        "description": "Scorer choice and its options.\n\n- ``contains``: the expected output occurs in the answer (case-insensitive).\n- ``exact``: the answer equals the expected output after trimming\n  whitespace (case-insensitive).\n- ``label_set``: the expected label occurs in the answer and no other\n  label from ``labels`` occurs (case-insensitive, whole words).\n- ``regex``: ``pattern`` matches the answer. If ``pattern`` is empty,\n  the expected output is used as the pattern.\n- ``json_field``: the answer holds a JSON object and ``field`` equals\n  the expected output (compared as trimmed, case-insensitive strings).",
+        "properties": {
+          "field": {
+            "default": "",
+            "title": "Field",
+            "type": "string"
+          },
+          "labels": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Labels",
+            "type": "array"
+          },
+          "name": {
+            "default": "contains",
+            "enum": [
+              "contains",
+              "exact",
+              "label_set",
+              "regex",
+              "json_field"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "pattern": {
+            "default": "",
+            "title": "Pattern",
+            "type": "string"
+          }
+        },
+        "title": "ScorerConfig",
+        "type": "object"
+      },
       "Stage": {
         "enum": [
           "dev",
@@ -887,6 +1245,237 @@
           "stage"
         ],
         "title": "StageChange",
+        "type": "object"
+      },
+      "Suite": {
+        "description": "A gate profile: data, scoring and thresholds. Versioned in git.",
+        "properties": {
+          "checks": {
+            "$ref": "#/components/schemas/SuiteChecks"
+          },
+          "concurrency": {
+            "default": 4,
+            "maximum": 64.0,
+            "minimum": 1.0,
+            "title": "Concurrency",
+            "type": "integer"
+          },
+          "dataset": {
+            "$ref": "#/components/schemas/SuiteDataset"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "json_schema": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Json Schema"
+          },
+          "min_n": {
+            "$ref": "#/components/schemas/MinimumSamples",
+            "default": {
+              "latency": 20,
+              "paired": 30,
+              "rate": 30
+            }
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reruns": {
+            "default": 1,
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Reruns",
+            "type": "integer"
+          },
+          "scorer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScorerConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "default": "1",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "dataset",
+          "checks"
+        ],
+        "title": "Suite",
+        "type": "object"
+      },
+      "SuiteChecks": {
+        "description": "Each check that is set here runs; each needs a threshold.",
+        "properties": {
+          "determinism": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateThreshold"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "enum_valid": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateThreshold"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "json_valid": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateThreshold"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "latency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LatencyThreshold"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "match": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateThreshold"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "schema_valid": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateThreshold"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "vs_baseline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PairedSettings"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "SuiteChecks",
+        "type": "object"
+      },
+      "SuiteDataset": {
+        "properties": {
+          "expected_field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Field"
+          },
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "SuiteDataset",
+        "type": "object"
+      },
+      "SuiteDetail": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "suite": {
+            "$ref": "#/components/schemas/Suite"
+          },
+          "suite_hash": {
+            "title": "Suite Hash",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "suite_hash",
+          "suite"
+        ],
+        "title": "SuiteDetail",
+        "type": "object"
+      },
+      "SystemStatus": {
+        "properties": {
+          "executor": {
+            "enum": [
+              "inline",
+              "celery"
+            ],
+            "title": "Executor",
+            "type": "string"
+          },
+          "gateway": {
+            "$ref": "#/components/schemas/GatewayStatus"
+          },
+          "runs": {
+            "$ref": "#/components/schemas/RunCounts"
+          }
+        },
+        "required": [
+          "executor",
+          "gateway",
+          "runs"
+        ],
+        "title": "SystemStatus",
         "type": "object"
       },
       "TeamCreate": {
@@ -1417,6 +2006,81 @@
         ]
       }
     },
+    "/api/v1/fleet": {
+      "get": {
+        "description": "Production and candidate versions of the agents the user can read,\neach with its latest gate run and its figures.",
+        "operationId": "fleet_api_v1_fleet_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FleetEntry"
+                  },
+                  "title": "Response Fleet Api V1 Fleet Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Fleet",
+        "tags": [
+          "fleet"
+        ]
+      }
+    },
+    "/api/v1/gates": {
+      "get": {
+        "operationId": "recent_gates_api_v1_gates_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GateRunRecord"
+                  },
+                  "title": "Response Recent Gates Api V1 Gates Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Recent Gates",
+        "tags": [
+          "gates"
+        ]
+      }
+    },
     "/api/v1/gates/{gate_id}": {
       "get": {
         "operationId": "get_gate_api_v1_gates__gate_id__get",
@@ -1792,6 +2456,71 @@
         "summary": "List Suites",
         "tags": [
           "gates"
+        ]
+      }
+    },
+    "/api/v1/suites/{name}": {
+      "get": {
+        "description": "The suite file, parsed, with the hash that gate results carry.",
+        "operationId": "get_suite_api_v1_suites__name__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuiteDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Suite",
+        "tags": [
+          "gates"
+        ]
+      }
+    },
+    "/api/v1/system/status": {
+      "get": {
+        "description": "Gateway reachability and egress mode, executor and run queue.",
+        "operationId": "status_api_v1_system_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Status",
+        "tags": [
+          "system"
         ]
       }
     },
@@ -2488,6 +3217,29 @@
       }
     },
     "/api/v1/users": {
+      "get": {
+        "operationId": "list_users_api_v1_users_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UserRecord"
+                  },
+                  "title": "Response List Users Api V1 Users Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Users",
+        "tags": [
+          "admin"
+        ]
+      },
       "post": {
         "operationId": "create_user_api_v1_users_post",
         "requestBody": {

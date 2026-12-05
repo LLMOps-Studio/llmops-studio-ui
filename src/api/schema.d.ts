@@ -55,6 +55,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fleet
+         * @description Production and candidate versions of the agents the user can read,
+         *     each with its latest gate run and its figures.
+         */
+        get: operations["fleet_api_v1_fleet_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recent Gates */
+        get: operations["recent_gates_api_v1_gates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/gates/{gate_id}": {
         parameters: {
             query?: never;
@@ -224,6 +262,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/suites/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Suite
+         * @description The suite file, parsed, with the hash that gate results carry.
+         */
+        get: operations["get_suite_api_v1_suites__name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Status
+         * @description Gateway reachability and egress mode, executor and run queue.
+         */
+        get: operations["status_api_v1_system_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teams": {
         parameters: {
             query?: never;
@@ -379,7 +457,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** List Users */
+        get: operations["list_users_api_v1_users_get"];
         put?: never;
         /** Create User */
         post: operations["create_user_api_v1_users_post"];
@@ -539,6 +618,37 @@ export interface components {
             /** Target */
             target: string;
         };
+        /** CheckSummary */
+        CheckSummary: {
+            /** Kind */
+            kind: string;
+            /** N */
+            n: number;
+            /** Name */
+            name: string;
+            /** Observed */
+            observed?: number | null;
+            /** Threshold */
+            threshold?: number | null;
+            /** Verdict */
+            verdict: string;
+        };
+        /** FleetEntry */
+        FleetEntry: {
+            /** Agent */
+            agent: string;
+            agent_type: components["schemas"]["AgentType"];
+            gate: components["schemas"]["GateRunRecord"] | null;
+            /** Model */
+            model: string;
+            /** Number */
+            number: number;
+            /** Ref */
+            ref: string;
+            stage: components["schemas"]["Stage"];
+            /** Team */
+            team: string;
+        };
         /** GateRequest */
         GateRequest: {
             /**
@@ -581,15 +691,53 @@ export interface components {
             suite: string;
             /** Suite Hash */
             suite_hash: string;
+            summary?: components["schemas"]["GateSummary"] | null;
             /** Verdict */
             verdict: string | null;
             /** Version */
             version: string;
         };
+        /**
+         * GateSummary
+         * @description The figures of a finished gate run, kept with the run for list views.
+         */
+        GateSummary: {
+            /** Checks */
+            checks?: components["schemas"]["CheckSummary"][];
+            latency?: components["schemas"]["LatencySummary"] | null;
+            /** Rates */
+            rates?: components["schemas"]["RateSummary"][];
+        };
+        /** GatewayStatus */
+        GatewayStatus: {
+            /** Egress Mode */
+            egress_mode?: string | null;
+            /**
+             * Providers
+             * @default []
+             */
+            providers: string[];
+            /** Reachable */
+            reachable: boolean;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** LatencySummary */
+        LatencySummary: {
+            /** N */
+            n: number;
+            /** P50 */
+            p50: number;
+            /** P95 */
+            p95: number;
+        };
+        /** LatencyThreshold */
+        LatencyThreshold: {
+            /** P95 Max S */
+            p95_max_s: number;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -623,6 +771,24 @@ export interface components {
         MemberSet: {
             role: components["schemas"]["Role"];
         };
+        /** MinimumSamples */
+        MinimumSamples: {
+            /**
+             * Latency
+             * @default 20
+             */
+            latency: number;
+            /**
+             * Paired
+             * @default 30
+             */
+            paired: number;
+            /**
+             * Rate
+             * @default 30
+             */
+            rate: number;
+        };
         /** NodeRunRecord */
         NodeRunRecord: {
             /** Attempts */
@@ -652,6 +818,14 @@ export interface components {
          * @enum {string}
          */
         NodeRunStatus: "pending" | "running" | "succeeded" | "failed" | "skipped";
+        /** PairedSettings */
+        PairedSettings: {
+            /**
+             * Alpha
+             * @default 0.05
+             */
+            alpha: number;
+        };
         /** PromptSpec */
         PromptSpec: {
             /** Name */
@@ -670,6 +844,29 @@ export interface components {
             version: string;
         };
         /**
+         * RateSummary
+         * @description A proportion with its Wilson interval.
+         */
+        RateSummary: {
+            /** K */
+            k: number;
+            /** Lower */
+            lower: number;
+            /** N */
+            n: number;
+            /** Name */
+            name: string;
+            /** Proportion */
+            proportion: number;
+            /** Upper */
+            upper: number;
+        };
+        /** RateThreshold */
+        RateThreshold: {
+            /** Min Ci Lower */
+            min_ci_lower: number;
+        };
+        /**
          * Role
          * @enum {string}
          */
@@ -679,6 +876,13 @@ export interface components {
             /** Run Id */
             run_id: string;
             status: components["schemas"]["RunStatus"];
+        };
+        /** RunCounts */
+        RunCounts: {
+            /** Running */
+            running: number;
+            /** Waiting */
+            waiting: number;
         };
         /** RunRecord */
         RunRecord: {
@@ -736,6 +940,43 @@ export interface components {
             workflow_name: string;
         };
         /**
+         * ScorerConfig
+         * @description Scorer choice and its options.
+         *
+         *     - ``contains``: the expected output occurs in the answer (case-insensitive).
+         *     - ``exact``: the answer equals the expected output after trimming
+         *       whitespace (case-insensitive).
+         *     - ``label_set``: the expected label occurs in the answer and no other
+         *       label from ``labels`` occurs (case-insensitive, whole words).
+         *     - ``regex``: ``pattern`` matches the answer. If ``pattern`` is empty,
+         *       the expected output is used as the pattern.
+         *     - ``json_field``: the answer holds a JSON object and ``field`` equals
+         *       the expected output (compared as trimmed, case-insensitive strings).
+         */
+        ScorerConfig: {
+            /**
+             * Field
+             * @default
+             */
+            field: string;
+            /**
+             * Labels
+             * @default []
+             */
+            labels: string[];
+            /**
+             * Name
+             * @default contains
+             * @enum {string}
+             */
+            name: "contains" | "exact" | "label_set" | "regex" | "json_field";
+            /**
+             * Pattern
+             * @default
+             */
+            pattern: string;
+        };
+        /**
          * Stage
          * @enum {string}
          */
@@ -748,6 +989,89 @@ export interface components {
              */
             reason: string;
             stage: components["schemas"]["Stage"];
+        };
+        /**
+         * Suite
+         * @description A gate profile: data, scoring and thresholds. Versioned in git.
+         */
+        Suite: {
+            checks: components["schemas"]["SuiteChecks"];
+            /**
+             * Concurrency
+             * @default 4
+             */
+            concurrency: number;
+            dataset: components["schemas"]["SuiteDataset"];
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Json Schema */
+            json_schema?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * @default {
+             *       "latency": 20,
+             *       "paired": 30,
+             *       "rate": 30
+             *     }
+             */
+            min_n: components["schemas"]["MinimumSamples"];
+            /** Name */
+            name: string;
+            /**
+             * Reruns
+             * @default 1
+             */
+            reruns: number;
+            scorer?: components["schemas"]["ScorerConfig"] | null;
+            /**
+             * Version
+             * @default 1
+             */
+            version: string;
+        };
+        /**
+         * SuiteChecks
+         * @description Each check that is set here runs; each needs a threshold.
+         */
+        SuiteChecks: {
+            determinism?: components["schemas"]["RateThreshold"] | null;
+            enum_valid?: components["schemas"]["RateThreshold"] | null;
+            json_valid?: components["schemas"]["RateThreshold"] | null;
+            latency?: components["schemas"]["LatencyThreshold"] | null;
+            match?: components["schemas"]["RateThreshold"] | null;
+            schema_valid?: components["schemas"]["RateThreshold"] | null;
+            vs_baseline?: components["schemas"]["PairedSettings"] | null;
+        };
+        /** SuiteDataset */
+        SuiteDataset: {
+            /** Expected Field */
+            expected_field?: string | null;
+            /** Fields */
+            fields?: string[];
+            /** Path */
+            path: string;
+        };
+        /** SuiteDetail */
+        SuiteDetail: {
+            /** Name */
+            name: string;
+            suite: components["schemas"]["Suite"];
+            /** Suite Hash */
+            suite_hash: string;
+        };
+        /** SystemStatus */
+        SystemStatus: {
+            /**
+             * Executor
+             * @enum {string}
+             */
+            executor: "inline" | "celery";
+            gateway: components["schemas"]["GatewayStatus"];
+            runs: components["schemas"]["RunCounts"];
         };
         /** TeamCreate */
         TeamCreate: {
@@ -1004,6 +1328,57 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    fleet_api_v1_fleet_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetEntry"][];
+                };
+            };
+        };
+    };
+    recent_gates_api_v1_gates_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateRunRecord"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };
@@ -1302,6 +1677,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": string[];
+                };
+            };
+        };
+    };
+    get_suite_api_v1_suites__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuiteDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    status_api_v1_system_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemStatus"];
                 };
             };
         };
@@ -1727,6 +2153,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_users_api_v1_users_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserRecord"][];
                 };
             };
         };
