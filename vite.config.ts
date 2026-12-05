@@ -27,6 +27,8 @@ export default defineConfig(() => {
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
       globals: true,
+      // Playwright runs e2e/ against a real studio-core.
+      include: ['src/**/*.test.{ts,tsx}'],
     },
   };
 });
