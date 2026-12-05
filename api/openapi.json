@@ -593,6 +593,11 @@
             "type": "array"
           }
         },
+        "required": [
+          "rates",
+          "latency",
+          "checks"
+        ],
         "title": "GateSummary",
         "type": "object"
       },
@@ -791,6 +796,88 @@
         "title": "MinimumSamples",
         "type": "object"
       },
+      "ModelList": {
+        "properties": {
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "reachable": {
+            "title": "Reachable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "models",
+          "reachable"
+        ],
+        "title": "ModelList",
+        "type": "object"
+      },
+      "NodeDescription": {
+        "description": "A node type as ``GET /api/v1/nodes`` gives it: the spec and the JSON\nSchema of its config, for the palette and the config form.",
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "config_schema": {
+            "additionalProperties": true,
+            "title": "Config Schema",
+            "type": "object"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "inputs": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Port"
+            },
+            "title": "Inputs",
+            "type": "array"
+          },
+          "outputs": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Port"
+            },
+            "title": "Outputs",
+            "type": "array"
+          },
+          "retries": {
+            "default": 0,
+            "title": "Retries",
+            "type": "integer"
+          },
+          "timeout_s": {
+            "default": 300.0,
+            "title": "Timeout S",
+            "type": "number"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "category",
+          "config_schema"
+        ],
+        "title": "NodeDescription",
+        "type": "object"
+      },
       "NodeRunRecord": {
         "properties": {
           "attempts": {
@@ -916,6 +1003,56 @@
         },
         "title": "PairedSettings",
         "type": "object"
+      },
+      "Port": {
+        "properties": {
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "multiple": {
+            "default": false,
+            "title": "Multiple",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "required": {
+            "default": true,
+            "title": "Required",
+            "type": "boolean"
+          },
+          "type": {
+            "$ref": "#/components/schemas/PortType"
+          }
+        },
+        "required": [
+          "name",
+          "type"
+        ],
+        "title": "Port",
+        "type": "object"
+      },
+      "PortType": {
+        "description": "The type of the data that flows on an edge.\n\nAn edge connects an output port to an input port of the same type. The\nvalidator rejects any other connection before the run starts.",
+        "enum": [
+          "dataset",
+          "model",
+          "prompt",
+          "predictions",
+          "rate",
+          "latency",
+          "scores",
+          "comparison",
+          "verdict",
+          "report",
+          "lab_result"
+        ],
+        "title": "PortType",
+        "type": "string"
       },
       "PromptSpec": {
         "properties": {
@@ -1636,6 +1773,68 @@
         "title": "ValidationError",
         "type": "object"
       },
+      "ValidationIssue": {
+        "description": "One problem in a workflow. ``node`` and ``port`` locate it for the UI.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "node": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node"
+          },
+          "port": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Port"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ValidationIssue",
+        "type": "object"
+      },
+      "ValidationResult": {
+        "properties": {
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationIssue"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "valid": {
+            "title": "Valid",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "valid",
+          "issues"
+        ],
+        "title": "ValidationResult",
+        "type": "object"
+      },
       "VersionCreated": {
         "properties": {
           "content_hash": {
@@ -2243,18 +2442,42 @@
         ]
       }
     },
+    "/api/v1/models": {
+      "get": {
+        "description": "Models of the gateway, for model pickers in the UI.",
+        "operationId": "models_api_v1_models_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Models",
+        "tags": [
+          "system"
+        ]
+      }
+    },
     "/api/v1/nodes": {
       "get": {
-        "description": "Node specs with ports and config JSON Schema. Open: the catalog\nholds no data, and the current UI reads it before sign-in exists.\n\n``nodes`` keeps the type names of the old engine for the current UI\ncanvas; it goes away when the UI uses ``specs`` (phase C).",
+        "description": "Node specs with their ports and config JSON Schema: the palette\nand the config forms of the canvas.",
         "operationId": "list_nodes_api_v1_nodes_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
+                  "items": {
+                    "$ref": "#/components/schemas/NodeDescription"
+                  },
                   "title": "Response List Nodes Api V1 Nodes Get",
-                  "type": "object"
+                  "type": "array"
                 }
               }
             },
@@ -3298,9 +3521,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Validate Workflow Api V1 Workflows Validate Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ValidationResult"
                 }
               }
             },

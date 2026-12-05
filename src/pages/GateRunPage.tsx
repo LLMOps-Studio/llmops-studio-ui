@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Download, RotateCw } from 'lucide-react';
+import { Download, RotateCw, Workflow } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { keys, useGate, useRun, useStartGate } from '../api/queries';
 import { useRunEvents } from '../api/runEvents';
@@ -95,6 +95,11 @@ function GateHeader({ gate }: { gate: GateRun }) {
           </p>
         </div>
         <div className="flex gap-2">
+          {gate.run_id && (
+            <Link to={`/studio?run=${gate.run_id}`} className="inline-flex h-9 items-center gap-2 rounded-lg border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-raised">
+              <Workflow aria-hidden className="size-4" /> Open in Studio
+            </Link>
+          )}
           <Button onClick={() => new GateReport(gate).download()} disabled={gate.verdict === null}>
             <Download aria-hidden className="size-4" /> Report.md
           </Button>

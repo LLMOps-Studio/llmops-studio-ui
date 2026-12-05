@@ -6,7 +6,6 @@ import { PromptOpsLab } from '../components/labs/PromptOpsLab';
 import { RAGBenchmarkLab } from '../components/labs/RAGBenchmarkLab';
 import { ReviewLab } from '../components/labs/ReviewLab';
 import { SchemaLab } from '../components/labs/SchemaLab';
-import { StudioCanvas } from '../components/studio/StudioCanvas';
 import { Page } from '../layout/AppShell';
 import { NotFoundPage } from './NotFoundPage';
 
@@ -20,7 +19,7 @@ const LABS: Record<string, ComponentType> = {
   batch: BatchEvalLab,
 };
 
-export function LegacyLabPage() {
+export function LabPage() {
   const { lab = '' } = useParams();
   const Lab = LABS[lab];
   if (!Lab) return <NotFoundPage />;
@@ -28,13 +27,5 @@ export function LegacyLabPage() {
     <Page>
       <Lab />
     </Page>
-  );
-}
-
-export function LegacyStudioPage() {
-  return (
-    <div className="h-full">
-      <StudioCanvas />
-    </div>
   );
 }

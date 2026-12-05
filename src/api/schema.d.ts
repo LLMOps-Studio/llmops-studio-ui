@@ -162,6 +162,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Models
+         * @description Models of the gateway, for model pickers in the UI.
+         */
+        get: operations["models_api_v1_models_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/nodes": {
         parameters: {
             query?: never;
@@ -171,11 +191,8 @@ export interface paths {
         };
         /**
          * List Nodes
-         * @description Node specs with ports and config JSON Schema. Open: the catalog
-         *     holds no data, and the current UI reads it before sign-in exists.
-         *
-         *     ``nodes`` keeps the type names of the old engine for the current UI
-         *     canvas; it goes away when the UI uses ``specs`` (phase C).
+         * @description Node specs with their ports and config JSON Schema: the palette
+         *     and the config forms of the canvas.
          */
         get: operations["list_nodes_api_v1_nodes_get"];
         put?: never;
@@ -703,10 +720,10 @@ export interface components {
          */
         GateSummary: {
             /** Checks */
-            checks?: components["schemas"]["CheckSummary"][];
-            latency?: components["schemas"]["LatencySummary"] | null;
+            checks: components["schemas"]["CheckSummary"][];
+            latency: components["schemas"]["LatencySummary"] | null;
             /** Rates */
-            rates?: components["schemas"]["RateSummary"][];
+            rates: components["schemas"]["RateSummary"][];
         };
         /** GatewayStatus */
         GatewayStatus: {
@@ -789,6 +806,55 @@ export interface components {
              */
             rate: number;
         };
+        /** ModelList */
+        ModelList: {
+            /** Models */
+            models: string[];
+            /** Reachable */
+            reachable: boolean;
+        };
+        /**
+         * NodeDescription
+         * @description A node type as ``GET /api/v1/nodes`` gives it: the spec and the JSON
+         *     Schema of its config, for the palette and the config form.
+         */
+        NodeDescription: {
+            /** Category */
+            category: string;
+            /** Config Schema */
+            config_schema: {
+                [key: string]: unknown;
+            };
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Inputs
+             * @default []
+             */
+            inputs: components["schemas"]["Port"][];
+            /**
+             * Outputs
+             * @default []
+             */
+            outputs: components["schemas"]["Port"][];
+            /**
+             * Retries
+             * @default 0
+             */
+            retries: number;
+            /**
+             * Timeout S
+             * @default 300
+             */
+            timeout_s: number;
+            /** Title */
+            title: string;
+            /** Type */
+            type: string;
+        };
         /** NodeRunRecord */
         NodeRunRecord: {
             /** Attempts */
@@ -826,6 +892,36 @@ export interface components {
              */
             alpha: number;
         };
+        /** Port */
+        Port: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Multiple
+             * @default false
+             */
+            multiple: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Required
+             * @default true
+             */
+            required: boolean;
+            type: components["schemas"]["PortType"];
+        };
+        /**
+         * PortType
+         * @description The type of the data that flows on an edge.
+         *
+         *     An edge connects an output port to an input port of the same type. The
+         *     validator rejects any other connection before the run starts.
+         * @enum {string}
+         */
+        PortType: "dataset" | "model" | "prompt" | "predictions" | "rate" | "latency" | "scores" | "comparison" | "verdict" | "report" | "lab_result";
         /** PromptSpec */
         PromptSpec: {
             /** Name */
@@ -1133,6 +1229,27 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /**
+         * ValidationIssue
+         * @description One problem in a workflow. ``node`` and ``port`` locate it for the UI.
+         */
+        ValidationIssue: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+            /** Node */
+            node?: string | null;
+            /** Port */
+            port?: string | null;
+        };
+        /** ValidationResult */
+        ValidationResult: {
+            /** Issues */
+            issues: components["schemas"]["ValidationIssue"][];
+            /** Valid */
+            valid: boolean;
         };
         /** VersionCreated */
         VersionCreated: {
@@ -1515,6 +1632,26 @@ export interface operations {
             };
         };
     };
+    models_api_v1_models_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelList"];
+                };
+            };
+        };
+    };
     list_nodes_api_v1_nodes_get: {
         parameters: {
             query?: never;
@@ -1530,9 +1667,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["NodeDescription"][];
                 };
             };
         };
@@ -2229,9 +2364,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ValidationResult"];
                 };
             };
             /** @description Validation Error */

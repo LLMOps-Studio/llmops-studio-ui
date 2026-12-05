@@ -1,6 +1,20 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
-import type { Agent, FleetEntry, GateRun, Run, Stage, SuiteDetail, SystemStatus, Team, User, Version } from './types';
+import type {
+  Agent,
+  FleetEntry,
+  GateRun,
+  NodeDescription,
+  Run,
+  Stage,
+  SuiteDetail,
+  SystemStatus,
+  Team,
+  User,
+  ValidationResult,
+  Version,
+  Workflow,
+} from './types';
 
 /** Query keys in one place, so mutations can invalidate the right data. */
 export const keys = {
@@ -18,6 +32,8 @@ export const keys = {
   suite: (name: string) => ['suites', name] as const,
   system: ['system', 'status'] as const,
   users: ['users'] as const,
+  nodes: ['nodes'] as const,
+  validation: (workflow: string) => ['workflows', 'validate', workflow] as const,
   apiKeys: ['me', 'api-keys'] as const,
   audit: (action: string) => ['audit', action] as const,
 };
@@ -198,5 +214,30 @@ export function useChangeStage() {
       void queryClient.invalidateQueries({ queryKey: keys.agents(team) });
       void queryClient.invalidateQueries({ queryKey: keys.fleet });
     },
+  });
+}
+
+export function useNodeSpecs() {
+  return useQuery({
+    queryKey: keys.nodes,
+    queryFn: async (): Promise<NodeDescription[]> => (await api.GET('/api/v1/nodes')).data ?? [],
+    staleTime: Infinity,
+  });
+}
+
+/** Server-side check of a workflow; the key is the workflow as JSON. */
+export function useValidation(workflow: Workflow, enabled: boolean) {
+  const text = JSON.stringify(workflow);
+  return useQuery({
+    queryKey: keys.validation(text),
+    enabled,
+    queryFn: async (): Promise<ValidationResult> => (await api.POST('/api/v1/workflows/validate', { body: workflow })).data!,
+    placeholderData: (previous) => previous,
+  });
+}
+
+export function useStartRun() {
+  return useMutation({
+    mutationFn: async (workflow: Workflow) => (await api.POST('/api/v1/runs', { body: { workflow, params: {} } })).data!,
   });
 }
