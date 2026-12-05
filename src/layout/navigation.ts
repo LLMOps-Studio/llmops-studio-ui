@@ -4,8 +4,11 @@ import {
   BrainCircuit,
   FileSearch,
   FlaskConical,
+  Gauge,
+  GitPullRequestArrow,
   KeyRound,
   ListChecks,
+  ListTodo,
   MessageSquareText,
   ScrollText,
   ShieldCheck,
@@ -31,7 +34,12 @@ export interface NavGroup {
 export const NAVIGATION: NavGroup[] = [
   {
     label: 'Release',
-    items: [{ label: 'Agents', to: '/agents', icon: Boxes }],
+    items: [
+      { label: 'Fleet', to: '/fleet', icon: Gauge },
+      { label: 'Agents', to: '/agents', icon: Boxes },
+      { label: 'Gate runs', to: '/gates', icon: GitPullRequestArrow },
+      { label: 'Suites', to: '/suites', icon: ListTodo },
+    ],
   },
   {
     label: 'Build',
@@ -58,5 +66,5 @@ export const NAVIGATION: NavGroup[] = [
   },
 ];
 
-export const HOME_PATH = '/agents';
+export const HOME_PATH = '/fleet';
 export const BRAND_ICON = Activity;

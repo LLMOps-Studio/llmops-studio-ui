@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { api } from '../api/client';
-import { keys } from '../api/queries';
+import { keys, useUsers } from '../api/queries';
 import type { ApiKey, ApiKeyCreated } from '../api/types';
 import { useAccess } from '../auth/session';
 import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, PageHeader, Spinner, Table, Td, TextField, Th, useToast } from '../components/ui';
@@ -16,7 +16,12 @@ export function AccessPage() {
       <PageHeader title="Access" description="API keys for CI and scripts. A key has the access of its user." />
       <div className="space-y-6">
         <ApiKeys />
-        {access?.canAdmin('user.manage') && <CreateUser />}
+        {access?.canAdmin('user.manage') && (
+          <>
+            <Users />
+            <CreateUser />
+          </>
+        )}
       </div>
     </Page>
   );
@@ -136,8 +141,48 @@ function ApiKeys() {
   );
 }
 
+function Users() {
+  const users = useUsers(true);
+  return (
+    <Card>
+      <CardHeader title="Users" />
+      {users.error ? (
+        <div className="p-4">
+          <ErrorState error={users.error} />
+        </div>
+      ) : users.isPending ? (
+        <Spinner />
+      ) : (
+        <Table>
+          <thead>
+            <tr>
+              <Th>Username</Th>
+              <Th>Display name</Th>
+              <Th>Role</Th>
+              <Th>Status</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {users.data.map((user) => (
+              <tr key={user.id}>
+                <Td>
+                  <Mono>{user.username}</Mono>
+                </Td>
+                <Td>{user.display_name || <span className="text-ink-muted">none</span>}</Td>
+                <Td>{user.is_admin ? 'platform admin' : 'team roles only'}</Td>
+                <Td>{user.is_active ? 'active' : <span className="text-ink-muted">disabled</span>}</Td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      )}
+    </Card>
+  );
+}
+
 function CreateUser() {
   const toast = useToast();
+  const queryClient = useQueryClient();
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
@@ -147,6 +192,7 @@ function CreateUser() {
       (await api.POST('/api/v1/users', { body: { username, display_name: displayName, password, is_admin: isAdmin } })).data,
     onSuccess: () => {
       toast(`User ${username} created. Add the user to a team on the Teams page.`, 'success');
+      void queryClient.invalidateQueries({ queryKey: keys.users });
       setUsername('');
       setDisplayName('');
       setPassword('');

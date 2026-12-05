@@ -2,6 +2,7 @@ import { LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { useLogout, useMe } from '../auth/session';
 import { Button } from '../components/ui';
+import { SystemStatusBadge } from './SystemStatusBadge';
 
 export function Header() {
   const { data: me } = useMe();
@@ -15,6 +16,7 @@ export function Header() {
 
   return (
     <header className="flex h-14 shrink-0 items-center justify-end gap-3 border-b border-line px-6">
+      <SystemStatusBadge />
       <div className="flex items-center gap-2">
         <span aria-hidden className="grid size-8 place-items-center rounded-full bg-primary-950 text-xs font-semibold text-primary-200">
           {initials}
