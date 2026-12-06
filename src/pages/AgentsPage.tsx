@@ -1,22 +1,29 @@
 import { Link } from 'react-router';
 import { useAllAgents, useTeams } from '../api/queries';
+import { useAccess } from '../auth/session';
 import { Card, EmptyState, ErrorState, Mono, PageHeader, Spinner, Table, Td, Th } from '../components/ui';
 import { Page } from '../layout/AppShell';
+import { RegisterAgent } from './AgentForms';
 
 export function AgentsPage() {
   const teams = useTeams();
   const { agents, isPending, error } = useAllAgents(teams.data ?? []);
+  const access = useAccess();
+  const writable = (teams.data ?? []).filter((team) => access?.can('agent.create', team.slug));
 
   return (
     <Page>
       <PageHeader title="Agents" description="Every agent of your teams, with its production and latest version." />
+      {writable.length > 0 && <RegisterAgent teams={writable} />}
       {teams.error || error ? (
         <ErrorState error={teams.error ?? error} />
       ) : teams.isPending || isPending ? (
         <Spinner />
       ) : agents.length === 0 ? (
         <Card>
-          <EmptyState title="No agents yet.">Register an agent with the llmops CLI or the API, then its versions appear here.</EmptyState>
+          <EmptyState title="No agents yet.">
+            {writable.length ? 'Next step: register an agent with the form above.' : 'Ask a lead of your team to register an agent, or an admin to add you to a team.'}
+          </EmptyState>
         </Card>
       ) : (
         <Card>
