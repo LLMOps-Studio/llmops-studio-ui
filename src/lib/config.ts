@@ -1,14 +1,9 @@
 /**
  * Central backend URL resolution.
  *
- * Every lab tab used to hardcode its own `http://localhost:800X` address
- * directly in the component (RAGBenchmarkLab, PromptOpsLab, SchemaLab,
- * ReviewLab, MemoryLab, BatchEvalLab). That only ever works when the
- * browser and the docker-compose stack are on the exact same machine with
- * the exact same port mapping -- it breaks the moment the UI is opened
- * from another device, deployed to a server, or pointed at a differently
- * configured backend (e.g. an external Ollama / a remote LLMOps instance
- * used to evaluate a fine-tuned model).
+ * The lab pages call the lab APIs directly from the browser, so the lab
+ * URLs must be reachable from the user's machine, not only from the
+ * containers.
  *
  * Resolution order, highest priority first:
  *   1. window.__APP_CONFIG__  -- injected by docker-entrypoint.sh at

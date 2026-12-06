@@ -385,6 +385,89 @@
         "title": "CheckSummary",
         "type": "object"
       },
+      "DatasetSample": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path",
+          "total",
+          "rows"
+        ],
+        "title": "DatasetSample",
+        "type": "object"
+      },
+      "DatasetSummary": {
+        "properties": {
+          "expected_field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Field"
+          },
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "items": {
+            "title": "Items",
+            "type": "integer"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "suites": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Suites",
+            "type": "array"
+          }
+        },
+        "required": [
+          "path",
+          "items",
+          "size_bytes",
+          "sha256",
+          "fields",
+          "expected_field",
+          "suites"
+        ],
+        "title": "DatasetSummary",
+        "type": "object"
+      },
       "FleetEntry": {
         "properties": {
           "agent": {
@@ -633,6 +716,72 @@
         "title": "GatewayStatus",
         "type": "object"
       },
+      "GatewayTotals": {
+        "properties": {
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "overhead_p95_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overhead P95 S"
+          },
+          "p50_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P50 S"
+          },
+          "p95_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P95 S"
+          },
+          "queue_wait_p95_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Queue Wait P95 S"
+          },
+          "rejected": {
+            "title": "Rejected",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "n",
+          "p50_s",
+          "p95_s",
+          "overhead_p95_s",
+          "queue_wait_p95_s",
+          "rejected"
+        ],
+        "title": "GatewayTotals",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -644,6 +793,82 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "LatencyRow": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "p50_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P50 S"
+          },
+          "p95_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P95 S"
+          },
+          "p99_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P99 S"
+          },
+          "tokens": {
+            "title": "Tokens",
+            "type": "integer"
+          },
+          "ttft_p95_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ttft P95 S"
+          }
+        },
+        "required": [
+          "key",
+          "model",
+          "n",
+          "p50_s",
+          "p95_s",
+          "p99_s",
+          "ttft_p95_s",
+          "tokens"
+        ],
+        "title": "LatencyRow",
         "type": "object"
       },
       "LatencySummary": {
@@ -991,6 +1216,55 @@
         "title": "NodeRunStatus",
         "type": "string"
       },
+      "ObservabilityReport": {
+        "properties": {
+          "reachable": {
+            "title": "Reachable",
+            "type": "boolean"
+          },
+          "rejections": {
+            "items": {
+              "$ref": "#/components/schemas/Rejection"
+            },
+            "title": "Rejections",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/LatencyRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "runs": {
+            "$ref": "#/components/schemas/RunCounts"
+          },
+          "totals": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GatewayTotals"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "window": {
+            "default": "since the gateway started",
+            "title": "Window",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reachable",
+          "totals",
+          "rows",
+          "rejections",
+          "runs"
+        ],
+        "title": "ObservabilityReport",
+        "type": "object"
+      },
       "PairedSettings": {
         "properties": {
           "alpha": {
@@ -1053,6 +1327,61 @@
         ],
         "title": "PortType",
         "type": "string"
+      },
+      "PromptEntry": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "system": {
+            "title": "System",
+            "type": "string"
+          },
+          "team": {
+            "title": "Team",
+            "type": "string"
+          },
+          "template": {
+            "title": "Template",
+            "type": "string"
+          },
+          "used_by": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Used By",
+            "type": "array"
+          },
+          "variables": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Variables",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "team",
+          "name",
+          "version",
+          "system",
+          "template",
+          "variables",
+          "used_by",
+          "created_at"
+        ],
+        "title": "PromptEntry",
+        "type": "object"
       },
       "PromptSpec": {
         "properties": {
@@ -1134,6 +1463,29 @@
           "min_ci_lower"
         ],
         "title": "RateThreshold",
+        "type": "object"
+      },
+      "Rejection": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "reason",
+          "count"
+        ],
+        "title": "Rejection",
         "type": "object"
       },
       "Role": {
@@ -2076,6 +2428,13 @@
         "title": "WorkflowNode",
         "type": "object"
       }
+    },
+    "securitySchemes": {
+      "apiKey": {
+        "description": "An API key from the Access page.",
+        "scheme": "bearer",
+        "type": "http"
+      }
     }
   },
   "info": {
@@ -2202,6 +2561,89 @@
         "summary": "Logout",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/v1/datasets": {
+      "get": {
+        "description": "The JSONL files under the datasets directory, with their hash and\nthe suites that read them.",
+        "operationId": "datasets_api_v1_datasets_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DatasetSummary"
+                  },
+                  "title": "Response Datasets Api V1 Datasets Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Datasets",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/v1/datasets/sample": {
+      "get": {
+        "description": "The first rows of one dataset.",
+        "operationId": "sample_api_v1_datasets_sample_get",
+        "parameters": [
+          {
+            "description": "Path under the datasets directory",
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "description": "Path under the datasets directory",
+              "title": "Path",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetSample"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sample",
+        "tags": [
+          "catalog"
         ]
       }
     },
@@ -2487,6 +2929,54 @@
         "summary": "List Nodes",
         "tags": [
           "nodes"
+        ]
+      }
+    },
+    "/api/v1/observability": {
+      "get": {
+        "description": "Gateway latency percentiles by key and model, token counts,\nrejections and the run queue.",
+        "operationId": "observability_api_v1_observability_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilityReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Observability",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/v1/prompts": {
+      "get": {
+        "description": "The prompts of the agent versions the user can read.",
+        "operationId": "prompts_api_v1_prompts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PromptEntry"
+                  },
+                  "title": "Response Prompts Api V1 Prompts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Prompts",
+        "tags": [
+          "catalog"
         ]
       }
     },
@@ -3569,5 +4059,11 @@
         ]
       }
     }
-  }
+  },
+  "security": [
+    {
+      "apiKey": []
+    },
+    {}
+  ]
 }

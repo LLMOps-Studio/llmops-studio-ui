@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
+import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { cn } from '../../lib/utils';
 
 const CONTROL =
@@ -60,6 +60,21 @@ export function SelectField({ label, hint, error, className, children, ...rest }
       >
         {children}
       </select>
+    </FieldFrame>
+  );
+}
+
+export function TextAreaField({ label, hint, error, className, ...rest }: FieldProps & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const id = useId();
+  return (
+    <FieldFrame id={id} label={label} hint={hint} error={error}>
+      <textarea
+        id={id}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
+        className={cn(CONTROL, 'h-auto min-h-24 py-2 font-mono text-xs leading-relaxed', className)}
+        {...rest}
+      />
     </FieldFrame>
   );
 }

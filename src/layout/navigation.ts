@@ -1,15 +1,18 @@
 import {
   Activity,
   Boxes,
+  BookOpen,
+  Database,
   BrainCircuit,
   FileSearch,
-  FlaskConical,
   Gauge,
   GitPullRequestArrow,
   KeyRound,
   ListChecks,
   ListTodo,
+  LineChart,
   MessageSquareText,
+  NotebookText,
   ScrollText,
   ShieldCheck,
   Users,
@@ -39,6 +42,8 @@ export const NAVIGATION: NavGroup[] = [
       { label: 'Agents', to: '/agents', icon: Boxes },
       { label: 'Gate runs', to: '/gates', icon: GitPullRequestArrow },
       { label: 'Suites', to: '/suites', icon: ListTodo },
+      { label: 'Datasets', to: '/datasets', icon: Database },
+      { label: 'Prompts', to: '/prompts', icon: NotebookText },
     ],
   },
   {
@@ -53,16 +58,20 @@ export const NAVIGATION: NavGroup[] = [
       { label: 'Schema', to: '/labs/schema', icon: ListChecks },
       { label: 'Memory', to: '/labs/memory', icon: BrainCircuit },
       { label: 'Review', to: '/labs/review', icon: ShieldCheck },
-      { label: 'Batch eval', to: '/labs/batch', icon: FlaskConical },
     ],
   },
   {
     label: 'Operate',
     items: [
+      { label: 'Observability', to: '/observability', icon: LineChart },
       { label: 'Access', to: '/access', icon: KeyRound },
       { label: 'Teams', to: '/teams', icon: Users },
       { label: 'Audit log', to: '/audit', icon: ScrollText, visible: (access) => access.canAdmin('audit.read') },
     ],
+  },
+  {
+    label: 'Help',
+    items: [{ label: 'How to use', to: '/help', icon: BookOpen }],
   },
 ];
 
