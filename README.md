@@ -27,6 +27,8 @@
 | Release gates | Start a gate, follow its nodes live (SSE), read each check with its interval and threshold, download a Markdown report. |
 | Promotion | Stage changes in the limits of the team role. The API refuses a promotion without a `PASS` gate. |
 | Workflow Studio | A canvas with a palette from the node catalog, typed ports, config forms from JSON Schema, live validation, runs with live status, and YAML import and export. |
+| Labs | One frame for the five labs: the Studio node, the standalone mode, the API docs. Each lab does one job with a model from the gateway. |
+| How to use | A getting-started checklist that ticks steps from real data, empty states that name the next step, tooltips for the statistical terms, and a help page. |
 | Access | Sign-in with a session cookie and CSRF protection. API keys. Users, teams and the audit log for admins. |
 | Typed API | The client types come from the OpenAPI document of studio-core. |
 
@@ -35,12 +37,16 @@
 | Path | Page | Function |
 |---|---|---|
 | `/fleet` | Fleet | Agent versions with the figures of their latest gate. The home page. |
-| `/agents`, `/agents/{team}/{agent}` | Agents | The agent list. An agent page shows the versions, the spec next to the production spec, the gate history, and the gate and stage actions. |
+| `/agents`, `/agents/{team}/{agent}` | Agents | The agent list and a form to register an agent. An agent page has a form for a new version and shows the versions, the spec next to the production spec, the gate history, and the gate and stage actions. |
 | `/gates`, `/gates/{id}` | Gate runs | The newest gate runs. A gate page shows the verdict in words, the checks, the workflow nodes, the report and a re-run. |
 | `/suites` | Suites | Each suite file with its dataset, scorer and thresholds. |
-| `/studio` | Workflow Studio | The canvas. `/studio?run={id}` shows the graph of a run with its node status. |
-| `/labs/{lab}` | Labs | The lab pages: RAG, Prompt, Schema, Memory, Review, Batch eval. |
+| `/datasets` | Datasets | The dataset files with item count, content hash and the suites that read them, and sample rows. |
+| `/prompts` | Prompts | The prompts of the agent versions, with variables and the versions that use them. |
+| `/studio` | Workflow Studio | The canvas. `/studio?run={id}` shows the graph of a run with its node status. `/studio?add={node type}` adds a node. |
+| `/labs/{lab}` | Labs | RAG (upload, grid, trade-off), Prompt (sandbox, diff, leaderboard), Schema (schema builder, empty-input probe), Memory (chat, feedback, consistency), Review (findings by line, agent steps). |
+| `/observability` | Observability | Gateway latency percentiles with n, overhead, rejections and queue wait, per key and model. |
 | `/access`, `/teams`, `/audit` | Operate | API keys, users, teams, the audit log. |
+| `/help` | How to use | The release flow, the labs and the terms. |
 
 The header shows the gateway status, the egress mode and the run queue.
 
@@ -143,8 +149,9 @@ src/
 ├── auth/         # session hooks, Access (permissions from /me)
 ├── components/
 │   ├── ui/       # Button, Card, Field, Table, Badge, Toast, states
-│   ├── release/  # interval bar, check table, KPI, rate cell
-│   └── labs/     # lab pages
+│   └── release/  # interval bar, check table, KPI, rate cell
+├── labs/         # lab frame, lab API client, the five lab pages
+├── onboarding/   # getting-started checklist
 ├── layout/       # app shell, sidebar, header, system status
 ├── lib/          # formatting, gate report
 ├── pages/        # one module for each route
