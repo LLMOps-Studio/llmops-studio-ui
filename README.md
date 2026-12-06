@@ -118,27 +118,34 @@ The tests use jsdom and a fetch stub (`src/test/render.tsx`). They need no backe
 
 ## End-to-end demo
 
-`e2e/demo.spec.ts` makes a team, an agent and a version through the API. Then it signs in, finds the version in the fleet, runs the `chat` gate, waits for the verdict, opens the workflow of the gate in the studio and signs out.
+`e2e/demo.spec.ts` runs the demo script of [llmops-platform/docs/demo.md](https://github.com/LLMOps-Studio/llmops-platform/blob/main/docs/demo.md) in a browser:
 
-Start studio-core with the mock gateway (no GPU, no network, no cost):
+1. Sign in as the admin; the getting-started list and the help page.
+2. The team with its lead and viewer; register an agent and create a version.
+3. One job in each lab: Prompt, Schema, Memory, Review, RAG.
+4. The Datasets and Prompts pages.
+5. As the lead: the `chat` gate of `refund-bot` v1 and v2, the workflow of the gate in the studio, and the promotion of each version. Only a version with a `PASS` goes to production.
+6. As the viewer: the Observability page, and no action buttons.
+
+The test needs the full stack with the demo data:
 
 ```bash
-cd ../llmops-studio
-GATEWAY_CONFIG=ci/gateway-mock.yaml llmops-gateway serve --port 8080 &
-GATEWAY_URL=http://127.0.0.1:8080 STUDIO_ADMIN_USERNAME=admin \
-  STUDIO_ADMIN_PASSWORD=change-me-now uvicorn llmops_studio.app:app --port 8000 &
+cd ../llmops-platform && make up && make demo
 cd ../llmops-studio-ui
-npm run dev &
 npx playwright install chromium
-E2E_PASSWORD=change-me-now npm run e2e
+E2E_BASE_URL=http://localhost:5173 E2E_REAL=1 \
+  E2E_PASSWORD=$(sed -n 's/^STUDIO_ADMIN_PASSWORD=//p' ../llmops-platform/secrets/studio.env) \
+  npm run e2e
 ```
 
 | Variable | Default | Function |
 |---|---|---|
 | `E2E_BASE_URL` | `http://localhost:3000` | The UI. |
 | `E2E_USERNAME`, `E2E_PASSWORD` | `admin`, none | A platform admin. Without a password, the test does not run. |
-| `E2E_MODEL` | `mock` | The model of the new version. |
-| `E2E_GATE_TIMEOUT_S` | `300` | The longest time for the gate. |
+| `E2E_DEMO_PASSWORD` | `demo-password-1` | The password of the demo users `lena` and `vic`. |
+| `E2E_MODEL` | `llama3.2:3b` | The model of the labs and of the new version. |
+| `E2E_REAL` | none | `1`: the gate of v1 must `FAIL` and of v2 must `PASS`. Only a real llama3.2:3b gives these verdicts. |
+| `E2E_GATE_TIMEOUT_S`, `E2E_LAB_TIMEOUT_S` | `600`, `300` | The longest time for one gate and for one lab call. |
 
 ## Project structure
 

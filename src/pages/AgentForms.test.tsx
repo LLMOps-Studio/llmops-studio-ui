@@ -1,13 +1,14 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AppShell } from '../layout/AppShell';
+import type { Me } from '../api/types';
 import { ME } from '../test/fixtures';
 import { FetchStub, renderRoutes } from '../test/render';
 import { AgentDetailPage } from './AgentDetailPage';
 import { AgentsPage } from './AgentsPage';
 
 const STATUS = { executor: 'inline', gateway: { reachable: true, egress_mode: 'local-only', providers: [] }, runs: { waiting: 0, running: 0 } };
-const ENGINEER = { ...ME, permissions: { support: ['agent.read', 'agent.create', 'version.create'] } };
+const ENGINEER: Me = { ...ME, permissions: { support: ['agent.read', 'agent.create', 'version.create'] } };
 const AGENT = { team: 'support', slug: 'refund-bot', type: 'chat', description: '', owner: null, on_call: '', production: null, latest: null };
 
 const routes = [
@@ -20,7 +21,7 @@ const routes = [
   },
 ];
 
-function stub(me = ENGINEER): FetchStub {
+function stub(me: Me = ENGINEER): FetchStub {
   return new FetchStub()
     .on('GET', '/api/v1/me', 200, me)
     .on('GET', '/api/v1/system/status', 200, STATUS)

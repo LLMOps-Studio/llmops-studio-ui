@@ -1,56 +1,143 @@
 import { expect, test } from '@playwright/test';
-import { StudioSeed } from './StudioSeed';
+import { DemoSession } from './DemoSession';
 
-const USERNAME = process.env.E2E_USERNAME ?? 'admin';
-const PASSWORD = process.env.E2E_PASSWORD ?? '';
-const MODEL = process.env.E2E_MODEL ?? 'mock';
-const GATE_TIMEOUT_MS = Number(process.env.E2E_GATE_TIMEOUT_S ?? 300) * 1000;
+/**
+ * The demo script of llmops-platform/docs/demo.md, on a running stack with
+ * the demo data (make demo). E2E_REAL=1 also checks the verdicts that only
+ * a real llama3.2:3b gives: v1 FAIL, v2 PASS.
+ */
+const ADMIN = process.env.E2E_USERNAME ?? 'admin';
+const ADMIN_PASSWORD = process.env.E2E_PASSWORD ?? '';
+const DEMO_PASSWORD = process.env.E2E_DEMO_PASSWORD ?? 'demo-password-1';
+const MODEL = process.env.E2E_MODEL ?? 'llama3.2:3b';
+const REAL = process.env.E2E_REAL === '1';
+const GATE_TIMEOUT_MS = Number(process.env.E2E_GATE_TIMEOUT_S ?? 600) * 1000;
+const LAB_TIMEOUT_MS = Number(process.env.E2E_LAB_TIMEOUT_S ?? 300) * 1000;
+const TEAM = 'support';
+const BOT = 'refund-bot';
 
-test.describe('release demo', () => {
-  test.skip(!PASSWORD, 'Set E2E_PASSWORD to the password of the studio admin.');
+test.describe.configure({ mode: 'serial' });
 
-  test('sign in, gate a new version, read the report, open its workflow', async ({ page, request }) => {
-    const seed = new StudioSeed(request, MODEL);
-    await seed.signIn(USERNAME, PASSWORD);
-    await seed.createAgent();
+test.describe('demo script', () => {
+  test.skip(!ADMIN_PASSWORD, 'Set E2E_PASSWORD to the password of the studio admin.');
 
-    await test.step('sign in', async () => {
-      await page.goto('/fleet');
-      await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
-      await page.getByLabel('Username').fill(USERNAME);
-      await page.getByLabel('Password').fill(PASSWORD);
-      await page.getByRole('button', { name: 'Sign in' }).click();
-      await expect(page.getByRole('heading', { name: 'Fleet' })).toBeVisible();
+  test('1-5: sign in, how to use, team, agent, version, labs, catalogs', async ({ page }) => {
+    const session = new DemoSession(page);
+    const agent = `demo-${Date.now().toString(36)}`;
+
+    await test.step('2. sign in and how to use', async () => {
+      await session.signIn(ADMIN, ADMIN_PASSWORD);
+      await expect(page.getByText(/Getting started · \d of 5 done/)).toBeVisible();
+      await session.open('How to use', 'How to use');
+      await expect(page.getByText(/the pessimistic end of the Wilson interval/)).toBeVisible();
     });
 
-    await test.step('the new version is in the fleet', async () => {
-      await page.getByRole('link', { name: seed.ref }).click();
-      await expect(page.getByRole('heading', { name: `${seed.team}/${seed.agent}`, exact: true })).toBeVisible();
+    await test.step('3. team with a lead and a viewer, new agent and version', async () => {
+      await session.open('Teams', 'Teams');
+      await expect(page.getByRole('cell', { name: 'lena', exact: true })).toBeVisible();
+      await expect(page.getByRole('cell', { name: 'vic', exact: true })).toBeVisible();
+      await session.open('Agents', 'Agents');
+      await page.getByLabel('Team').selectOption(TEAM);
+      await page.getByLabel('Agent slug').fill(agent);
+      await page.getByRole('button', { name: 'Register' }).click();
+      await expect(page.getByText('Next step: create the first version below.')).toBeVisible();
+      await page.getByLabel('Model').selectOption(MODEL);
+      await page.getByLabel('System prompt').fill('Answer yes or no.');
+      await page.getByRole('button', { name: 'Create version' }).click();
+      await expect(page.getByText(`${TEAM}/${agent}@v1 created.`)).toBeVisible();
     });
 
-    await test.step('run the chat gate', async () => {
-      await page.getByLabel('Suite').selectOption('chat');
-      await page.getByRole('button', { name: 'Run gate' }).click();
-      await expect(page).toHaveURL(/\/gates\/\d+$/);
-      await expect(page.getByRole('heading', { name: seed.ref, exact: true })).toBeVisible();
+    await test.step('4. each lab does one job', async () => {
+      await session.open('Prompt', 'Prompt lab');
+      await page.getByLabel('Model').selectOption(MODEL);
+      await page.getByRole('button', { name: /Run 5×/ }).click();
+      await expect(page.getByText(/\d \/ 5 identical/)).toBeVisible({ timeout: LAB_TIMEOUT_MS });
+
+      await session.open('Schema', 'Schema lab');
+      await page.getByLabel('Model').selectOption(MODEL);
+      await page.getByRole('button', { name: 'Extract' }).click();
+      await expect(page.getByText(/"order_id": "ORD-88213"/)).toBeVisible({ timeout: LAB_TIMEOUT_MS });
+
+      await session.open('Memory', 'Memory lab');
+      await page.getByLabel('Model').selectOption(MODEL);
+      await page.getByRole('button', { name: 'Send' }).click();
+      await expect(page.getByRole('button', { name: /Accurate/ })).toBeVisible({ timeout: LAB_TIMEOUT_MS });
+
+      await session.open('Review', 'Review lab');
+      await page.getByLabel('Model').selectOption(MODEL);
+      await page.getByRole('button', { name: /Run multi-agent review/ }).click();
+      await expect(page.getByText('B608')).toBeVisible({ timeout: LAB_TIMEOUT_MS });
+
+      await session.open('RAG', 'RAG lab');
+      await page.getByLabel('Model').selectOption(MODEL);
+      await page.getByLabel('Chunk sizes').fill('200');
+      await page.getByRole('button', { name: /Run grid · 1 config/ }).click();
+      await expect(page.getByText('Best config')).toBeVisible({ timeout: LAB_TIMEOUT_MS });
     });
 
-    await test.step('the gate ends with a verdict and its checks', async () => {
-      const banner = page.getByText(/checks passed|checks did not pass|stopped with an error/);
-      await expect(banner).toBeVisible({ timeout: GATE_TIMEOUT_MS });
-      await expect(page.getByRole('button', { name: 'Report.md' })).toBeEnabled();
-      await expect(page.getByText('Workflow nodes')).toBeVisible();
+    await test.step('5. datasets and prompts', async () => {
+      await session.open('Datasets', 'Datasets');
+      await expect(page.getByRole('cell', { name: 'chat@1' })).toBeVisible();
+      await session.open('Prompts', 'Prompts');
+      await expect(page.getByRole('cell', { name: 'refund-answer' }).first()).toBeVisible();
     });
+  });
 
-    await test.step('open the workflow of the gate in the studio', async () => {
+  test('6-8: gate v1 and v2, promotion, studio', async ({ page }) => {
+    const session = new DemoSession(page);
+    await session.signIn('lena', DEMO_PASSWORD);
+
+    const verdicts: Record<number, string> = {};
+    for (const number of [1, 2]) {
+      await test.step(`6. gate of v${number}`, async () => {
+        await session.openVersion(TEAM, BOT, number);
+        await page.getByLabel('Suite').selectOption('chat');
+        await page.getByRole('button', { name: 'Run gate' }).click();
+        await expect(page).toHaveURL(/\/gates\/\d+$/);
+        const banner = page.getByText(/checks passed|checks did not pass|stopped with an error/);
+        await expect(banner).toBeVisible({ timeout: GATE_TIMEOUT_MS });
+        verdicts[number] = (await banner.textContent())?.includes('did not pass') ? 'FAIL' : 'PASS';
+      });
+    }
+    if (REAL) expect(verdicts).toEqual({ 1: 'FAIL', 2: 'PASS' });
+
+    await test.step('8. the gate is a workflow in the studio', async () => {
       await page.getByRole('link', { name: 'Open in Studio' }).click();
       await expect(page.getByText(/Graph valid · \d+ nodes/)).toBeVisible();
-      await expect(page.getByText('Read-only: the graph of a run.')).toBeVisible();
     });
 
-    await test.step('sign out', async () => {
-      await page.getByRole('button', { name: 'Sign out' }).click();
-      await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+    await test.step('7. promotion needs a PASS', async () => {
+      for (const number of [1, 2]) {
+        await session.openVersion(TEAM, BOT, number);
+        const candidate = page.getByRole('button', { name: 'Make candidate' });
+        if (await candidate.isVisible()) await candidate.click();
+        const promote = page.getByRole('button', { name: 'Promote to production' });
+        if (!(await promote.isVisible())) continue; // already in production
+        await promote.click();
+        if (verdicts[number] === 'PASS') await expect(page.getByText(`v${number} is now production.`)).toBeVisible();
+        else await expect(page.getByText(/production needs PASS/)).toBeVisible();
+      }
     });
+    await session.signOut();
+  });
+
+  test('9-10: observability and viewer access', async ({ page }) => {
+    const session = new DemoSession(page);
+    await session.signIn('vic', DEMO_PASSWORD);
+
+    await test.step('9. observability shows the gateway numbers', async () => {
+      await session.open('Observability', 'Observability');
+      await expect(page.getByText('Gateway p50 / p95')).toBeVisible();
+      await expect(page.getByRole('cell', { name: MODEL }).first()).toBeVisible();
+    });
+
+    await test.step('10. a viewer reads but does not act', async () => {
+      await session.openVersion(TEAM, BOT, 2);
+      await expect(page.getByRole('button', { name: 'Run gate' })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /Promote|Retire|Make candidate/ })).toHaveCount(0);
+      await session.open('Agents', 'Agents');
+      await expect(page.getByText('Register an agent')).toHaveCount(0);
+    });
+    await session.signOut();
   });
 });
