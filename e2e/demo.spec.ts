@@ -41,7 +41,7 @@ test.describe('demo script', () => {
       await page.getByLabel('Agent slug').fill(agent);
       await page.getByRole('button', { name: 'Register' }).click();
       await expect(page.getByText('Next step: create the first version below.')).toBeVisible();
-      await page.getByLabel('Model').selectOption(MODEL);
+      await session.selectModel(MODEL);
       await page.getByLabel('System prompt').fill('Answer yes or no.');
       await page.getByRole('button', { name: 'Create version' }).click();
       await expect(page.getByText(`${TEAM}/${agent}@v1 created.`)).toBeVisible();
@@ -49,27 +49,27 @@ test.describe('demo script', () => {
 
     await test.step('4. each lab does one job', async () => {
       await session.open('Prompt', 'Prompt lab');
-      await page.getByLabel('Model').selectOption(MODEL);
+      await session.selectModel(MODEL);
       await page.getByRole('button', { name: /Run 5×/ }).click();
       await expect(page.getByText(/\d \/ 5 identical/)).toBeVisible({ timeout: LAB_TIMEOUT_MS });
 
       await session.open('Schema', 'Schema lab');
-      await page.getByLabel('Model').selectOption(MODEL);
+      await session.selectModel(MODEL);
       await page.getByRole('button', { name: 'Extract' }).click();
       await expect(page.getByText(/"order_id": "ORD-88213"/)).toBeVisible({ timeout: LAB_TIMEOUT_MS });
 
       await session.open('Memory', 'Memory lab');
-      await page.getByLabel('Model').selectOption(MODEL);
+      await session.selectModel(MODEL);
       await page.getByRole('button', { name: 'Send' }).click();
       await expect(page.getByRole('button', { name: /Accurate/ })).toBeVisible({ timeout: LAB_TIMEOUT_MS });
 
       await session.open('Review', 'Review lab');
-      await page.getByLabel('Model').selectOption(MODEL);
+      await session.selectModel(MODEL);
       await page.getByRole('button', { name: /Run multi-agent review/ }).click();
       await expect(page.getByText('B608')).toBeVisible({ timeout: LAB_TIMEOUT_MS });
 
       await session.open('RAG', 'RAG lab');
-      await page.getByLabel('Model').selectOption(MODEL);
+      await session.selectModel(MODEL);
       await page.getByLabel('Chunk sizes').fill('200');
       await page.getByRole('button', { name: /Run grid · 1 config/ }).click();
       await expect(page.getByText('Best config')).toBeVisible({ timeout: LAB_TIMEOUT_MS });

@@ -28,4 +28,14 @@ export class DemoSession {
     await this.page.goto(`/agents/${team}/${agent}?v=${number}`);
     await expect(this.page.getByText(`${team}/${agent}@v${number}`).first()).toBeVisible();
   }
+
+  /**
+   * Picks a model in the Model field. The field is a text box until the
+   * gateway's model list loads, so the step waits for the select.
+   */
+  async selectModel(model: string): Promise<void> {
+    const field = this.page.getByRole('combobox', { name: 'Model' });
+    await expect(field).toBeVisible();
+    await field.selectOption(model);
+  }
 }
