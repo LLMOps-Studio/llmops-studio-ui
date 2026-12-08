@@ -66,7 +66,7 @@ test.describe('demo script', () => {
       await session.open('Review', 'Review lab');
       await session.selectModel(MODEL);
       await page.getByRole('button', { name: /Run multi-agent review/ }).click();
-      await expect(page.getByText('B608')).toBeVisible({ timeout: LAB_TIMEOUT_MS });
+      await expect(page.getByText('B608', { exact: true })).toBeVisible({ timeout: LAB_TIMEOUT_MS });
 
       await session.open('RAG', 'RAG lab');
       await session.selectModel(MODEL);
