@@ -145,7 +145,7 @@ test.describe('demo script', () => {
     for (const number of [1, 2]) {
       await test.step(`6. gate of v${number}`, async () => {
         await session.openVersion(TEAM, BOT, number);
-        await page.getByLabel('Suite').selectOption('chat');
+        await page.getByLabel('Suite', { exact: true }).selectOption('chat');
         await page.getByRole('button', { name: 'Run gate' }).click();
         await expect(page).toHaveURL(/\/gates\/\d+$/);
         const banner = page.getByText(/checks passed|checks did not pass|stopped with an error/);
