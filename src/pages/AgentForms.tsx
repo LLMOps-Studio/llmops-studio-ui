@@ -3,8 +3,8 @@ import { Plus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { api } from '../api/client';
-import { keys } from '../api/queries';
-import type { Agent, AgentType, Team } from '../api/types';
+import { keys, usePrompt, usePrompts } from '../api/queries';
+import type { Agent, AgentType, PromptVersion, Team } from '../api/types';
 import { Button, Card, CardHeader, ErrorState, SelectField, TextAreaField, TextField, useToast } from '../components/ui';
 import { ModelSelect } from '../labs/ModelSelect';
 
@@ -79,6 +79,24 @@ export function NewVersion({ agent, onCreated }: { agent: Agent; onCreated: (num
   const [promptVersion, setPromptVersion] = useState('1');
   const [system, setSystem] = useState('');
   const [template, setTemplate] = useState('{question}');
+  const [savedId, setSavedId] = useState<number | null>(null);
+  const saved = usePrompts();
+  const savedDetail = usePrompt(savedId);
+  const fillFrom = (version: PromptVersion, promptName: string) => {
+    setName(promptName);
+    setPromptVersion(String(version.number));
+    setSystem(version.system);
+    setTemplate(version.template);
+  };
+  const pickPrompt = (value: string) => {
+    const prompt = saved.data?.find((item) => String(item.id) === value);
+    setSavedId(prompt ? prompt.id : null);
+    if (prompt) fillFrom(prompt.latest, prompt.name);
+  };
+  const pickVersion = (value: string) => {
+    const version = savedDetail.data?.history.find((item) => String(item.number) === value);
+    if (version && savedDetail.data) fillFrom(version, savedDetail.data.name);
+  };
   const create = useMutation({
     mutationFn: async () =>
       (
@@ -102,6 +120,33 @@ export function NewVersion({ agent, onCreated }: { agent: Agent; onCreated: (num
     <Card>
       <CardHeader title="New version" />
       <form onSubmit={submit} className="space-y-4 p-4">
+        {Boolean(saved.data?.length) && (
+          <div className="grid gap-4 sm:grid-cols-3">
+            <SelectField
+              label="Saved prompt"
+              value={savedId ?? ''}
+              onChange={(event) => pickPrompt(event.target.value)}
+              hint="Fills the prompt fields from the Prompts page."
+            >
+              <option value="">(write the prompt here)</option>
+              {saved.data?.map((prompt) => (
+                <option key={prompt.id} value={prompt.id}>
+                  {prompt.name}
+                </option>
+              ))}
+            </SelectField>
+            {savedDetail.data && (
+              <SelectField label="Saved version" value={promptVersion} onChange={(event) => pickVersion(event.target.value)}>
+                {savedDetail.data.history.map((version) => (
+                  <option key={version.number} value={version.number}>
+                    v{version.number}
+                    {version.note ? ` · ${version.note}` : ''}
+                  </option>
+                ))}
+              </SelectField>
+            )}
+          </div>
+        )}
         <div className="grid gap-4 sm:grid-cols-3">
           <ModelSelect value={model} onChange={setModel} />
           <TextField label="Prompt name" required value={name} onChange={(event) => setName(event.target.value)} />

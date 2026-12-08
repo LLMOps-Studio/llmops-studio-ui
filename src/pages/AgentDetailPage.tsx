@@ -1,7 +1,7 @@
 import { Play } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { useAgent, useChangeStage, useStartGate, useSuites, useVersionGates, useVersions } from '../api/queries';
+import { useAgent, useChangeStage, useGateSettings, useStartGate, useSuites, useVersionGates, useVersions } from '../api/queries';
 import type { Agent, Stage, Version } from '../api/types';
 import { useAccess } from '../auth/session';
 import { GateLink } from '../components/release';
@@ -23,6 +23,7 @@ import {
 } from '../components/ui';
 import { Page } from '../layout/AppShell';
 import { NewVersion } from './AgentForms';
+import { GateSettingsCard } from './GateSettingsCard';
 import { formatAgo, formatDate } from '../lib/format';
 import { cn } from '../lib/utils';
 
@@ -68,6 +69,7 @@ export function AgentDetailPage() {
           <div className="space-y-6">
             <VersionPanel agent={record.data} version={selected} production={production} />
             <GateHistory agent={record.data} number={selected.number} />
+            <GateSettingsCard agent={record.data} />
             {newVersion}
           </div>
         </div>
@@ -154,8 +156,10 @@ function VersionPanel({ agent, version, production }: { agent: Agent; version: V
   const suites = useSuites();
   const start = useStartGate();
   const stage = useChangeStage();
+  const settings = useGateSettings(agent.team, agent.slug);
+  const own = settings.data?.suite.split('@')[0];
   const [suite, setSuite] = useState('');
-  const chosen = suite || (suites.data?.includes(agent.type) ? agent.type : suites.data?.[0]) || '';
+  const chosen = suite || own || (suites.data?.includes(agent.type) ? agent.type : suites.data?.[0]) || '';
 
   const runGate = () =>
     start.mutate(
@@ -219,6 +223,7 @@ function VersionPanel({ agent, version, production }: { agent: Agent; version: V
               <Play aria-hidden className="size-4" /> Run gate
             </Button>
             <p className="text-xs text-ink-muted">
+              {chosen === own && settings.data ? `Dataset ${settings.data.dataset} and the agent's gate settings. ` : ''}
               {production && production.number !== version.number
                 ? `Compares with production v${production.number}.`
                 : 'No other production version: the gate checks thresholds only.'}

@@ -14,6 +14,16 @@ const REAL = process.env.E2E_REAL === '1';
 const GATE_TIMEOUT_MS = Number(process.env.E2E_GATE_TIMEOUT_S ?? 600) * 1000;
 const LAB_TIMEOUT_MS = Number(process.env.E2E_LAB_TIMEOUT_S ?? 300) * 1000;
 const TEAM = 'support';
+// A small chat golden set: fewer rows than the suite needs for a verdict.
+const GOLDEN = [
+  { id: 'g1', question: 'Can I get a refund on day 3 with 20 API calls?', label: 'no' },
+  { id: 'g2', question: 'Can I get a refund on day 30 with 10 API calls?', label: 'no' },
+  { id: 'g3', question: 'Can I get a refund on day 10 with 900 API calls?', label: 'no' },
+  { id: 'g4', question: 'Can I get a refund on day 1 with no API calls?', label: 'yes' },
+  { id: 'g5', question: 'Can I get a refund on day 20 with 5 API calls?', label: 'no' },
+]
+  .map((row) => JSON.stringify(row))
+  .join('\n');
 const BOT = 'refund-bot';
 
 test.describe.configure({ mode: 'serial' });
@@ -89,9 +99,41 @@ test.describe('demo script', () => {
 
     await test.step('5. datasets and prompts', async () => {
       await session.open('Datasets', 'Datasets');
+      await page.getByRole('tab', { name: 'Built-in' }).click();
       await expect(page.getByRole('cell', { name: 'chat@1' })).toBeVisible();
       await session.open('Prompts', 'Prompts');
       await expect(page.getByRole('cell', { name: 'refund-answer' }).first()).toBeVisible();
+    });
+
+    await test.step('5b. a golden set: upload, fix a row, gate on the new version', async () => {
+      const golden = `${agent}-golden`;
+      await session.open('Datasets', 'Datasets');
+      await page.getByLabel('Name').fill(golden);
+      await page.getByLabel('File').setInputFiles({ name: 'golden.jsonl', mimeType: 'application/jsonl', buffer: Buffer.from(GOLDEN) });
+      await page.getByLabel('Check for suite').selectOption('chat');
+      await page.getByRole('button', { name: 'Upload' }).click();
+      await expect(page.getByText(`${golden} v1 uploaded.`)).toBeVisible();
+
+      await page.getByRole('button', { name: 'Edit row 1' }).click();
+      await page.getByLabel('Row 1 JSON').fill('{"id": "g1", "question": "Can I get a refund on day 3 with 20 API calls?", "label": "yes"}');
+      await page.getByRole('button', { name: 'Apply' }).click();
+      await page.getByLabel('Note').fill('row 1 had the wrong label');
+      await page.getByRole('button', { name: 'Save as new version' }).click();
+      await expect(page.getByText('Version 2 saved.')).toBeVisible();
+
+      await session.openVersion(TEAM, agent, 1);
+      await page.getByLabel('Agent suite').selectOption('chat');
+      await page.getByLabel('Dataset', { exact: true }).selectOption({ label: golden });
+      await page.getByLabel('Dataset version').selectOption({ label: 'v2 · 5 rows · row 1 had the wrong label' });
+      await page.getByRole('button', { name: 'Save gate settings' }).click();
+      await expect(page.getByText('Gate settings saved. The next gate uses them.')).toBeVisible();
+      await expect(page.getByText(`Dataset ${golden}@2 and the agent's gate settings.`)).toBeVisible();
+
+      // Five rows are fewer than the suite's minimum: the verdict shows that
+      // the gate read the uploaded version, not the 40 rows of the suite file.
+      await page.getByRole('button', { name: 'Run gate' }).click();
+      await expect(page).toHaveURL(/\/gates\/\d+$/);
+      await expect(page.getByText('NOT ENOUGH DATA').first()).toBeVisible({ timeout: GATE_TIMEOUT_MS });
     });
   });
 

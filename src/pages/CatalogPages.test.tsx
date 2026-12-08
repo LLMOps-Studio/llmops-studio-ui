@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { AppShell } from '../layout/AppShell';
 import { ME } from '../test/fixtures';
 import { FetchStub, renderRoutes } from '../test/render';
@@ -27,37 +28,142 @@ function stub(): FetchStub {
   return new FetchStub().on('GET', '/api/v1/me', 200, ME).on('GET', '/api/v1/system/status', 200, STATUS);
 }
 
+const WRITER = { ...ME, permissions: { support: [...ME.permissions.support, 'asset.write'] } };
+const SHA1 = 'a1'.repeat(32);
+const SHA2 = 'b2'.repeat(32);
+const VERSION_1 = {
+  id: 11,
+  number: 1,
+  sha256: SHA1,
+  media_type: 'jsonl',
+  size_bytes: 80,
+  rows: 2,
+  fields: ['question', 'label'],
+  note: '',
+  created_by: 'lead',
+  created_at: '2026-12-08T10:00:00Z',
+  used_by: ['support/refund-bot'],
+};
+const GOLDEN = { id: 3, project: 'personal', kind: 'dataset', name: 'refund-golden', description: '', created_at: '2026-12-08T10:00:00Z', latest: VERSION_1, versions: 1 };
+
 describe('datasets', () => {
-  it('lists the files with hash and suites and shows a sample', async () => {
+  it('lists the built-in files with hash and suites and shows a sample', async () => {
     stub()
       .on('GET', '/api/v1/datasets', 200, [
         { path: 'suites/chat.jsonl', items: 40, size_bytes: 10, sha256: 'abcdef0123456789'.padEnd(64, '0'), fields: ['question'], expected_field: 'label', suites: ['chat@1'] },
       ])
       .on('GET', '/api/v1/datasets/sample', 200, { path: 'suites/chat.jsonl', total: 40, rows: [{ id: 'refund-000', label: 'no' }] })
       .install();
-    renderRoutes(routes, '/datasets');
+    renderRoutes(routes, '/datasets?tab=built-in');
     expect(await screen.findByText('chat@1')).toBeInTheDocument();
     expect(screen.getByText('sha abcdef01…')).toBeInTheDocument();
     expect(await screen.findByText(/refund-000/)).toBeInTheDocument();
   });
+
+  it('edits rows of a version and saves them as a new version', async () => {
+    const fetch = new FetchStub()
+      .on('GET', '/api/v1/me', 200, WRITER)
+      .on('GET', '/api/v1/system/status', 200, STATUS)
+      .on('GET', '/api/v1/suites', 200, ['chat'])
+      .on('GET', '/api/v1/assets', 200, [GOLDEN])
+      .on('GET', '/api/v1/assets/3', 200, { ...GOLDEN, history: [VERSION_1] })
+      .on('GET', '/api/v1/assets/3/versions/1/rows', 200, {
+        number: 1,
+        total: 2,
+        offset: 0,
+        rows: [
+          { question: 'Refund after 10 days?', label: 'yes' },
+          { question: 'Refund after 90 days?', label: 'yes' },
+        ],
+      })
+      .on('POST', '/api/v1/assets/3/rows', 201, { ...VERSION_1, id: 12, number: 2, sha256: SHA2, rows: 1, note: 'drop a wrong row', used_by: [], created: true });
+    fetch.install();
+    renderRoutes(routes, '/datasets');
+
+    expect(await screen.findByText('support/refund-bot')).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete row 2' }));
+    await userEvent.type(screen.getByLabelText('Note'), 'drop a wrong row');
+    await userEvent.click(screen.getByRole('button', { name: /Save as new version/ }));
+
+    expect(await screen.findByText('Version 2 saved.')).toBeInTheDocument();
+    const request = fetch.requests.find((item) => item.method === 'POST')!;
+    expect(await request.clone().json()).toEqual({ rows: [{ question: 'Refund after 10 days?', label: 'yes' }], note: 'drop a wrong row' });
+  });
+
+  it('refuses a row that is not a JSON object before it is saved', async () => {
+    new FetchStub()
+      .on('GET', '/api/v1/me', 200, WRITER)
+      .on('GET', '/api/v1/system/status', 200, STATUS)
+      .on('GET', '/api/v1/suites', 200, [])
+      .on('GET', '/api/v1/assets', 200, [GOLDEN])
+      .on('GET', '/api/v1/assets/3', 200, { ...GOLDEN, history: [VERSION_1] })
+      .on('GET', '/api/v1/assets/3/versions/1/rows', 200, { number: 1, total: 1, offset: 0, rows: [{ question: 'q', label: 'yes' }] })
+      .install();
+    renderRoutes(routes, '/datasets');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit row 1' }));
+    const editor = screen.getByLabelText('Row 1 JSON');
+    await userEvent.clear(editor);
+    await userEvent.type(editor, '[[1]');
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+    expect(screen.getByText('A row must be a JSON object.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Save as new version/ })).toBeDisabled();
+  });
+
+  it('hides editing from a user without asset.write', async () => {
+    stub()
+      .on('GET', '/api/v1/assets', 200, [GOLDEN])
+      .on('GET', '/api/v1/assets/3', 200, { ...GOLDEN, history: [VERSION_1] })
+      .on('GET', '/api/v1/assets/3/versions/1/rows', 200, { number: 1, total: 1, offset: 0, rows: [{ question: 'q', label: 'yes' }] })
+      .install();
+    renderRoutes(routes, '/datasets');
+    expect(await screen.findByText(/"question":"q"/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit row 1' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Upload/ })).not.toBeInTheDocument();
+  });
 });
+
+const PROMPT_V1 = { number: 1, system: 'Be brief.', template: '{question}', variables: ['question'], content_hash: 'h1', note: '', created_by: 'lead', created_at: '2026-12-06T10:00:00Z', used_by: ['support/refund-bot@v1'] };
+const PROMPT_V2 = { ...PROMPT_V1, number: 2, template: 'Answer: {question}', content_hash: 'h2', note: 'shorter', used_by: [] };
+const PROMPT = { id: 5, project: 'personal', name: 'refund-answer', description: '', created_at: '2026-12-06T10:00:00Z', latest: PROMPT_V2, versions: 2 };
 
 describe('prompts', () => {
   it('shows the next step when there are none', async () => {
-    stub().on('GET', '/api/v1/prompts', 200, []).install();
+    stub().on('GET', '/api/v1/prompts', 200, []).on('GET', '/api/v1/prompts/in-use', 200, []).install();
     renderRoutes(routes, '/prompts');
-    expect(await screen.findByRole('link', { name: 'push a version' })).toHaveAttribute('href', '/agents');
+    expect(await screen.findByText('No saved prompts yet.')).toBeInTheDocument();
   });
 
-  it('lists prompts with variables and users', async () => {
+  it('lists saved prompts with their versions and users', async () => {
     stub()
-      .on('GET', '/api/v1/prompts', 200, [
-        { team: 'support', name: 'refund-answer', version: '2', system: 's', template: '{question}', variables: ['question'], used_by: ['support/refund-bot@v2'], created_at: '2026-12-06T10:00:00Z' },
-      ])
+      .on('GET', '/api/v1/prompts', 200, [PROMPT])
+      .on('GET', '/api/v1/prompts/5', 200, { ...PROMPT, history: [PROMPT_V2, PROMPT_V1] })
+      .on('GET', '/api/v1/prompts/in-use', 200, [])
       .install();
     renderRoutes(routes, '/prompts');
-    expect(await screen.findByText('support/refund-bot@v2')).toBeInTheDocument();
-    expect(screen.getByText('question')).toBeInTheDocument();
+    expect(await screen.findByText('Used by: support/refund-bot@v1')).toBeInTheDocument();
+    expect(screen.getByText('· shorter')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Save version/ })).not.toBeInTheDocument();
+  });
+
+  it('saves an edit as a new version', async () => {
+    const fetch = new FetchStub()
+      .on('GET', '/api/v1/me', 200, WRITER)
+      .on('GET', '/api/v1/system/status', 200, STATUS)
+      .on('GET', '/api/v1/prompts', 200, [PROMPT])
+      .on('GET', '/api/v1/prompts/5', 200, { ...PROMPT, history: [PROMPT_V2, PROMPT_V1] })
+      .on('GET', '/api/v1/prompts/in-use', 200, [])
+      .on('POST', '/api/v1/prompts/5/versions', 201, { ...PROMPT_V2, number: 3, created: true });
+    fetch.install();
+    renderRoutes(routes, '/prompts');
+    await screen.findByText('Used by: support/refund-bot@v1');
+    const templates = screen.getAllByLabelText('Template');
+    await userEvent.type(templates[0], ' Cite the policy.');
+    await userEvent.click(screen.getByRole('button', { name: /Save version/ }));
+    expect(await screen.findByText('refund-answer v3 saved.')).toBeInTheDocument();
+    const request = fetch.requests.find((item) => item.method === 'POST')!;
+    expect(await request.clone().json()).toMatchObject({ template: 'Answer: {question} Cite the policy.' });
   });
 });
 

@@ -1,0 +1,167 @@
+import { Save } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { useAsset, useAssets, useGateSettings, useSaveGateSettings, useSuite, useSuites } from '../api/queries';
+import type { Agent, GateSettingsView } from '../api/types';
+import { useAccess } from '../auth/session';
+import { Button, Card, CardHeader, ErrorState, Mono, SelectField, Spinner, TextField, useToast } from '../components/ui';
+
+const RATES = ['json_valid', 'schema_valid', 'enum_valid', 'match', 'determinism'] as const;
+
+/**
+ * The agent's suite, its dataset and stricter thresholds. A lead sets
+ * them; the server refuses a value that loosens the suite.
+ */
+export function GateSettingsCard({ agent }: { agent: Agent }) {
+  const view = useGateSettings(agent.team, agent.slug);
+  if (view.isPending) return <Spinner />;
+  // A 404 means the suite named like the agent type does not exist yet.
+  return <GateSettingsForm key={view.dataUpdatedAt} agent={agent} view={view.data} />;
+}
+
+function GateSettingsForm({ agent, view }: { agent: Agent; view: GateSettingsView | undefined }) {
+  const toast = useToast();
+  const canEdit = useAccess()?.can('agent.update', agent.team) ?? false;
+  const suites = useSuites();
+  const save = useSaveGateSettings(agent.team, agent.slug);
+  const settings = view?.settings;
+  const [suite, setSuite] = useState(settings?.suite || view?.suite.split('@')[0] || '');
+  const [versionId, setVersionId] = useState<number | null>(settings?.dataset_version_id ?? null);
+  const [assetId, setAssetId] = useState<number | null>(null);
+  const [rates, setRates] = useState<Record<string, string>>(
+    Object.fromEntries(Object.entries(settings?.rates ?? {}).map(([name, value]) => [name, String(value)])),
+  );
+  const [p95, setP95] = useState(settings?.p95_max_s ? String(settings.p95_max_s) : '');
+  const detail = useSuite(suite || null);
+  const datasets = useAssets('dataset');
+  const asset = useAsset(assetId);
+  const checks = detail.data?.suite.checks;
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const chosen = Object.fromEntries(
+      Object.entries(rates)
+        .filter(([, value]) => value.trim() !== '')
+        .map(([name, value]) => [name, Number(value)]),
+    );
+    save.mutate(
+      {
+        suite,
+        dataset_version_id: versionId,
+        rates: chosen,
+        p95_max_s: p95.trim() ? Number(p95) : null,
+      },
+      {
+        onSuccess: () => toast('Gate settings saved. The next gate uses them.', 'success'),
+      },
+    );
+  };
+
+  return (
+    <Card>
+      <CardHeader
+        title="Gate settings"
+        actions={
+          view && (
+            <span className="text-xs text-ink-muted">
+              dataset: <Mono>{view.dataset}</Mono>
+            </span>
+          )
+        }
+      />
+      <form onSubmit={submit} className="space-y-4 p-4">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <SelectField label="Agent suite" value={suite} disabled={!canEdit} onChange={(event) => (setSuite(event.target.value), setRates({}), setP95(''))}>
+            <option value="">(choose a suite)</option>
+            {(suites.data ?? []).map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField
+            label="Dataset"
+            value={assetId ?? (versionId ? 'keep' : 'none')}
+            disabled={!canEdit}
+            onChange={(event) => {
+              const value = event.target.value;
+              if (value === 'keep') return;
+              setAssetId(value === 'none' ? null : Number(value));
+              setVersionId(null);
+            }}
+            hint={view?.required_fields.length ? `Needs the fields ${view.required_fields.join(', ')}.` : undefined}
+          >
+            {versionId !== null && assetId === null && <option value="keep">{view?.dataset} (current)</option>}
+            <option value="none">(the suite&apos;s own file)</option>
+            {(datasets.data ?? []).map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </SelectField>
+          {asset.data && (
+            <SelectField
+              label="Dataset version"
+              value={versionId ?? ''}
+              disabled={!canEdit}
+              onChange={(event) => setVersionId(Number(event.target.value) || null)}
+            >
+              <option value="">(choose a version)</option>
+              {asset.data.history.map((version) => (
+                <option key={version.id} value={version.id}>
+                  v{version.number} · {version.rows} rows
+                  {version.note ? ` · ${version.note}` : ''}
+                </option>
+              ))}
+            </SelectField>
+          )}
+        </div>
+        {checks && (
+          <div className="grid gap-4 sm:grid-cols-3">
+            {RATES.filter((name) => checks[name]).map((name) => (
+              <TextField
+                key={name}
+                label={`${name} · min lower bound`}
+                type="number"
+                step="0.01"
+                min={checks[name]!.min_ci_lower}
+                max={1}
+                disabled={!canEdit}
+                placeholder={String(checks[name]!.min_ci_lower)}
+                value={rates[name] ?? ''}
+                onChange={(event) =>
+                  setRates((current) => ({
+                    ...current,
+                    [name]: event.target.value,
+                  }))
+                }
+                hint={`Suite: ${checks[name]!.min_ci_lower}. Only higher is allowed.`}
+              />
+            ))}
+            {checks.latency && (
+              <TextField
+                label="p95 latency · max s"
+                type="number"
+                step="0.1"
+                min={0.1}
+                max={checks.latency.p95_max_s}
+                disabled={!canEdit}
+                placeholder={String(checks.latency.p95_max_s)}
+                value={p95}
+                onChange={(event) => setP95(event.target.value)}
+                hint={`Suite: ${checks.latency.p95_max_s} s. Only lower is allowed.`}
+              />
+            )}
+          </div>
+        )}
+        {save.error && <ErrorState error={save.error} />}
+        {canEdit ? (
+          <Button type="submit" busy={save.isPending} disabled={!suite || (assetId !== null && versionId === null)}>
+            <Save aria-hidden className="size-4" /> Save gate settings
+          </Button>
+        ) : (
+          <p className="text-xs text-ink-muted">A lead of the team changes these settings.</p>
+        )}
+      </form>
+    </Card>
+  );
+}

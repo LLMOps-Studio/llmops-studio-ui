@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Play, Repeat, Save } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { usePrompts, useSavePrompt } from '../api/queries';
 import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, SelectField, Spinner, Table, Td, Term, TextAreaField, TextField, Th, useToast } from '../components/ui';
 import { formatSeconds } from '../lib/format';
 import { cn } from '../lib/utils';
@@ -45,35 +46,75 @@ export function PromptLab() {
   );
 }
 
+/** A prompt to start from: a seed of the lab, or a prompt saved in studio. */
+interface Option {
+  key: string;
+  label: string;
+  template: string;
+  // The lab knows its seeds by version; studio prompts go as text.
+  labVersion: string | null;
+  // The name in the leaderboard, e.g. "v2" or "rag-answer@v3".
+  scoreName: string;
+}
+
+const SAVE_NAME = 'rag-answer';
+
 function Editor({ versions }: { versions: PromptVersion[] }) {
   const queryClient = useQueryClient();
   const toast = useToast();
-  const [version, setVersion] = useState(versions.at(-1)?.version ?? CUSTOM);
+  const saved = usePrompts();
+  const savePrompt = useSavePrompt();
+  const options: Option[] = [
+    ...versions.map((item) => ({
+      key: `lab:${item.version}`,
+      label: `${item.name}@${item.version} (lab seed)`,
+      template: item.template,
+      labVersion: item.version,
+      scoreName: item.version,
+    })),
+    ...(saved.data ?? []).map((prompt) => ({
+      key: `studio:${prompt.id}`,
+      label: `${prompt.name} v${prompt.latest.number} (saved)`,
+      template: prompt.latest.template,
+      labVersion: null,
+      scoreName: `${prompt.name}@v${prompt.latest.number}`,
+    })),
+  ];
+  const [selected, setSelected] = useState(options.at(-1)?.key ?? CUSTOM);
   const [model, setModel] = useState('');
-  const stored = versions.find((item) => item.version === version);
+  const stored = options.find((item) => item.key === selected);
   const [template, setTemplate] = useState(stored?.template ?? '');
+  const [name, setName] = useState(SAVE_NAME);
   const [context, setContext] = useState('Refunds are accepted within 45 days of delivery with a receipt.');
   const [question, setQuestion] = useState('Can I return an item after 60 days?');
+  const storedTemplate = stored?.template;
 
   useEffect(() => {
-    if (stored) setTemplate(stored.template);
-  }, [stored]);
+    if (storedTemplate !== undefined) setTemplate(storedTemplate);
+  }, [storedTemplate]);
 
   const edited = !stored || template !== stored.template;
-  const nextVersion = `v${versions.length + 1}`;
+  const asLabVersion = !edited && stored?.labVersion ? stored.labVersion : null;
 
-  const save = useMutation({
-    mutationFn: () => lab.post<PromptVersion>('/prompts', { template, description: 'Saved from the Prompt lab' }),
-    onSuccess: async (saved) => {
-      await queryClient.invalidateQueries({ queryKey: keys.versions });
-      setVersion(saved.version);
-      toast(`Saved as ${saved.version}. A saved version cannot change.`);
-    },
-  });
+  const saveToPrompts = () =>
+    savePrompt.mutate(
+      {
+        name,
+        text: { system: '', template, note: 'Saved from the Prompt lab' },
+      },
+      {
+        onSuccess: async (version) => {
+          const list = await saved.refetch();
+          const prompt = list.data?.find((item) => item.name === name);
+          if (prompt) setSelected(`studio:${prompt.id}`);
+          toast(version.created ? `Saved as ${name} v${version.number} in Prompts.` : `Same text as ${name} v${version.number}: no new version.`);
+        },
+      },
+    );
   const run = useMutation({
     mutationFn: (repeats: number) =>
       lab.post<PromptRun>('/run', {
-        ...(edited ? { template } : { version }),
+        ...(asLabVersion ? { version: asLabVersion } : { template }),
         context,
         question,
         model: model || null,
@@ -83,8 +124,8 @@ function Editor({ versions }: { versions: PromptVersion[] }) {
   const evaluate = useMutation({
     mutationFn: () =>
       lab.post('/evaluate', {
-        prompt_version: edited ? CUSTOM : version,
-        custom_template: edited ? template : null,
+        prompt_version: asLabVersion ?? (edited ? CUSTOM : (stored?.scoreName ?? CUSTOM)),
+        custom_template: asLabVersion ? null : template,
         model: model || null,
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.leaderboard }),
@@ -96,10 +137,10 @@ function Editor({ versions }: { versions: PromptVersion[] }) {
         <CardHeader title="Prompt under test" />
         <div className="space-y-4 p-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <SelectField label="Version" value={version} onChange={(event) => setVersion(event.target.value)}>
-              {versions.map((item) => (
-                <option key={item.version} value={item.version}>
-                  {item.name}@{item.version} {item.source === 'saved' ? '(saved)' : ''}
+            <SelectField label="Version" value={selected} onChange={(event) => setSelected(event.target.value)}>
+              {options.map((item) => (
+                <option key={item.key} value={item.key}>
+                  {item.label}
                 </option>
               ))}
               <option value={CUSTOM}>custom (unsaved)</option>
@@ -113,11 +154,14 @@ function Editor({ versions }: { versions: PromptVersion[] }) {
             onChange={(event) => setTemplate(event.target.value)}
             hint={edited ? 'Edited: runs use this text, not the stored version.' : 'Must contain {context} and {question}.'}
           />
-          {save.error && <ErrorState error={save.error} />}
+          {savePrompt.error && <ErrorState error={savePrompt.error} />}
           {evaluate.error && <ErrorState error={evaluate.error} />}
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => save.mutate()} busy={save.isPending} disabled={!edited || !template.trim()}>
-              <Save aria-hidden className="size-4" /> Save as {nextVersion}
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="w-48">
+              <TextField label="Save as prompt" value={name} onChange={(event) => setName(event.target.value)} />
+            </div>
+            <Button onClick={saveToPrompts} busy={savePrompt.isPending} disabled={!edited || !template.trim() || !name.trim()}>
+              <Save aria-hidden className="size-4" /> Save to Prompts
             </Button>
             <Button variant="primary" onClick={() => evaluate.mutate()} busy={evaluate.isPending}>
               <Play aria-hidden className="size-4" /> {evaluate.isPending ? 'Scoring the golden set…' : 'Run suite'}

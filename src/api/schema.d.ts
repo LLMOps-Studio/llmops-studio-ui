@@ -4,6 +4,103 @@
  */
 
 export interface paths {
+    "/api/v1/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Assets */
+        get: operations["list_assets_api_v1_assets_get"];
+        put?: never;
+        /**
+         * Create
+         * @description Upload a JSONL dataset or a PDF/TXT corpus as version 1. With
+         *     ``suite``, every row must have the fields of that suite.
+         */
+        post: operations["create_api_v1_assets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{asset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Asset */
+        get: operations["get_asset_api_v1_assets__asset_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{asset_id}/rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Rows
+         * @description A new dataset version from rows: a golden set edited in the UI.
+         */
+        post: operations["add_rows_api_v1_assets__asset_id__rows_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{asset_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add File
+         * @description A new version from a file. The same content returns the existing
+         *     version with ``created: false``.
+         */
+        post: operations["add_file_api_v1_assets__asset_id__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{asset_id}/versions/{number}/rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rows */
+        get: operations["rows_api_v1_assets__asset_id__versions__number__rows_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit": {
         parameters: {
             query?: never;
@@ -273,12 +370,74 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Prompts
-         * @description The prompts of the agent versions the user can read.
+         * List Prompts
+         * @description The saved prompts with their newest version.
          */
-        get: operations["prompts_api_v1_prompts_get"];
+        get: operations["list_prompts_api_v1_prompts_get"];
+        put?: never;
+        /**
+         * Create
+         * @description A new prompt with its first version.
+         */
+        post: operations["create_api_v1_prompts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prompts/in-use": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * In Use
+         * @description The prompts in the specs of the agent versions the user can read.
+         */
+        get: operations["in_use_api_v1_prompts_in_use_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prompts/{prompt_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Prompt */
+        get: operations["get_prompt_api_v1_prompts__prompt_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prompts/{prompt_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Version
+         * @description A new version; the same text returns the existing one with
+         *     ``created: false``.
+         */
+        post: operations["add_version_api_v1_prompts__prompt_id__versions_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -447,6 +606,31 @@ export interface paths {
         /** Get Agent */
         get: operations["get_agent_api_v1_teams__team__agents__agent__get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team}/agents/{agent}/gate-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Settings
+         * @description The dataset and thresholds that the agent's gates use.
+         */
+        get: operations["get_settings_api_v1_teams__team__agents__agent__gate_settings_get"];
+        /**
+         * Put Settings
+         * @description Set the dataset and tighten thresholds. A value that loosens the
+         *     suite is refused with 422.
+         */
+        put: operations["put_settings_api_v1_teams__team__agents__agent__gate_settings_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -695,6 +879,122 @@ export interface components {
             /** Revoked At */
             revoked_at: string | null;
         };
+        /** AssetDetail */
+        AssetDetail: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string;
+            /** History */
+            history: components["schemas"]["AssetVersionRecord"][];
+            /** Id */
+            id: number;
+            kind: components["schemas"]["AssetKind"];
+            latest: components["schemas"]["AssetVersionRecord"] | null;
+            /** Name */
+            name: string;
+            /** Project */
+            project: string;
+            /** Versions */
+            versions: number;
+        };
+        /**
+         * AssetKind
+         * @enum {string}
+         */
+        AssetKind: "dataset" | "corpus";
+        /** AssetRecord */
+        AssetRecord: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string;
+            /** Id */
+            id: number;
+            kind: components["schemas"]["AssetKind"];
+            latest: components["schemas"]["AssetVersionRecord"] | null;
+            /** Name */
+            name: string;
+            /** Project */
+            project: string;
+            /** Versions */
+            versions: number;
+        };
+        /** AssetRows */
+        AssetRows: {
+            /** Number */
+            number: number;
+            /** Offset */
+            offset: number;
+            /** Rows */
+            rows: {
+                [key: string]: unknown;
+            }[];
+            /** Total */
+            total: number;
+        };
+        /** AssetVersionCreated */
+        AssetVersionCreated: {
+            /** Created */
+            created: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Fields */
+            fields: string[];
+            /** Id */
+            id: number;
+            media_type: components["schemas"]["MediaType"];
+            /** Note */
+            note: string;
+            /** Number */
+            number: number;
+            /** Rows */
+            rows: number | null;
+            /** Sha256 */
+            sha256: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Used By */
+            used_by?: string[];
+        };
+        /** AssetVersionRecord */
+        AssetVersionRecord: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Fields */
+            fields: string[];
+            /** Id */
+            id: number;
+            media_type: components["schemas"]["MediaType"];
+            /** Note */
+            note: string;
+            /** Number */
+            number: number;
+            /** Rows */
+            rows: number | null;
+            /** Sha256 */
+            sha256: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Used By */
+            used_by?: string[];
+        };
         /** AuditEntry */
         AuditEntry: {
             /** Action */
@@ -716,6 +1016,39 @@ export interface components {
             reason: string;
             /** Target */
             target: string;
+        };
+        /** Body_add_file_api_v1_assets__asset_id__versions_post */
+        Body_add_file_api_v1_assets__asset_id__versions_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Suite */
+            suite?: string | null;
+        };
+        /** Body_create_api_v1_assets_post */
+        Body_create_api_v1_assets_post: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            kind: components["schemas"]["AssetKind"];
+            /** Name */
+            name: string;
+            /** Suite */
+            suite?: string | null;
         };
         /** CheckSummary */
         CheckSummary: {
@@ -825,6 +1158,42 @@ export interface components {
             version: string;
         };
         /**
+         * GateSettings
+         * @description What an agent changes in the suite of its type. It can only make
+         *     the gate stricter: a threshold that loosens the suite is refused.
+         */
+        GateSettings: {
+            /** Dataset Version Id */
+            dataset_version_id?: number | null;
+            /** P95 Max S */
+            p95_max_s?: number | null;
+            /** Rates */
+            rates?: {
+                [key: string]: number;
+            };
+            /**
+             * Suite
+             * @default
+             */
+            suite: string;
+        };
+        /** GateSettingsView */
+        GateSettingsView: {
+            /** Dataset */
+            dataset: string;
+            /** Required Fields */
+            required_fields: string[];
+            settings: components["schemas"]["GateSettings"];
+            /** Suite */
+            suite: string;
+            /** Suite P95 Max S */
+            suite_p95_max_s: number | null;
+            /** Suite Rates */
+            suite_rates: {
+                [key: string]: number;
+            };
+        };
+        /**
          * GateSummary
          * @description The figures of a finished gate run, kept with the run for list views.
          */
@@ -928,6 +1297,11 @@ export interface components {
             /** Username */
             username: string;
         };
+        /**
+         * MediaType
+         * @enum {string}
+         */
+        MediaType: "jsonl" | "pdf" | "txt";
         /** MemberSet */
         MemberSet: {
             role: components["schemas"]["Role"];
@@ -1082,6 +1456,49 @@ export interface components {
          * @enum {string}
          */
         PortType: "dataset" | "model" | "prompt" | "predictions" | "rate" | "latency" | "scores" | "comparison" | "verdict" | "report" | "lab_result";
+        /** PromptCreate */
+        PromptCreate: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Name */
+            name: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * System
+             * @default
+             */
+            system: string;
+            /** Template */
+            template: string;
+        };
+        /** PromptDetail */
+        PromptDetail: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string;
+            /** History */
+            history: components["schemas"]["PromptVersionRecord"][];
+            /** Id */
+            id: number;
+            latest: components["schemas"]["PromptVersionRecord"];
+            /** Name */
+            name: string;
+            /** Project */
+            project: string;
+            /** Versions */
+            versions: number;
+        };
         /** PromptEntry */
         PromptEntry: {
             /**
@@ -1104,6 +1521,25 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** PromptRecord */
+        PromptRecord: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string;
+            /** Id */
+            id: number;
+            latest: components["schemas"]["PromptVersionRecord"];
+            /** Name */
+            name: string;
+            /** Project */
+            project: string;
+            /** Versions */
+            versions: number;
+        };
         /** PromptSpec */
         PromptSpec: {
             /** Name */
@@ -1120,6 +1556,71 @@ export interface components {
              * @default 1
              */
             version: string;
+        };
+        /** PromptText */
+        PromptText: {
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * System
+             * @default
+             */
+            system: string;
+            /** Template */
+            template: string;
+        };
+        /** PromptVersionCreated */
+        PromptVersionCreated: {
+            /** Content Hash */
+            content_hash: string;
+            /** Created */
+            created: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Note */
+            note: string;
+            /** Number */
+            number: number;
+            /** System */
+            system: string;
+            /** Template */
+            template: string;
+            /** Used By */
+            used_by?: string[];
+            /** Variables */
+            variables: string[];
+        };
+        /** PromptVersionRecord */
+        PromptVersionRecord: {
+            /** Content Hash */
+            content_hash: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Note */
+            note: string;
+            /** Number */
+            number: number;
+            /** System */
+            system: string;
+            /** Template */
+            template: string;
+            /** Used By */
+            used_by?: string[];
+            /** Variables */
+            variables: string[];
         };
         /**
          * RateSummary
@@ -1158,6 +1659,23 @@ export interface components {
          * @enum {string}
          */
         Role: "viewer" | "engineer" | "lead";
+        /**
+         * RowsVersion
+         * @description A new dataset version from rows, e.g. a golden set edited in the UI.
+         */
+        RowsVersion: {
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Rows */
+            rows: {
+                [key: string]: unknown;
+            }[];
+            /** Suite */
+            suite?: string | null;
+        };
         /** RunAccepted */
         RunAccepted: {
             /** Run Id */
@@ -1341,6 +1859,8 @@ export interface components {
             fields?: string[];
             /** Path */
             path: string;
+            /** Sha256 */
+            sha256?: string | null;
         };
         /** SuiteDetail */
         SuiteDetail: {
@@ -1556,6 +2076,206 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_assets_api_v1_assets_get: {
+        parameters: {
+            query?: {
+                kind?: components["schemas"]["AssetKind"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetRecord"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_api_v1_assets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_create_api_v1_assets_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_asset_api_v1_assets__asset_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_rows_api_v1_assets__asset_id__rows_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RowsVersion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetVersionCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_file_api_v1_assets__asset_id__versions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_add_file_api_v1_assets__asset_id__versions_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetVersionCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rows_api_v1_assets__asset_id__versions__number__rows_get: {
+        parameters: {
+            query?: {
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                asset_id: number;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetRows"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_audit_api_v1_audit_get: {
         parameters: {
             query?: {
@@ -1936,7 +2656,60 @@ export interface operations {
             };
         };
     };
-    prompts_api_v1_prompts_get: {
+    list_prompts_api_v1_prompts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromptRecord"][];
+                };
+            };
+        };
+    };
+    create_api_v1_prompts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromptCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromptDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    in_use_api_v1_prompts_in_use_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -1952,6 +2725,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PromptEntry"][];
+                };
+            };
+        };
+    };
+    get_prompt_api_v1_prompts__prompt_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prompt_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromptDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_version_api_v1_prompts__prompt_id__versions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prompt_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromptText"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromptVersionCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -2289,6 +3128,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgentRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_api_v1_teams__team__agents__agent__gate_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team: string;
+                agent: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateSettingsView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_settings_api_v1_teams__team__agents__agent__gate_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team: string;
+                agent: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GateSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateSettingsView"];
                 };
             };
             /** @description Validation Error */

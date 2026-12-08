@@ -2,6 +2,16 @@ import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/rea
 import { api } from './client';
 import type {
   Agent,
+  AssetDetail,
+  AssetKind,
+  AssetRecord,
+  AssetRows,
+  AssetVersionCreated,
+  GateSettings,
+  GateSettingsView,
+  PromptDetail,
+  PromptRecord,
+  PromptVersionCreated,
   DatasetSample,
   DatasetSummary,
   FleetEntry,
@@ -45,6 +55,12 @@ export const keys = {
   datasets: ['datasets'] as const,
   datasetSample: (path: string) => ['datasets', 'sample', path] as const,
   prompts: ['prompts'] as const,
+  promptsInUse: ['prompts', 'in-use'] as const,
+  prompt: (id: number) => ['prompts', id] as const,
+  assets: (kind: AssetKind) => ['assets', kind] as const,
+  asset: (id: number) => ['assets', 'detail', id] as const,
+  assetRows: (id: number, number: number) => ['assets', 'detail', id, 'rows', number] as const,
+  gateSettings: (team: string, agent: string) => ['teams', team, 'agents', agent, 'gate-settings'] as const,
   observability: ['observability'] as const,
 };
 
@@ -190,10 +206,196 @@ export function useDatasetSample(path: string | null) {
   });
 }
 
+/** The prompts in the specs of agent versions. */
+export function usePromptsInUse() {
+  return useQuery({
+    queryKey: keys.promptsInUse,
+    queryFn: async (): Promise<PromptEntry[]> => (await api.GET('/api/v1/prompts/in-use')).data ?? [],
+  });
+}
+
+/** The prompt store: saved prompts with their newest version. */
 export function usePrompts() {
   return useQuery({
     queryKey: keys.prompts,
-    queryFn: async (): Promise<PromptEntry[]> => (await api.GET('/api/v1/prompts')).data ?? [],
+    queryFn: async (): Promise<PromptRecord[]> => (await api.GET('/api/v1/prompts')).data ?? [],
+  });
+}
+
+export function usePrompt(id: number | null) {
+  return useQuery({
+    queryKey: keys.prompt(id ?? 0),
+    enabled: id !== null,
+    queryFn: async (): Promise<PromptDetail> =>
+      (
+        await api.GET('/api/v1/prompts/{prompt_id}', {
+          params: { path: { prompt_id: id ?? 0 } },
+        })
+      ).data!,
+  });
+}
+
+export interface PromptText {
+  system: string;
+  template: string;
+  note?: string;
+}
+
+/** Saves a prompt text: a new prompt, or a new version of the one with that name. */
+export function useSavePrompt() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ name, text }: { name: string; text: PromptText }): Promise<PromptVersionCreated> => {
+      const saved = (await api.GET('/api/v1/prompts')).data ?? [];
+      const existing = saved.find((prompt) => prompt.name === name);
+      if (existing) {
+        return (
+          await api.POST('/api/v1/prompts/{prompt_id}/versions', {
+            params: { path: { prompt_id: existing.id } },
+            body: { note: '', ...text },
+          })
+        ).data!;
+      }
+      const created = (
+        await api.POST('/api/v1/prompts', {
+          body: { name, description: '', note: '', ...text },
+        })
+      ).data!;
+      return { ...created.latest, created: true };
+    },
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: keys.prompts }),
+  });
+}
+
+export function useAssets(kind: AssetKind) {
+  return useQuery({
+    queryKey: keys.assets(kind),
+    queryFn: async (): Promise<AssetRecord[]> => (await api.GET('/api/v1/assets', { params: { query: { kind } } })).data ?? [],
+  });
+}
+
+export function useAsset(id: number | null) {
+  return useQuery({
+    queryKey: keys.asset(id ?? 0),
+    enabled: id !== null,
+    queryFn: async (): Promise<AssetDetail> =>
+      (
+        await api.GET('/api/v1/assets/{asset_id}', {
+          params: { path: { asset_id: id ?? 0 } },
+        })
+      ).data!,
+  });
+}
+
+export function useAssetRows(id: number | null, number: number | null) {
+  return useQuery({
+    queryKey: keys.assetRows(id ?? 0, number ?? 0),
+    enabled: id !== null && number !== null,
+    queryFn: async (): Promise<AssetRows> =>
+      (
+        await api.GET('/api/v1/assets/{asset_id}/versions/{number}/rows', {
+          params: {
+            path: { asset_id: id ?? 0, number: number ?? 0 },
+            query: { limit: 1000 },
+          },
+        })
+      ).data!,
+  });
+}
+
+export interface AssetUpload {
+  kind: AssetKind;
+  name: string;
+  file: File;
+  description?: string;
+  suite?: string;
+}
+
+/** Uploads a dataset or corpus as version 1 (multipart form). */
+export function useCreateAsset() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ kind, name, file, description = '', suite }: AssetUpload): Promise<AssetDetail> => {
+      const form = new FormData();
+      form.set('kind', kind);
+      form.set('name', name);
+      form.set('description', description);
+      if (suite) form.set('suite', suite);
+      form.set('file', file);
+      return (
+        await api.POST('/api/v1/assets', {
+          // The form replaces the typed body; the server validates it.
+          body: {} as never,
+          bodySerializer: () => form,
+        })
+      ).data!;
+    },
+    onSuccess: (asset) => void queryClient.invalidateQueries({ queryKey: keys.assets(asset.kind) }),
+  });
+}
+
+/** A new version of an asset from a file. */
+export function useAddAssetFile() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, file, note = '' }: { id: number; file: File; note?: string }): Promise<AssetVersionCreated> => {
+      const form = new FormData();
+      form.set('note', note);
+      form.set('file', file);
+      return (
+        await api.POST('/api/v1/assets/{asset_id}/versions', {
+          params: { path: { asset_id: id } },
+          body: {} as never,
+          bodySerializer: () => form,
+        })
+      ).data!;
+    },
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['assets'] }),
+  });
+}
+
+/** A new dataset version from edited rows. */
+export function useAddAssetRows() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, rows, note }: { id: number; rows: Record<string, unknown>[]; note: string }): Promise<AssetVersionCreated> =>
+      (
+        await api.POST('/api/v1/assets/{asset_id}/rows', {
+          params: { path: { asset_id: id } },
+          body: { rows, note },
+        })
+      ).data!,
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['assets'] }),
+  });
+}
+
+export function useGateSettings(team: string, agent: string) {
+  return useQuery({
+    queryKey: keys.gateSettings(team, agent),
+    retry: false,
+    queryFn: async (): Promise<GateSettingsView> =>
+      (
+        await api.GET('/api/v1/teams/{team}/agents/{agent}/gate-settings', {
+          params: { path: { team, agent } },
+        })
+      ).data!,
+  });
+}
+
+export function useSaveGateSettings(team: string, agent: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (settings: GateSettings): Promise<GateSettingsView> =>
+      (
+        await api.PUT('/api/v1/teams/{team}/agents/{agent}/gate-settings', {
+          params: { path: { team, agent } },
+          body: settings,
+        })
+      ).data!,
+    onSuccess: (view) => {
+      queryClient.setQueryData(keys.gateSettings(team, agent), view);
+      void queryClient.invalidateQueries({ queryKey: ['assets'] });
+    },
   });
 }
 

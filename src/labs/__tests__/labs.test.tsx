@@ -88,18 +88,38 @@ describe('prompt lab', () => {
     expect(await screen.findByText('+ B')).toBeInTheDocument();
   });
 
-  it('runs an edited template as text and offers to save it', async () => {
-    const fetch = stub().on('GET', '/prompts', 200, VERSIONS).on('GET', '/leaderboard', 200, []).on('GET', '/diff', 200, { base: 'v1', head: 'v2', lines: [] }).on('POST', '/run', 200, { outputs: ['x'], identical: 1, latency_p50_s: 0.5, model: 'm' });
+  it('runs an edited template as text and saves it to the prompt store', async () => {
+    const saved = {
+      id: 7,
+      project: 'personal',
+      name: 'rag-answer',
+      description: '',
+      created_at: '2026-12-08T10:00:00Z',
+      versions: 1,
+      latest: { number: 1, system: '', template: 'B {context} {question} Be short.', variables: ['context', 'question'], content_hash: 'h', note: '', created_by: 'admin', created_at: '2026-12-08T10:00:00Z' },
+    };
+    const fetch = stub()
+      .on('GET', '/prompts', 200, VERSIONS)
+      .on('GET', '/leaderboard', 200, [])
+      .on('GET', '/diff', 200, { base: 'v1', head: 'v2', lines: [] })
+      .on('POST', '/run', 200, { outputs: ['x'], identical: 1, latency_p50_s: 0.5, model: 'm' })
+      .on('GET', '/api/v1/prompts', 200, [])
+      .on('POST', '/api/v1/prompts', 201, { ...saved, history: [saved.latest] });
     fetch.install();
     renderRoutes([{ path: '/', element: <PromptLab /> }], '/');
     const template = await screen.findByLabelText('Template');
     await userEvent.type(template, ' Be short.');
-    expect(screen.getByRole('button', { name: /Save as v3/ })).toBeEnabled();
     await userEvent.click(screen.getByRole('button', { name: /Run once/ }));
     await screen.findByText('1 / 1 identical');
     const body = await lastBody(fetch, '/run');
     expect(body.version).toBeUndefined();
     expect(body.template).toBe('B {context} {question} Be short.');
+
+    await userEvent.click(screen.getByRole('button', { name: /Save to Prompts/ }));
+    expect(await screen.findByText(/Saved as rag-answer v1 in Prompts/)).toBeInTheDocument();
+    const post = fetch.requests.find((request) => request.method === 'POST' && new URL(request.url).pathname === '/api/v1/prompts')!;
+    expect(await post.clone().json()).toMatchObject({ name: 'rag-answer', template: 'B {context} {question} Be short.' });
+    expect(fetch.requests.some((request) => request.method === 'POST' && new URL(request.url).pathname === '/prompts')).toBe(false);
   });
 });
 
