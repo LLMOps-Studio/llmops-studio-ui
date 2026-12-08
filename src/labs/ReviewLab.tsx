@@ -1,0 +1,115 @@
+import { useMutation } from '@tanstack/react-query';
+import { CheckCircle2, Play, XCircle } from 'lucide-react';
+import { useState } from 'react';
+import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, Table, Td, TextAreaField, Th } from '../components/ui';
+import { formatSeconds } from '../lib/format';
+import { cn } from '../lib/utils';
+import { LABS } from './labApi';
+import { LabShell, type LabInfo } from './LabShell';
+import { ModelSelect } from './ModelSelect';
+import type { ReviewResult } from './types';
+
+const lab = LABS.review;
+
+export const REVIEW_LAB: LabInfo = {
+  title: 'Review lab',
+  description: 'Runs security, style and performance checks on a code change, then agents write a summary that must agree with the findings.',
+  node: 'code_review',
+  standalone: 'review',
+  api: lab,
+};
+
+const SAMPLE = `import sqlite3
+
+def get_user(name):
+    conn = sqlite3.connect('app.db')
+    q = f"SELECT * FROM users WHERE name = '{name}'"
+    return conn.execute(q).fetchall()
+`;
+
+const SEVERITY = { high: 'bg-fail-bg text-fail', medium: 'bg-warn/10 text-warn', low: 'bg-raised text-ink-muted' } as const;
+
+export function ReviewLab() {
+  const [code, setCode] = useState(SAMPLE);
+  const [model, setModel] = useState('');
+  const review = useMutation({
+    mutationFn: () => lab.post<ReviewResult>('/review', { code_snippet: code, model: model || null }),
+  });
+
+  return (
+    <LabShell info={REVIEW_LAB}>
+      <div className="grid gap-6 xl:grid-cols-2">
+        <Card>
+          <CardHeader title="Code to review" actions={<span className="text-xs text-ink-muted">language: python</span>} />
+          <div className="space-y-4 p-4">
+            <TextAreaField label="Source" rows={10} value={code} onChange={(event) => setCode(event.target.value)} spellCheck={false} />
+            <ModelSelect value={model} onChange={setModel} />
+            <Button variant="primary" onClick={() => review.mutate()} busy={review.isPending} disabled={!code.trim()}>
+              <Play aria-hidden className="size-4" /> Run multi-agent review
+            </Button>
+            <p className="text-xs text-ink-muted">Also runs on GitHub pull requests through a signed webhook (HMAC).</p>
+            {review.error && <ErrorState error={review.error} />}
+          </div>
+        </Card>
+        <Card>
+          <CardHeader title="Agent steps" />
+          {!review.data ? (
+            <EmptyState title={review.isPending ? 'The agents are working. A 3B model takes about 15 s.' : 'No review yet.'} />
+          ) : (
+            <ul className="divide-y divide-line">
+              {review.data.steps.map((step) => (
+                <li key={step.agent} className="flex items-center gap-3 px-4 py-3 text-sm">
+                  {step.error ? <XCircle aria-label="failed" className="size-4 text-fail" /> : <CheckCircle2 aria-label="done" className="size-4 text-pass" />}
+                  <span className="font-medium text-ink">{step.agent}</span>
+                  <span className="ml-auto text-xs text-ink-muted">
+                    {step.error ?? `${step.agent === 'supervisor' ? 'merged' : `${step.findings} finding${step.findings === 1 ? '' : 's'}`} · ${formatSeconds(step.seconds)}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
+      {review.data && (
+        <>
+          <Card>
+            <CardHeader title={`Findings (${review.data.findings.length})`} />
+            {review.data.findings.length === 0 ? (
+              <EmptyState title="The tools found nothing." />
+            ) : (
+              <Table>
+                <thead>
+                  <tr>
+                    <Th>Severity</Th>
+                    <Th>Agent</Th>
+                    <Th>Line</Th>
+                    <Th>Finding</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {review.data.findings.map((finding, index) => (
+                    <tr key={index}>
+                      <Td>
+                        <span className={cn('rounded px-2 py-0.5 text-xs', SEVERITY[finding.severity])}>{finding.severity}</span>
+                      </Td>
+                      <Td>{finding.agent}</Td>
+                      <Td>{finding.line ?? '—'}</Td>
+                      <Td>
+                        {finding.message} <Mono className="text-xs text-ink-muted">{finding.rule}</Mono>
+                      </Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            )}
+            <p className="border-t border-line px-4 py-2 text-xs text-ink-muted">Rows come from bandit, pylint and an AST check, not from the model.</p>
+          </Card>
+          <Card>
+            <CardHeader title="Summary" actions={<Mono className="text-xs text-ink-muted">{review.data.model}</Mono>} />
+            <p className="whitespace-pre-wrap p-4 text-sm leading-relaxed text-ink-soft">{review.data.review}</p>
+          </Card>
+        </>
+      )}
+    </LabShell>
+  );
+}

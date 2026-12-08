@@ -22,6 +22,7 @@ import {
   useToast,
 } from '../components/ui';
 import { Page } from '../layout/AppShell';
+import { NewVersion } from './AgentForms';
 import { formatAgo, formatDate } from '../lib/format';
 import { cn } from '../lib/utils';
 
@@ -30,6 +31,7 @@ export function AgentDetailPage() {
   const [params, setParams] = useSearchParams();
   const record = useAgent(team, agent);
   const versions = useVersions(team, agent);
+  const access = useAccess();
 
   const error = record.error ?? versions.error;
   if (error) {
@@ -45,20 +47,28 @@ export function AgentDetailPage() {
   const wanted = Number(params.get('v'));
   const selected = list.find((version) => version.number === wanted) ?? list[0];
   const production = list.find((version) => version.stage === 'production');
+  const canCreate = access?.can('version.create', team) ?? false;
+  const newVersion = canCreate && <NewVersion agent={record.data} onCreated={(number) => setParams({ v: String(number) })} />;
 
   return (
     <Page>
       <AgentHeader agent={record.data} />
       {list.length === 0 ? (
-        <Card>
-          <EmptyState title="No versions yet.">Push a version with `llmops push` or POST it to the versions endpoint.</EmptyState>
-        </Card>
+        <div className="space-y-6">
+          <Card>
+            <EmptyState title="No versions yet.">
+              {canCreate ? 'Next step: create the first version below.' : 'An engineer of the team adds versions here or with the llmops CLI.'}
+            </EmptyState>
+          </Card>
+          {newVersion}
+        </div>
       ) : (
         <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
           <VersionList versions={list} selected={selected.number} onSelect={(number) => setParams({ v: String(number) })} />
           <div className="space-y-6">
             <VersionPanel agent={record.data} version={selected} production={production} />
             <GateHistory agent={record.data} number={selected.number} />
+            {newVersion}
           </div>
         </div>
       )}

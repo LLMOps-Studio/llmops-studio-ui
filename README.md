@@ -27,6 +27,8 @@
 | Release gates | Start a gate, follow its nodes live (SSE), read each check with its interval and threshold, download a Markdown report. |
 | Promotion | Stage changes in the limits of the team role. The API refuses a promotion without a `PASS` gate. |
 | Workflow Studio | A canvas with a palette from the node catalog, typed ports, config forms from JSON Schema, live validation, runs with live status, and YAML import and export. |
+| Labs | One frame for the five labs: the Studio node, the standalone mode, the API docs. Each lab does one job with a model from the gateway. |
+| How to use | A getting-started checklist that ticks steps from real data, empty states that name the next step, tooltips for the statistical terms, and a help page. |
 | Access | Sign-in with a session cookie and CSRF protection. API keys. Users, teams and the audit log for admins. |
 | Typed API | The client types come from the OpenAPI document of studio-core. |
 
@@ -35,12 +37,16 @@
 | Path | Page | Function |
 |---|---|---|
 | `/fleet` | Fleet | Agent versions with the figures of their latest gate. The home page. |
-| `/agents`, `/agents/{team}/{agent}` | Agents | The agent list. An agent page shows the versions, the spec next to the production spec, the gate history, and the gate and stage actions. |
+| `/agents`, `/agents/{team}/{agent}` | Agents | The agent list and a form to register an agent. An agent page has a form for a new version and shows the versions, the spec next to the production spec, the gate history, and the gate and stage actions. |
 | `/gates`, `/gates/{id}` | Gate runs | The newest gate runs. A gate page shows the verdict in words, the checks, the workflow nodes, the report and a re-run. |
 | `/suites` | Suites | Each suite file with its dataset, scorer and thresholds. |
-| `/studio` | Workflow Studio | The canvas. `/studio?run={id}` shows the graph of a run with its node status. |
-| `/labs/{lab}` | Labs | The lab pages: RAG, Prompt, Schema, Memory, Review, Batch eval. |
+| `/datasets` | Datasets | The dataset files with item count, content hash and the suites that read them, and sample rows. |
+| `/prompts` | Prompts | The prompts of the agent versions, with variables and the versions that use them. |
+| `/studio` | Workflow Studio | The canvas. `/studio?run={id}` shows the graph of a run with its node status. `/studio?add={node type}` adds a node. |
+| `/labs/{lab}` | Labs | RAG (upload, grid, trade-off), Prompt (sandbox, diff, leaderboard), Schema (schema builder, empty-input probe), Memory (chat, feedback, consistency), Review (findings by line, agent steps). |
+| `/observability` | Observability | Gateway latency percentiles with n, overhead, rejections and queue wait, per key and model. |
 | `/access`, `/teams`, `/audit` | Operate | API keys, users, teams, the audit log. |
+| `/help` | How to use | The release flow, the labs and the terms. |
 
 The header shows the gateway status, the egress mode and the run queue.
 
@@ -112,27 +118,34 @@ The tests use jsdom and a fetch stub (`src/test/render.tsx`). They need no backe
 
 ## End-to-end demo
 
-`e2e/demo.spec.ts` makes a team, an agent and a version through the API. Then it signs in, finds the version in the fleet, runs the `chat` gate, waits for the verdict, opens the workflow of the gate in the studio and signs out.
+`e2e/demo.spec.ts` runs the demo script of [llmops-platform/docs/demo.md](https://github.com/LLMOps-Studio/llmops-platform/blob/main/docs/demo.md) in a browser:
 
-Start studio-core with the mock gateway (no GPU, no network, no cost):
+1. Sign in as the admin; the getting-started list and the help page.
+2. The team with its lead and viewer; register an agent and create a version.
+3. One job in each lab: Prompt, Schema, Memory, Review, RAG.
+4. The Datasets and Prompts pages.
+5. As the lead: the `chat` gate of `refund-bot` v1 and v2, the workflow of the gate in the studio, and the promotion of each version. Only a version with a `PASS` goes to production.
+6. As the viewer: the Observability page, and no action buttons.
+
+The test needs the full stack with the demo data:
 
 ```bash
-cd ../llmops-studio
-GATEWAY_CONFIG=ci/gateway-mock.yaml llmops-gateway serve --port 8080 &
-GATEWAY_URL=http://127.0.0.1:8080 STUDIO_ADMIN_USERNAME=admin \
-  STUDIO_ADMIN_PASSWORD=change-me-now uvicorn llmops_studio.app:app --port 8000 &
+cd ../llmops-platform && make up && make demo
 cd ../llmops-studio-ui
-npm run dev &
 npx playwright install chromium
-E2E_PASSWORD=change-me-now npm run e2e
+E2E_BASE_URL=http://localhost:5173 E2E_REAL=1 \
+  E2E_PASSWORD=$(sed -n 's/^STUDIO_ADMIN_PASSWORD=//p' ../llmops-platform/secrets/studio.env) \
+  npm run e2e
 ```
 
 | Variable | Default | Function |
 |---|---|---|
 | `E2E_BASE_URL` | `http://localhost:3000` | The UI. |
 | `E2E_USERNAME`, `E2E_PASSWORD` | `admin`, none | A platform admin. Without a password, the test does not run. |
-| `E2E_MODEL` | `mock` | The model of the new version. |
-| `E2E_GATE_TIMEOUT_S` | `300` | The longest time for the gate. |
+| `E2E_DEMO_PASSWORD` | `demo-password-1` | The password of the demo users `lena` and `vic`. |
+| `E2E_MODEL` | `llama3.2:3b` | The model of the labs and of the new version. |
+| `E2E_REAL` | none | `1`: the gate of v1 must `FAIL` and of v2 must `PASS`. Only a real llama3.2:3b gives these verdicts. |
+| `E2E_GATE_TIMEOUT_S`, `E2E_LAB_TIMEOUT_S` | `600`, `300` | The longest time for one gate and for one lab call. |
 
 ## Project structure
 
@@ -143,8 +156,9 @@ src/
 ├── auth/         # session hooks, Access (permissions from /me)
 ├── components/
 │   ├── ui/       # Button, Card, Field, Table, Badge, Toast, states
-│   ├── release/  # interval bar, check table, KPI, rate cell
-│   └── labs/     # lab pages
+│   └── release/  # interval bar, check table, KPI, rate cell
+├── labs/         # lab frame, lab API client, the five lab pages
+├── onboarding/   # getting-started checklist
 ├── layout/       # app shell, sidebar, header, system status
 ├── lib/          # formatting, gate report
 ├── pages/        # one module for each route
