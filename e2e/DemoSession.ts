@@ -19,7 +19,7 @@ export class DemoSession {
   }
 
   async open(link: string, heading: string): Promise<void> {
-    await this.page.getByRole('navigation').getByRole('link', { name: link, exact: true }).click();
+    await this.page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: link, exact: true }).click();
     await expect(this.page.getByRole('heading', { level: 1, name: heading, exact: true })).toBeVisible();
   }
 
