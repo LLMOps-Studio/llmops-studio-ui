@@ -75,6 +75,14 @@ test.describe('demo script', () => {
       await expect(page.getByText('Best config')).toBeVisible({ timeout: LAB_TIMEOUT_MS });
     });
 
+    await test.step('4b. a lab runs as a studio node', async () => {
+      await page.goto('/studio?add=memory_chat');
+      await page.getByLabel(/^Message/).fill('My name is Elif and I live in Izmir.');
+      await page.getByLabel(/^Model/).fill(MODEL);
+      await page.getByRole('button', { name: 'Run', exact: true }).click();
+      await expect(page.getByLabel('status succeeded')).toBeVisible({ timeout: LAB_TIMEOUT_MS });
+    });
+
     await test.step('5. datasets and prompts', async () => {
       await session.open('Datasets', 'Datasets');
       await expect(page.getByRole('cell', { name: 'chat@1' })).toBeVisible();
