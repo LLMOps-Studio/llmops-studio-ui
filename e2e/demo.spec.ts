@@ -27,7 +27,11 @@ test.describe('demo script', () => {
 
     await test.step('2. sign in and how to use', async () => {
       await session.signIn(ADMIN, ADMIN_PASSWORD);
-      await expect(page.getByText(/Getting started · \d of 5 done/)).toBeVisible();
+      // The checklist hides when all five steps are done (a stack used before).
+      const fleet: { stage: string }[] = await (await page.request.get('/api/v1/fleet')).json();
+      if (!fleet.some((entry) => entry.stage === 'production')) {
+        await expect(page.getByText(/Getting started · \d of 5 done/)).toBeVisible();
+      }
       await session.open('How to use', 'How to use');
       await expect(page.getByText(/the pessimistic end of the Wilson interval/)).toBeVisible();
     });
