@@ -11,10 +11,10 @@ import {
   type IsValidConnection,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { Download, Play, Trash2, Upload } from 'lucide-react';
+import { Download, Play, Redo2, Save, Trash2, Undo2, Upload } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { useSearchParams } from 'react-router';
-import { useNodeSpecs, useRun, useStartRun, useValidation } from '../api/queries';
+import { useNodeSpecs, useRun, useSavedWorkflows, useSavedWorkflowVersion, useSaveWorkflow, useStartRun, useValidation } from '../api/queries';
 import { useRunEvents } from '../api/runEvents';
 import type { NodeDescription, ValidationResult } from '../api/types';
 import { useAccess } from '../auth/session';
@@ -24,7 +24,9 @@ import { Inspector } from '../studio/Inspector';
 import type { StudioEdge, StudioNode } from '../studio/model';
 import { DRAG_TYPE, Palette } from '../studio/Palette';
 import { RunLog } from '../studio/RunLog';
+import { OpenWorkflow, SaveForm, VersionSwitch, type SavedRef } from '../studio/SavedWorkflows';
 import { StudioNodeCard } from '../studio/StudioNodeCard';
+import { UndoHistory } from '../studio/UndoHistory';
 import { useDebounced } from '../studio/useDebounced';
 import { WorkflowGraph } from '../studio/WorkflowGraph';
 
@@ -48,11 +50,19 @@ export function StudioPage() {
   );
 }
 
-/** The workflow on the canvas, saved in the browser between visits. */
+type Positions = Record<string, { x: number; y: number }>;
+
+/**
+ * The workflow on the canvas, kept in the browser between visits, so
+ * changes that are not saved yet survive a reload. ``saved`` is the saved
+ * version it started from; ``baseline`` is that version as JSON.
+ */
 interface Draft {
   name: string;
   workflow: ReturnType<typeof WorkflowGraph.toWorkflow>;
-  positions: Record<string, { x: number; y: number }>;
+  positions: Positions;
+  saved?: SavedRef | null;
+  baseline?: string | null;
 }
 
 function StudioEditor({ specs }: { specs: NodeDescription[] }) {
@@ -62,6 +72,8 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
   const flow = useReactFlow();
   const [params, setParams] = useSearchParams();
   const runParam = params.get('run');
+  const workflowParam = params.get('workflow');
+  const versionParam = params.get('version');
 
   const [name, setName] = useState('workflow');
   const [nodes, setNodes, onNodesChange] = useNodesState<StudioNode>([]);
@@ -70,18 +82,35 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
   const [runId, setRunId] = useState<string | null>(runParam);
   const fileInput = useRef<HTMLInputElement>(null);
   const loaded = useRef(false);
+  const [saved, setSaved] = useState<SavedRef | null>(null);
+  const [baseline, setBaseline] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  // Set before a load: the next workflow becomes the saved baseline.
+  const takeBaseline = useRef(false);
+  const openedVersion = useRef<string | null>(null);
+  const history = useRef(new UndoHistory());
+  const [, setHistoryTick] = useState(0);
 
-  const load = useCallback(
-    (workflowName: string, workflow: Draft['workflow'], positions?: Draft['positions']) => {
+  const place = useCallback(
+    (workflow: Draft['workflow'], positions?: Positions) => {
       const result = graph.fromWorkflow(workflow);
-      if (result.unknown.length) toast(`Unknown node types left out: ${result.unknown.join(', ')}.`, 'error');
-      setName(workflowName);
       setNodes(result.nodes.map((node) => (positions?.[node.id] ? { ...node, position: positions[node.id] } : node)));
       setEdges(result.edges);
+      return result;
+    },
+    [graph, setNodes, setEdges],
+  );
+
+  const load = useCallback(
+    (workflowName: string, workflow: Draft['workflow'], positions?: Positions) => {
+      const result = place(workflow, positions);
+      if (result.unknown.length) toast(`Unknown node types left out: ${result.unknown.join(', ')}.`, 'error');
+      setName(workflowName);
       setSelected(null);
+      history.current.reset();
       window.setTimeout(() => flow.fitView({ padding: 0.2, maxZoom: 1 }), 50);
     },
-    [graph, flow, setNodes, setEdges, toast],
+    [place, flow, toast],
   );
 
   // A run from the URL (e.g. a gate run) opens read-only with its graph.
@@ -93,28 +122,88 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
     }
   }, [runParam, linkedRun.data, load]);
 
+  // A saved version from the URL: /studio?workflow=<id>&version=<n>.
+  const savedVersion = useSavedWorkflowVersion(workflowParam ? Number(workflowParam) : null, versionParam ? Number(versionParam) : null);
+  useEffect(() => {
+    const version = savedVersion.data;
+    const key = `${workflowParam}@${versionParam}`;
+    if (runParam || !version || openedVersion.current === key) return;
+    openedVersion.current = key;
+    loaded.current = true;
+    takeBaseline.current = true;
+    load(version.workflow.name, version.workflow, version.layout as Positions);
+    setSaved({ id: Number(workflowParam), name: version.workflow.name, number: version.number, versionId: version.id });
+    setRunId(null);
+  }, [runParam, workflowParam, versionParam, savedVersion.data, load]);
+
   // Otherwise, the draft of the last visit.
   useEffect(() => {
-    if (loaded.current || runParam) return;
+    if (loaded.current || runParam || workflowParam) return;
     loaded.current = true;
     const text = window.localStorage.getItem(DRAFT_KEY);
     if (!text) return;
     try {
       const draft = JSON.parse(text) as Draft;
       load(draft.name, draft.workflow, draft.positions);
+      setSaved(draft.saved ?? null);
+      setBaseline(draft.baseline ?? null);
     } catch {
       window.localStorage.removeItem(DRAFT_KEY);
     }
-  }, [runParam, load]);
+  }, [runParam, workflowParam, load]);
 
   const workflow = useMemo(() => WorkflowGraph.toWorkflow(name, nodes, edges), [name, nodes, edges]);
+  const workflowJson = useMemo(() => JSON.stringify(workflow), [workflow]);
+  const positions = useMemo(() => Object.fromEntries(nodes.map((node) => [node.id, node.position])) as Positions, [nodes]);
   const readOnly = Boolean(runParam);
+  const unsaved = saved !== null && baseline !== workflowJson;
+
+  useEffect(() => {
+    if (!takeBaseline.current) return;
+    takeBaseline.current = false;
+    setBaseline(workflowJson);
+  }, [workflowJson]);
 
   useEffect(() => {
     if (readOnly || !loaded.current) return;
-    const positions = Object.fromEntries(nodes.map((node) => [node.id, node.position]));
-    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ name, workflow, positions } satisfies Draft));
-  }, [readOnly, name, workflow, nodes]);
+    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ name, workflow, positions, saved, baseline } satisfies Draft));
+  }, [readOnly, name, workflow, positions, saved, baseline]);
+
+  // Undo history: a state that stays the same for 300 ms is one step.
+  const snapshot = useMemo(() => JSON.stringify({ name, workflow, positions }), [name, workflow, positions]);
+  const settled = useDebounced(snapshot, 300);
+  useEffect(() => {
+    if (readOnly || !loaded.current) return;
+    history.current.push(settled);
+    setHistoryTick((tick) => tick + 1);
+  }, [settled, readOnly]);
+
+  const restore = useCallback(
+    (state: string | null) => {
+      if (state === null) return;
+      const parsed = JSON.parse(state) as { name: string; workflow: Draft['workflow']; positions: Positions };
+      setName(parsed.name);
+      place(parsed.workflow, parsed.positions);
+      setSelected(null);
+      setHistoryTick((tick) => tick + 1);
+    },
+    [place],
+  );
+  const undo = useCallback(() => restore(history.current.undo()), [restore]);
+  const redo = useCallback(() => restore(history.current.redo()), [restore]);
+
+  useEffect(() => {
+    if (readOnly) return;
+    const onKey = (event: KeyboardEvent) => {
+      const action = UndoHistory.shortcut(event);
+      if (!action || UndoHistory.inTextField(event.target)) return;
+      event.preventDefault();
+      if (action === 'undo') undo();
+      else redo();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [readOnly, undo, redo]);
 
   const checked = useDebounced(workflow, 400);
   const validation = useValidation(checked, checked.nodes.length > 0);
@@ -187,10 +276,39 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
 
   const start = useStartRun();
   const run = () =>
-    start.mutate(workflow, {
-      onSuccess: (accepted) => setRunId(accepted.run_id),
-      onError: (error) => toast(error.message, 'error'),
-    });
+    start.mutate(
+      { workflow, versionId: saved && !unsaved ? saved.versionId : null },
+      {
+        onSuccess: (accepted) => setRunId(accepted.run_id),
+        onError: (error) => toast(error.message, 'error'),
+      },
+    );
+
+  const savedWorkflows = useSavedWorkflows();
+  const saveWorkflow = useSaveWorkflow();
+  const save = (note: string) => {
+    // Same name: a new version of that workflow; a new name: a new workflow.
+    const id = saved?.name === name ? saved.id : (savedWorkflows.data?.find((item) => item.name === name)?.id ?? null);
+    saveWorkflow.mutate(
+      { id, workflow, layout: positions, note },
+      {
+        onSuccess: ({ workflowId, version }) => {
+          setSaving(false);
+          setSaved({ id: workflowId, name, number: version.number, versionId: version.id });
+          setBaseline(workflowJson);
+          openedVersion.current = `${workflowId}@${version.number}`;
+          setRunId(null);
+          setParams({ workflow: String(workflowId), version: String(version.number) }, { replace: true });
+          toast(version.created ? `${name} v${version.number} saved.` : `No change: ${name} v${version.number} is the same workflow.`);
+        },
+        onError: (error) => toast(error.message, 'error'),
+      },
+    );
+  };
+  const openSaved = (id: number, number: number) => {
+    setRunId(null);
+    setParams({ workflow: String(id), version: String(number) });
+  };
 
   const exportYaml = () => {
     const url = URL.createObjectURL(new Blob([WorkflowGraph.toYaml(workflow)], { type: 'application/yaml' }));
@@ -206,6 +324,8 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
       const imported = WorkflowGraph.fromYaml(await file.text());
       setParams({});
       setRunId(null);
+      setSaved(null);
+      setBaseline(null);
       load(imported.name, imported);
     } catch (error) {
       toast(error instanceof Error ? error.message : 'The file could not be read.', 'error');
@@ -219,6 +339,10 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
     setEdges([]);
     setName('workflow');
     setSelected(null);
+    setSaved(null);
+    setBaseline(null);
+    openedVersion.current = null;
+    history.current.reset();
   };
 
   const selectedNode = nodes.find((node) => node.id === selected);
@@ -237,7 +361,26 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
         />
         <ValidationChip result={validation.data} empty={nodes.length === 0} nodes={nodes.length} />
         {readOnly && <span className="text-xs text-ink-muted">Read-only: the graph of a run.</span>}
-        <div className="ml-auto flex gap-2">
+        {!readOnly && saved && <VersionSwitch saved={saved} onOpen={openSaved} />}
+        {!readOnly && unsaved && <span className="rounded-full bg-run-bg px-2.5 py-0.5 text-xs text-run">Unsaved changes</span>}
+        {!readOnly && (
+          <div className="flex gap-1">
+            <Button size="sm" variant="ghost" onClick={undo} disabled={!history.current.canUndo} aria-label="Undo" title="Undo (Ctrl+Z)">
+              <Undo2 aria-hidden className="size-4" />
+            </Button>
+            <Button size="sm" variant="ghost" onClick={redo} disabled={!history.current.canRedo} aria-label="Redo" title="Redo (Ctrl+Shift+Z or Ctrl+Y)">
+              <Redo2 aria-hidden className="size-4" />
+            </Button>
+          </div>
+        )}
+        <div className="ml-auto flex items-center gap-2">
+          {canRun && !readOnly && saving && <SaveForm busy={saveWorkflow.isPending} onSave={save} onCancel={() => setSaving(false)} />}
+          {canRun && !readOnly && !saving && (
+            <Button size="sm" onClick={() => setSaving(true)} disabled={nodes.length === 0}>
+              <Save aria-hidden className="size-4" /> Save
+            </Button>
+          )}
+          <OpenWorkflow onOpen={openSaved} />
           <input ref={fileInput} type="file" accept=".yaml,.yml" className="hidden" aria-label="Import YAML file" onChange={(event) => event.target.files?.[0] && void importYaml(event.target.files[0])} />
           <Button size="sm" onClick={() => fileInput.current?.click()}>
             <Upload aria-hidden className="size-4" /> Import YAML

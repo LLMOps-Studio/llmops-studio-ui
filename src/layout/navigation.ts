@@ -7,6 +7,7 @@ import {
   FileSearch,
   Gauge,
   GitPullRequestArrow,
+  History,
   KeyRound,
   ListChecks,
   ListTodo,
@@ -48,7 +49,10 @@ export const NAVIGATION: NavGroup[] = [
   },
   {
     label: 'Build',
-    items: [{ label: 'Workflow Studio', to: '/studio', icon: Workflow }],
+    items: [
+      { label: 'Workflow Studio', to: '/studio', icon: Workflow },
+      { label: 'Runs', to: '/runs', icon: History },
+    ],
   },
   {
     label: 'Labs',

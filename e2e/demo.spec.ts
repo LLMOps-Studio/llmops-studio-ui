@@ -96,12 +96,47 @@ test.describe('demo script', () => {
       await expect(page.getByText('Best config')).toBeVisible({ timeout: LAB_TIMEOUT_MS });
     });
 
-    await test.step('4b. a lab runs as a studio node', async () => {
+    await test.step('4b. a lab as a studio node: save, run, undo, save v2, run, compare', async () => {
+      const flow = `${agent}-flow`;
+      const runAndWait = async () => {
+        await page.getByRole('button', { name: 'Run', exact: true }).click();
+        await expect(page.getByLabel('status succeeded')).toHaveCount(0);
+        await expect(page.getByLabel('status succeeded')).toBeVisible({ timeout: LAB_TIMEOUT_MS });
+      };
       await page.goto('/studio?add=memory_chat');
+      await page.getByLabel('Workflow name').fill(flow);
       await page.getByLabel(/^Message/).fill('My name is Elif and I live in Izmir.');
       await page.getByLabel(/^Model/).fill(MODEL);
-      await page.getByRole('button', { name: 'Run', exact: true }).click();
-      await expect(page.getByLabel('status succeeded')).toBeVisible({ timeout: LAB_TIMEOUT_MS });
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
+      await page.getByLabel('Version note').fill('first');
+      await page.getByRole('button', { name: 'Save version' }).click();
+      await expect(page.getByText(`${flow} v1 saved.`)).toBeVisible();
+      await runAndWait();
+
+      // An edit marks the workflow unsaved; Ctrl+Z takes it back, Ctrl+Shift+Z again.
+      await page.getByLabel(/^Message/).fill('Where do I live?');
+      await expect(page.getByText('Unsaved changes')).toBeVisible();
+      await page.waitForTimeout(600);
+      await page.getByRole('button', { name: 'Undo' }).focus();
+      await page.keyboard.press('ControlOrMeta+z');
+      await expect(page.getByText('Unsaved changes')).toHaveCount(0);
+      await page.keyboard.press('ControlOrMeta+Shift+z');
+      await expect(page.getByText('Unsaved changes')).toBeVisible();
+
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
+      await page.getByLabel('Version note').fill('ask for the fact');
+      await page.getByRole('button', { name: 'Save version' }).click();
+      await expect(page.getByText(`${flow} v2 saved.`)).toBeVisible();
+      await runAndWait();
+
+      await page.locator('a[href^="/runs?workflow="]').click();
+      await expect(page.getByText(`${flow}@v2`)).toBeVisible();
+      await page.getByRole('checkbox').nth(0).check();
+      await page.getByRole('checkbox').nth(1).check();
+      await page.getByRole('button', { name: /Compare/ }).click();
+      const setting = page.getByRole('row').filter({ hasText: 'message' });
+      await expect(setting).toContainText('Where do I live?');
+      await expect(setting).toContainText('My name is Elif');
     });
 
     await test.step('5. datasets and prompts', async () => {

@@ -22,6 +22,12 @@ import type {
   ObservabilityReport,
   PromptEntry,
   Run,
+  RunComparison,
+  RunSummary,
+  SavedWorkflow,
+  SavedWorkflowDetail,
+  SavedWorkflowVersion,
+  SavedWorkflowVersionCreated,
   Stage,
   SuiteDetail,
   SystemStatus,
@@ -44,6 +50,11 @@ export const keys = {
   gates: ['gates'] as const,
   gate: (id: number) => ['gates', id] as const,
   run: (id: string) => ['runs', id] as const,
+  runs: (workflowId: number | null) => ['runs', 'list', workflowId ?? 'all'] as const,
+  runComparison: (a: string, b: string) => ['runs', 'compare', a, b] as const,
+  savedWorkflows: ['saved-workflows'] as const,
+  savedWorkflow: (id: number) => ['saved-workflows', id] as const,
+  savedWorkflowVersion: (id: number, number: number) => ['saved-workflows', id, 'versions', number] as const,
   suites: ['suites'] as const,
   suite: (name: string) => ['suites', name] as const,
   system: ['system', 'status'] as const,
@@ -529,7 +540,87 @@ export function useValidation(workflow: Workflow, enabled: boolean) {
 }
 
 export function useStartRun() {
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (workflow: Workflow) => (await api.POST('/api/v1/runs', { body: { workflow, params: {} } })).data!,
+    /** ``versionId``: the saved workflow version that ``workflow`` is equal to. */
+    mutationFn: async ({ workflow, versionId = null }: { workflow: Workflow; versionId?: number | null }) =>
+      (await api.POST('/api/v1/runs', { body: { workflow, params: {}, workflow_version_id: versionId } })).data!,
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['runs', 'list'] }),
+  });
+}
+
+/** The newest runs; with ``workflowId``, the runs of one saved workflow. */
+export function useRuns(workflowId: number | null = null) {
+  return useQuery({
+    queryKey: keys.runs(workflowId),
+    queryFn: async (): Promise<RunSummary[]> =>
+      (await api.GET('/api/v1/runs', { params: { query: { limit: 200, workflow_id: workflowId } } })).data ?? [],
+  });
+}
+
+export function useRunComparison(a: string, b: string) {
+  return useQuery({
+    queryKey: keys.runComparison(a, b),
+    enabled: Boolean(a && b),
+    queryFn: async (): Promise<RunComparison> => (await api.GET('/api/v1/runs/compare', { params: { query: { a, b } } })).data as RunComparison,
+  });
+}
+
+export function useSavedWorkflows() {
+  return useQuery({
+    queryKey: keys.savedWorkflows,
+    queryFn: async (): Promise<SavedWorkflow[]> => (await api.GET('/api/v1/workflows')).data ?? [],
+  });
+}
+
+export function useSavedWorkflow(id: number | null) {
+  return useQuery({
+    queryKey: keys.savedWorkflow(id ?? 0),
+    enabled: id !== null,
+    queryFn: async (): Promise<SavedWorkflowDetail> =>
+      (await api.GET('/api/v1/workflows/{workflow_id}', { params: { path: { workflow_id: id ?? 0 } } })).data!,
+  });
+}
+
+export function useSavedWorkflowVersion(id: number | null, number: number | null) {
+  return useQuery({
+    queryKey: keys.savedWorkflowVersion(id ?? 0, number ?? 0),
+    enabled: id !== null && number !== null,
+    staleTime: Infinity,
+    queryFn: async (): Promise<SavedWorkflowVersion> =>
+      (
+        await api.GET('/api/v1/workflows/{workflow_id}/versions/{number}', {
+          params: { path: { workflow_id: id ?? 0, number: number ?? 0 } },
+        })
+      ).data!,
+  });
+}
+
+export interface WorkflowToSave {
+  /** The saved workflow to add a version to; null makes a new one. */
+  id: number | null;
+  workflow: Workflow;
+  layout: Record<string, { x: number; y: number }>;
+  note: string;
+}
+
+/** Saves a version: the same workflow gives the existing version. */
+export function useSaveWorkflow() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, workflow, layout, note }: WorkflowToSave): Promise<{ workflowId: number; version: SavedWorkflowVersionCreated }> => {
+      if (id === null) {
+        const created = (await api.POST('/api/v1/workflows', { body: { workflow, layout, note, description: '' } })).data!;
+        return { workflowId: created.id, version: { ...created.latest, created: true } };
+      }
+      const version = (
+        await api.POST('/api/v1/workflows/{workflow_id}/versions', {
+          params: { path: { workflow_id: id } },
+          body: { workflow, layout, note },
+        })
+      ).data!;
+      return { workflowId: id, version };
+    },
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: keys.savedWorkflows }),
   });
 }

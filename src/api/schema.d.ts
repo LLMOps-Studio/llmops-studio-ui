@@ -512,7 +512,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Runs */
+        /**
+         * List Runs
+         * @description The newest runs; with ``workflow_id``, only the runs of that saved
+         *     workflow.
+         */
         get: operations["list_runs_api_v1_runs_get"];
         put?: never;
         /**
@@ -520,6 +524,27 @@ export interface paths {
          * @description Validate and start a run. The run continues after the response.
          */
         post: operations["start_run_api_v1_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare
+         * @description Two runs side by side: config differences of the nodes with the
+         *     same id, and the rates, latency and lab numbers of their outputs.
+         */
+        get: operations["compare_api_v1_runs_compare_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -812,6 +837,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workflows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Workflows
+         * @description The saved workflows with their newest version.
+         */
+        get: operations["list_workflows_api_v1_workflows_get"];
+        put?: never;
+        /**
+         * Create
+         * @description A new saved workflow, named after the workflow, as version 1.
+         */
+        post: operations["create_api_v1_workflows_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workflows/validate": {
         parameters: {
             query?: never;
@@ -823,6 +872,64 @@ export interface paths {
         put?: never;
         /** Validate Workflow */
         post: operations["validate_workflow_api_v1_workflows_validate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflows/{workflow_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Workflow */
+        get: operations["get_workflow_api_v1_workflows__workflow_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflows/{workflow_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Version
+         * @description A new version; the same workflow returns the existing one with
+         *     ``created: false``. The layout alone does not make a version.
+         */
+        post: operations["add_version_api_v1_workflows__workflow_id__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflows/{workflow_id}/versions/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Version
+         * @description One version: the workflow, its YAML and the node positions.
+         */
+        get: operations["version_api_v1_workflows__workflow_id__versions__number__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1393,6 +1500,32 @@ export interface components {
         MemberSet: {
             role: components["schemas"]["Role"];
         };
+        /** MetricPair */
+        MetricPair: {
+            a: components["schemas"]["MetricValue"] | null;
+            b: components["schemas"]["MetricValue"] | null;
+            /** Metric */
+            metric: string;
+            /** Node Id */
+            node_id: string;
+        };
+        /**
+         * MetricValue
+         * @description One number of a node output, with its interval and sample size when
+         *     the output has them; ``text`` for a value that is not a number.
+         */
+        MetricValue: {
+            /** Lower */
+            lower?: number | null;
+            /** N */
+            n?: number | null;
+            /** Text */
+            text?: string | null;
+            /** Upper */
+            upper?: number | null;
+            /** Value */
+            value?: number | null;
+        };
         /** MinimumSamples */
         MinimumSamples: {
             /**
@@ -1783,6 +1916,24 @@ export interface components {
             run_id: string;
             status: components["schemas"]["RunStatus"];
         };
+        /** RunComparison */
+        RunComparison: {
+            a: components["schemas"]["RunSummary"];
+            b: components["schemas"]["RunSummary"];
+            /** Duration S */
+            duration_s: [
+                number | null,
+                number | null
+            ];
+            /** Metrics */
+            metrics: components["schemas"]["MetricPair"][];
+            /** Only A */
+            only_a: string[];
+            /** Only B */
+            only_b: string[];
+            /** Settings */
+            settings: components["schemas"]["SettingDiff"][];
+        };
         /** RunCounts */
         RunCounts: {
             /** Running */
@@ -1811,8 +1962,12 @@ export interface components {
             };
             status: components["schemas"]["RunStatus"];
             workflow: components["schemas"]["Workflow"];
+            /** Workflow Id */
+            workflow_id?: number | null;
             /** Workflow Name */
             workflow_name: string;
+            /** Workflow Version */
+            workflow_version?: string | null;
         };
         /** RunRequest */
         RunRequest: {
@@ -1824,6 +1979,8 @@ export interface components {
                 [key: string]: unknown;
             };
             workflow: components["schemas"]["Workflow"];
+            /** Workflow Version Id */
+            workflow_version_id?: number | null;
         };
         /**
          * RunStatus
@@ -1842,8 +1999,12 @@ export interface components {
             /** Id */
             id: string;
             status: components["schemas"]["RunStatus"];
+            /** Workflow Id */
+            workflow_id?: number | null;
             /** Workflow Name */
             workflow_name: string;
+            /** Workflow Version */
+            workflow_version?: string | null;
         };
         /**
          * ScorerConfig
@@ -1881,6 +2042,20 @@ export interface components {
              * @default
              */
             pattern: string;
+        };
+        /**
+         * SettingDiff
+         * @description A config field of a node with other values in the two runs.
+         */
+        SettingDiff: {
+            /** A */
+            a?: unknown;
+            /** B */
+            b?: unknown;
+            /** Field */
+            field: string;
+            /** Node Id */
+            node_id: string;
         };
         /**
          * Stage
@@ -2141,6 +2316,48 @@ export interface components {
             nodes: components["schemas"]["WorkflowNode"][];
         };
         /**
+         * WorkflowCreate
+         * @description A new saved workflow; its name is the name of the workflow.
+         */
+        WorkflowCreate: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Layout */
+            layout?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            workflow: components["schemas"]["Workflow"];
+        };
+        /** WorkflowDetail */
+        WorkflowDetail: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string;
+            /** History */
+            history: components["schemas"]["WorkflowVersionRecord"][];
+            /** Id */
+            id: number;
+            latest: components["schemas"]["WorkflowVersionRecord"];
+            /** Name */
+            name: string;
+            /** Project */
+            project: string;
+            /** Versions */
+            versions: number;
+        };
+        /**
          * WorkflowEdge
          * @description Connects ``source.source_port`` to ``target.target_port``.
          */
@@ -2167,6 +2384,110 @@ export interface components {
             id: string;
             /** Type */
             type: string;
+        };
+        /** WorkflowRecord */
+        WorkflowRecord: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string;
+            /** Id */
+            id: number;
+            latest: components["schemas"]["WorkflowVersionRecord"];
+            /** Name */
+            name: string;
+            /** Project */
+            project: string;
+            /** Versions */
+            versions: number;
+        };
+        /**
+         * WorkflowSave
+         * @description A workflow to save as a version.
+         */
+        WorkflowSave: {
+            /** Layout */
+            layout?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            workflow: components["schemas"]["Workflow"];
+        };
+        /** WorkflowVersionCreated */
+        WorkflowVersionCreated: {
+            /** Content Hash */
+            content_hash: string;
+            /** Created */
+            created: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Id */
+            id: number;
+            /** Nodes */
+            nodes: number;
+            /** Note */
+            note: string;
+            /** Number */
+            number: number;
+        };
+        /** WorkflowVersionDetail */
+        WorkflowVersionDetail: {
+            /** Content Hash */
+            content_hash: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Id */
+            id: number;
+            /** Layout */
+            layout: {
+                [key: string]: unknown;
+            };
+            /** Nodes */
+            nodes: number;
+            /** Note */
+            note: string;
+            /** Number */
+            number: number;
+            workflow: components["schemas"]["Workflow"];
+            /** Yaml */
+            yaml: string;
+        };
+        /** WorkflowVersionRecord */
+        WorkflowVersionRecord: {
+            /** Content Hash */
+            content_hash: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Id */
+            id: number;
+            /** Nodes */
+            nodes: number;
+            /** Note */
+            note: string;
+            /** Number */
+            number: number;
         };
     };
     responses: never;
@@ -3001,6 +3322,7 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
+                workflow_id?: number | null;
             };
             header?: never;
             path?: never;
@@ -3048,6 +3370,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunAccepted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_api_v1_runs_compare_get: {
+        parameters: {
+            query: {
+                a: string;
+                b: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunComparison"];
                 };
             };
             /** @description Validation Error */
@@ -3738,6 +4092,59 @@ export interface operations {
             };
         };
     };
+    list_workflows_api_v1_workflows_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRecord"][];
+                };
+            };
+        };
+    };
+    create_api_v1_workflows_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     validate_workflow_api_v1_workflows_validate_post: {
         parameters: {
             query?: never;
@@ -3758,6 +4165,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ValidationResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_workflow_api_v1_workflows__workflow_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workflow_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_version_api_v1_workflows__workflow_id__versions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workflow_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowVersionCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    version_api_v1_workflows__workflow_id__versions__number__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workflow_id: number;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowVersionDetail"];
                 };
             };
             /** @description Validation Error */
