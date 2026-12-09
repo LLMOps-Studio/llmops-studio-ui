@@ -8,6 +8,7 @@ import { ReviewLab } from '../ReviewLab';
 import { SchemaLab } from '../SchemaLab';
 import { parseNumbers } from '../format';
 import { SchemaChecker } from '../schemaCheck';
+import { ME } from '../../test/fixtures';
 
 const MODELS = { models: ['llama3.2:3b'], reachable: true };
 
@@ -31,25 +32,32 @@ describe('lab shell', () => {
 });
 
 describe('review lab', () => {
-  it('shows tool findings by line, the agent steps and the summary', async () => {
+  it('shows tool and model findings by line with their source, the steps and the summary', async () => {
     const fetch = stub().on('POST', '/review', 200, {
       review: 'Block this change.',
       model: 'llama3.2:3b',
-      findings: [{ severity: 'medium', agent: 'security', line: 5, rule: 'B608', message: 'Possible SQL injection.' }],
+      findings: [
+        { severity: 'medium', agent: 'security', line: 5, rule: 'B608', message: 'Possible SQL injection.', source: 'bandit' },
+        { severity: 'low', agent: 'style', line: 2, rule: 'no-docstring', message: 'The function has no docstring.', source: 'llm' },
+      ],
       steps: [
         { agent: 'security', findings: 1, seconds: 0.12, error: null },
-        { agent: 'supervisor', findings: 1, seconds: 13.3, error: null },
+        { agent: 'llm', findings: 1, seconds: 13.3, error: null },
       ],
     });
     fetch.install();
     renderRoutes([{ path: '/', element: <ReviewLab /> }], '/');
     await screen.findByRole('option', { name: 'llama3.2:3b' });
     await userEvent.selectOptions(screen.getByLabelText('Model'), 'llama3.2:3b');
-    await userEvent.click(screen.getByRole('button', { name: /Run multi-agent review/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Run review/ }));
 
     const row = (await screen.findByText(/Possible SQL injection/)).closest('tr')!;
     expect(within(row).getByText('5')).toBeInTheDocument();
+    expect(within(row).getByText('bandit')).toBeInTheDocument();
+    const modelRow = screen.getByText(/no docstring/).closest('tr')!;
+    expect(within(modelRow).getByText('model')).toBeInTheDocument();
     expect(screen.getByText('1 finding · 0.12 s')).toBeInTheDocument();
+    expect(screen.getByText('1 finding · 13 s')).toBeInTheDocument();
     expect(screen.getByText('Block this change.')).toBeInTheDocument();
     expect((await lastBody(fetch, '/review')).model).toBe('llama3.2:3b');
   });
@@ -61,7 +69,7 @@ describe('review lab', () => {
       return new Response(JSON.stringify(MODELS), { status: 200 });
     });
     renderRoutes([{ path: '/', element: <ReviewLab /> }], '/');
-    await userEvent.click(screen.getByRole('button', { name: /Run multi-agent review/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Run review/ }));
     expect(await screen.findByText(/does not answer\. Is it running\?/)).toBeInTheDocument();
   });
 });
@@ -185,6 +193,34 @@ describe('memory lab', () => {
     expect(await lastBody(fetch, '/feedback')).toMatchObject({ rating: 1, ai_response: 'Nice to meet you, Elif.' });
   });
 
+  it('adds turns marked wrong to a dataset as a new version', async () => {
+    const writer = { ...ME, permissions: { support: [...ME.permissions.support, 'asset.write'] } };
+    const golden = { id: 4, project: 'personal', kind: 'dataset', name: 'memory-golden', description: '', created_at: '', latest: { number: 2 }, versions: 2 };
+    const fetch = stub()
+      .on('GET', '/api/v1/me', 200, writer)
+      .on('GET', '/api/v1/assets', 200, [golden])
+      .on('POST', '/chat', 200, { response: 'You live in Ankara.', session_id: 's', saved_fact: null, recalled_facts: [] })
+      .on('POST', '/feedback', 200, { id: 1, session_id: 's', rating: -1 })
+      .on('POST', '/api/v1/assets/4/rows:append', 201, { number: 3, rows: 5, created: true });
+    fetch.install();
+    renderRoutes([{ path: '/', element: <MemoryLab /> }], '/');
+    await userEvent.click(screen.getByRole('button', { name: /Send/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Wrong/ }));
+    await userEvent.selectOptions(await screen.findByLabelText('Dataset'), 'memory-golden · v2');
+    await userEvent.click(screen.getByRole('button', { name: /Add to golden set/ }));
+
+    expect(await screen.findByText('Version 3 saved: 5 rows.')).toBeInTheDocument();
+    const body = await lastBody(fetch, '/api/v1/assets/4/rows:append');
+    expect(body.rows).toEqual([expect.objectContaining({ question: 'My name is Elif and I live in Izmir.', response: 'You live in Ankara.', label: '' })]);
+  });
+
+  it('has no golden set card for a user who cannot write datasets', async () => {
+    stub().on('GET', '/api/v1/me', 200, ME).install();
+    renderRoutes([{ path: '/', element: <MemoryLab /> }], '/');
+    await screen.findByRole('option', { name: 'llama3.2:3b' });
+    expect(screen.queryByRole('button', { name: /Add to golden set/ })).not.toBeInTheDocument();
+  });
+
   it('warns that a small n gives a wide interval', async () => {
     stub()
       .on('POST', '/consistency', 200, {
@@ -233,6 +269,25 @@ describe('rag lab', () => {
     expect(await screen.findAllByText('400 / 20')).toHaveLength(2);
     expect(screen.getAllByRole('row')[1]).toHaveTextContent('400 / 20');
     expect(await lastBody(fetch, '/benchmark')).toMatchObject({ chunk_sizes: [200, 400], chunk_overlaps: [20], models: ['llama3.2:3b'] });
+  });
+
+  it('loads a saved corpus version through the lab text extraction', async () => {
+    const corpus = { id: 9, project: 'personal', kind: 'corpus', name: 'policy', description: '', created_at: '', latest: { number: 1 }, versions: 1 };
+    const version = { id: 1, number: 1, sha256: 'ab12cd34ef567890' + '0'.repeat(48), media_type: 'txt', size_bytes: 20, rows: null, fields: [], note: '', created_by: null, created_at: '', used_by: [] };
+    const fetch = stub()
+      .on('GET', '/api/v1/assets', 200, [corpus])
+      .on('GET', '/api/v1/assets/9', 200, { ...corpus, history: [version] })
+      .on('GET', '/api/v1/assets/9/versions/1/file', 200, 'Refunds take 30 days.')
+      .on('POST', '/extract-document', 200, { filename: 'policy-v1.txt', characters: 21, text: 'Refunds take 30 days.' });
+    fetch.install();
+    renderRoutes([{ path: '/', element: <RagLab /> }], '/');
+    await userEvent.selectOptions(await screen.findByLabelText('Saved corpus'), 'policy');
+    await userEvent.selectOptions(await screen.findByLabelText('Corpus version'), 'v1 · txt · ab12cd34');
+
+    expect(await screen.findByText(/policy v1 · sha ab12cd34ef56 · 21 characters/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Knowledge text')).toHaveValue('Refunds take 30 days.');
+    const sent = fetch.requests.find((request) => new URL(request.url).pathname === '/extract-document')!;
+    expect(new URL(sent.url).port).toBe('8002');
   });
 
   it('parses the number lists', () => {

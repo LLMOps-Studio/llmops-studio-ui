@@ -6,6 +6,7 @@ import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, Table, Td, Term
 import { Kpi } from '../components/release';
 import { formatSeconds } from '../lib/format';
 import { cn } from '../lib/utils';
+import { CorpusPicker } from './CorpusPicker';
 import { parseNumbers, score } from './format';
 import { LABS } from './labApi';
 import { LabShell, type LabInfo } from './LabShell';
@@ -41,13 +42,13 @@ export function RagLab() {
   const configs = chunkSizes.length * chunkOverlaps.length;
 
   const upload = useMutation({
-    mutationFn: (picked: File) => {
+    mutationFn: ({ picked }: { picked: File; label?: string }) => {
       if (picked.size > MAX_BYTES) throw new Error('The file is larger than 10 MB.');
       return lab.upload<ExtractedDocument>('/extract-document', picked);
     },
-    onSuccess: (document) => {
+    onSuccess: (document, { label }) => {
       setKnowledge(document.text);
-      setSource(`${document.filename} · ${document.characters.toLocaleString()} characters`);
+      setSource(`${label ?? document.filename} · ${document.characters.toLocaleString()} characters`);
     },
   });
   const benchmark = useMutation({
@@ -70,10 +71,11 @@ export function RagLab() {
           <div className="space-y-4">
             <div className="space-y-1.5">
               <p className="text-sm font-medium text-ink-soft">Knowledge base</p>
-              <input ref={file} type="file" accept=".pdf,.txt" hidden onChange={(event) => event.target.files?.[0] && upload.mutate(event.target.files[0])} />
+              <input ref={file} type="file" accept=".pdf,.txt" hidden onChange={(event) => event.target.files?.[0] && upload.mutate({ picked: event.target.files[0] })} />
               <Button size="sm" onClick={() => file.current?.click()} busy={upload.isPending}>
                 <Upload aria-hidden className="size-4" /> Choose a file · PDF, TXT · max 10 MB
               </Button>
+              <CorpusPicker onPick={(picked, label) => upload.mutate({ picked, label })} />
               <p className="text-xs text-ink-muted">Loaded: {source}</p>
               {upload.error && <ErrorState error={upload.error} />}
             </div>

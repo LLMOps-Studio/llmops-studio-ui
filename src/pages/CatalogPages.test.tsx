@@ -147,6 +147,28 @@ describe('prompts', () => {
     expect(screen.queryByRole('button', { name: /Save version/ })).not.toBeInTheDocument();
   });
 
+  it('shows the line diff of two versions', async () => {
+    stub()
+      .on('GET', '/api/v1/prompts', 200, [PROMPT])
+      .on('GET', '/api/v1/prompts/5', 200, { ...PROMPT, history: [PROMPT_V2, PROMPT_V1] })
+      .on('GET', '/api/v1/prompts/in-use', 200, [])
+      .on('GET', '/api/v1/prompts/5/diff', 200, {
+        base: 1,
+        head: 2,
+        system: [],
+        template: [
+          { op: '-', text: 'Answer yes or no.' },
+          { op: '+', text: 'Answer: {question}' },
+        ],
+      })
+      .install();
+    renderRoutes(routes, '/prompts');
+    expect(await screen.findByText('Diff v1 → v2')).toBeInTheDocument();
+    expect(await screen.findByText(/\+ Answer: \{question\}/)).toHaveClass('text-pass');
+    expect(screen.getByText(/- Answer yes or no\./)).toHaveClass('text-fail');
+    expect(screen.queryByText('System')).not.toBeInTheDocument();
+  });
+
   it('saves an edit as a new version', async () => {
     const fetch = new FetchStub()
       .on('GET', '/api/v1/me', 200, WRITER)

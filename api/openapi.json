@@ -283,6 +283,32 @@
         "title": "ApiKeyRecord",
         "type": "object"
       },
+      "AppendRows": {
+        "description": "Rows to add at the end of the latest version, e.g. bad turns of a\nmemory chat that go into the golden set.",
+        "properties": {
+          "note": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Note",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "title": "AppendRows",
+        "type": "object"
+      },
       "AssetDetail": {
         "properties": {
           "created_at": {
@@ -865,6 +891,29 @@
           "suites"
         ],
         "title": "DatasetSummary",
+        "type": "object"
+      },
+      "DiffLine": {
+        "properties": {
+          "op": {
+            "enum": [
+              " ",
+              "-",
+              "+"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "text"
+        ],
+        "title": "DiffLine",
         "type": "object"
       },
       "FleetEntry": {
@@ -1916,6 +1965,41 @@
           "history"
         ],
         "title": "PromptDetail",
+        "type": "object"
+      },
+      "PromptDiff": {
+        "description": "Line diff of two versions of one prompt: base \u2192 head.",
+        "properties": {
+          "base": {
+            "title": "Base",
+            "type": "integer"
+          },
+          "head": {
+            "title": "Head",
+            "type": "integer"
+          },
+          "system": {
+            "items": {
+              "$ref": "#/components/schemas/DiffLine"
+            },
+            "title": "System",
+            "type": "array"
+          },
+          "template": {
+            "items": {
+              "$ref": "#/components/schemas/DiffLine"
+            },
+            "title": "Template",
+            "type": "array"
+          }
+        },
+        "required": [
+          "base",
+          "head",
+          "system",
+          "template"
+        ],
+        "title": "PromptDiff",
         "type": "object"
       },
       "PromptEntry": {
@@ -3476,6 +3560,59 @@
         ]
       }
     },
+    "/api/v1/assets/{asset_id}/rows:append": {
+      "post": {
+        "description": "A new dataset version with ``rows`` after the rows of the latest\nversion, e.g. bad turns of a memory chat for the golden set.",
+        "operationId": "append_rows_api_v1_assets__asset_id__rows_append_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "asset_id",
+            "required": true,
+            "schema": {
+              "title": "Asset Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppendRows"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetVersionCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Append Rows",
+        "tags": [
+          "assets"
+        ]
+      }
+    },
     "/api/v1/assets/{asset_id}/versions": {
       "post": {
         "description": "A new version from a file. The same content returns the existing\nversion with ``created: false``.",
@@ -3524,6 +3661,54 @@
           }
         },
         "summary": "Add File",
+        "tags": [
+          "assets"
+        ]
+      }
+    },
+    "/api/v1/assets/{asset_id}/versions/{number}/file": {
+      "get": {
+        "description": "The stored file of one version, e.g. a corpus for the RAG lab.",
+        "operationId": "file_api_v1_assets__asset_id__versions__number__file_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "asset_id",
+            "required": true,
+            "schema": {
+              "title": "Asset Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "title": "Number",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "File",
         "tags": [
           "assets"
         ]
@@ -4242,6 +4427,69 @@
           }
         },
         "summary": "Get Prompt",
+        "tags": [
+          "prompts"
+        ]
+      }
+    },
+    "/api/v1/prompts/{prompt_id}/diff": {
+      "get": {
+        "description": "Line diff of the system text and the template of two versions.",
+        "operationId": "diff_api_v1_prompts__prompt_id__diff_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "prompt_id",
+            "required": true,
+            "schema": {
+              "title": "Prompt Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "base",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "title": "Base",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "head",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "title": "Head",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromptDiff"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Diff",
         "tags": [
           "prompts"
         ]

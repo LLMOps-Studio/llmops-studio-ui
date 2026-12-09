@@ -63,6 +63,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assets/{asset_id}/rows:append": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Append Rows
+         * @description A new dataset version with ``rows`` after the rows of the latest
+         *     version, e.g. bad turns of a memory chat for the golden set.
+         */
+        post: operations["append_rows_api_v1_assets__asset_id__rows_append_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assets/{asset_id}/versions": {
         parameters: {
             query?: never;
@@ -78,6 +99,26 @@ export interface paths {
          *     version with ``created: false``.
          */
         post: operations["add_file_api_v1_assets__asset_id__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{asset_id}/versions/{number}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * File
+         * @description The stored file of one version, e.g. a corpus for the RAG lab.
+         */
+        get: operations["file_api_v1_assets__asset_id__versions__number__file_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -415,6 +456,26 @@ export interface paths {
         };
         /** Get Prompt */
         get: operations["get_prompt_api_v1_prompts__prompt_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prompts/{prompt_id}/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Diff
+         * @description Line diff of the system text and the template of two versions.
+         */
+        get: operations["diff_api_v1_prompts__prompt_id__diff_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -879,6 +940,22 @@ export interface components {
             /** Revoked At */
             revoked_at: string | null;
         };
+        /**
+         * AppendRows
+         * @description Rows to add at the end of the latest version, e.g. bad turns of a
+         *     memory chat that go into the golden set.
+         */
+        AppendRows: {
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Rows */
+            rows: {
+                [key: string]: unknown;
+            }[];
+        };
         /** AssetDetail */
         AssetDetail: {
             /**
@@ -1092,6 +1169,16 @@ export interface components {
             size_bytes: number;
             /** Suites */
             suites: string[];
+        };
+        /** DiffLine */
+        DiffLine: {
+            /**
+             * Op
+             * @enum {string}
+             */
+            op: " " | "-" | "+";
+            /** Text */
+            text: string;
         };
         /** FleetEntry */
         FleetEntry: {
@@ -1498,6 +1585,20 @@ export interface components {
             project: string;
             /** Versions */
             versions: number;
+        };
+        /**
+         * PromptDiff
+         * @description Line diff of two versions of one prompt: base → head.
+         */
+        PromptDiff: {
+            /** Base */
+            base: number;
+            /** Head */
+            head: number;
+            /** System */
+            system: components["schemas"]["DiffLine"][];
+            /** Template */
+            template: components["schemas"]["DiffLine"][];
         };
         /** PromptEntry */
         PromptEntry: {
@@ -2206,6 +2307,41 @@ export interface operations {
             };
         };
     };
+    append_rows_api_v1_assets__asset_id__rows_append_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppendRows"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetVersionCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     add_file_api_v1_assets__asset_id__versions_post: {
         parameters: {
             query?: never;
@@ -2228,6 +2364,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssetVersionCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    file_api_v1_assets__asset_id__versions__number__file_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: number;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": unknown;
                 };
             };
             /** @description Validation Error */
@@ -2747,6 +2915,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PromptDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    diff_api_v1_prompts__prompt_id__diff_get: {
+        parameters: {
+            query: {
+                base: number;
+                head: number;
+            };
+            header?: never;
+            path: {
+                prompt_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromptDiff"];
                 };
             };
             /** @description Validation Error */

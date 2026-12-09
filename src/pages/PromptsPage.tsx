@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router';
 import { usePrompt, usePrompts, usePromptsInUse, useSavePrompt } from '../api/queries';
 import type { PromptDetail } from '../api/types';
 import { useAccess } from '../auth/session';
+import { PromptDiffCard } from './PromptDiffCard';
 import {
   Button,
   Card,
@@ -91,6 +92,7 @@ export function PromptsPage() {
             </Card>
           )}
           {detail.data && <PromptHistory prompt={detail.data} canWrite={canWrite} />}
+          {detail.data && <PromptDiffCard key={detail.data.id} prompt={detail.data} />}
           {canWrite && <NewPrompt onSaved={(id) => setParams({ id: String(id) })} />}
           <InUse />
         </div>

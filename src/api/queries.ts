@@ -10,6 +10,7 @@ import type {
   GateSettings,
   GateSettingsView,
   PromptDetail,
+  PromptDiff,
   PromptRecord,
   PromptVersionCreated,
   DatasetSample,
@@ -57,6 +58,7 @@ export const keys = {
   prompts: ['prompts'] as const,
   promptsInUse: ['prompts', 'in-use'] as const,
   prompt: (id: number) => ['prompts', id] as const,
+  promptDiff: (id: number, base: number, head: number) => ['prompts', id, 'diff', base, head] as const,
   assets: (kind: AssetKind) => ['assets', kind] as const,
   asset: (id: number) => ['assets', 'detail', id] as const,
   assetRows: (id: number, number: number) => ['assets', 'detail', id, 'rows', number] as const,
@@ -235,6 +237,20 @@ export function usePrompt(id: number | null) {
   });
 }
 
+/** Line diff of two versions of a saved prompt. */
+export function usePromptDiff(id: number, base: number, head: number) {
+  return useQuery({
+    queryKey: keys.promptDiff(id, base, head),
+    enabled: base !== head,
+    queryFn: async (): Promise<PromptDiff> =>
+      (
+        await api.GET('/api/v1/prompts/{prompt_id}/diff', {
+          params: { path: { prompt_id: id }, query: { base, head } },
+        })
+      ).data!,
+  });
+}
+
 export interface PromptText {
   system: string;
   template: string;
@@ -361,6 +377,30 @@ export function useAddAssetRows() {
     mutationFn: async ({ id, rows, note }: { id: number; rows: Record<string, unknown>[]; note: string }): Promise<AssetVersionCreated> =>
       (
         await api.POST('/api/v1/assets/{asset_id}/rows', {
+          params: { path: { asset_id: id } },
+          body: { rows, note },
+        })
+      ).data!,
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['assets'] }),
+  });
+}
+
+/** The stored file of one asset version, e.g. a corpus for the RAG lab. */
+export async function fetchAssetFile(id: number, number: number, name: string): Promise<File> {
+  const { data } = await api.GET('/api/v1/assets/{asset_id}/versions/{number}/file', {
+    params: { path: { asset_id: id, number } },
+    parseAs: 'blob',
+  });
+  return new File([data as Blob], name, { type: (data as Blob).type });
+}
+
+/** A new dataset version: the latest rows, then ``rows``. */
+export function useAppendAssetRows() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, rows, note }: { id: number; rows: Record<string, unknown>[]; note: string }): Promise<AssetVersionCreated> =>
+      (
+        await api.POST('/api/v1/assets/{asset_id}/rows:append', {
           params: { path: { asset_id: id } },
           body: { rows, note },
         })

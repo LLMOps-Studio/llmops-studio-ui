@@ -76,11 +76,18 @@ test.describe('demo script', () => {
       await session.selectModel(MODEL);
       await page.getByRole('button', { name: 'Send' }).click();
       await expect(page.getByRole('button', { name: /Accurate/ })).toBeVisible({ timeout: LAB_TIMEOUT_MS });
+      // A bad turn goes into a golden set: version 1 of a new dataset.
+      await page.getByRole('button', { name: /Wrong/ }).click();
+      await page.getByLabel('Dataset name').fill(`${agent}-memory`);
+      await page.getByRole('button', { name: /Add to golden set/ }).click();
+      await expect(page.getByText(`Dataset ${agent}-memory v1 saved with 1 row.`)).toBeVisible();
 
       await session.open('Review', 'Review lab');
       await session.selectModel(MODEL);
-      await page.getByRole('button', { name: /Run multi-agent review/ }).click();
+      await page.getByRole('button', { name: /Run review/ }).click();
       await expect(page.getByText('B608', { exact: true })).toBeVisible({ timeout: LAB_TIMEOUT_MS });
+      // The analyzer row names its source.
+      await expect(page.getByRole('row').filter({ hasText: 'B608' }).getByText('bandit')).toBeVisible();
 
       await session.open('RAG', 'RAG lab');
       await session.selectModel(MODEL);

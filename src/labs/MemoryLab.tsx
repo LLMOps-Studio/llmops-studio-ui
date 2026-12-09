@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, Term } from '../components/ui';
 import { cn } from '../lib/utils';
 import { rateWithInterval } from './format';
+import { GoldenSetCard } from './GoldenSetCard';
 import { LABS } from './labApi';
 import { LabShell, type LabInfo } from './LabShell';
 import { ModelSelect } from './ModelSelect';
@@ -61,6 +62,10 @@ export function MemoryLab() {
     chat.reset();
   };
   const writes = turns.filter((turn) => turn.reply.saved_fact);
+  const wrong = turns
+    .map((turn, index) => ({ turn, index }))
+    .filter(({ turn }) => turn.rating === -1)
+    .map(({ turn, index }) => ({ id: `${session}-${index + 1}`, question: turn.message, response: turn.reply.response, label: '', session_id: session }));
 
   return (
     <LabShell info={MEMORY_LAB}>
@@ -86,6 +91,7 @@ export function MemoryLab() {
           </Card>
           {consistency.error && <ErrorState error={consistency.error} />}
           {consistency.data && <ConsistencyCard report={consistency.data} />}
+          <GoldenSetCard rows={wrong} note={`memory chat ${session}: turns marked wrong`} what="turns" />
         </div>
 
         <div className="space-y-6">

@@ -130,6 +130,8 @@ export interface ReviewFinding {
   line: number | null;
   rule: string;
   message: string;
+  // Who found it: an analyzer, or the model.
+  source: 'bandit' | 'pylint' | 'ast' | 'llm';
 }
 
 export interface ReviewResult {

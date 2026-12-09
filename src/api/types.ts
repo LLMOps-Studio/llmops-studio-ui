@@ -41,6 +41,7 @@ export type AssetVersionCreated = Schemas['AssetVersionCreated'];
 export type AssetRows = Schemas['AssetRows'];
 export type PromptRecord = Schemas['PromptRecord'];
 export type PromptDetail = Schemas['PromptDetail'];
+export type PromptDiff = Schemas['PromptDiff'];
 export type PromptVersion = Schemas['PromptVersionRecord'];
 export type PromptVersionCreated = Schemas['PromptVersionCreated'];
 export type GateSettings = Schemas['GateSettings'];
