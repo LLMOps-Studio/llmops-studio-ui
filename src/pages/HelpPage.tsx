@@ -25,9 +25,12 @@ const TERMS: [TermKey, string][] = [
   ['verdict', 'Verdict'],
   ['p95', 'p95'],
   ['determinism', 'Determinism'],
+  ['noninferiority', 'Non-inferiority'],
   ['mcnemar', 'McNemar test'],
   ['holm', 'Holm correction'],
   ['faithfulness', 'Faithfulness'],
+  ['judge', 'Judge'],
+  ['digest', 'Digest'],
   ['hallucination', 'Hallucination rate'],
 ];
 

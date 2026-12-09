@@ -9,7 +9,7 @@ const LABELS: Record<string, string> = {
   determinism: 'Determinism',
   latency_p95: 'Latency p95',
   latency: 'Latency',
-  vs_baseline: 'Paired comparison vs production',
+  vs_baseline: 'Non-inferiority vs baseline',
 };
 
 export function metricLabel(name: string): string {
@@ -41,7 +41,7 @@ export function checkRule(check: CheckSummary): string {
     case 'latency':
       return `p95 ≤ ${check.threshold} s`;
     case 'paired':
-      return `McNemar, Holm-adjusted p ≥ ${check.threshold}`;
+      return `difference ≥ ${(check.threshold * 100).toFixed(0)} points (one-sided lower bound)`;
     default:
       return `threshold ${check.threshold}`;
   }
@@ -52,6 +52,9 @@ export function thresholdRule(threshold: Record<string, unknown>): string {
   const parts: string[] = [];
   if (typeof threshold.min_ci_lower === 'number') parts.push(`95% lower bound ≥ ${(threshold.min_ci_lower * 100).toFixed(0)}%`);
   if (typeof threshold.p95_max_s === 'number') parts.push(`p95 ≤ ${threshold.p95_max_s} s`);
-  if (typeof threshold.alpha === 'number') parts.push(`not worse at α = ${threshold.alpha} (McNemar, Holm)`);
+  if (typeof threshold.margin === 'number') {
+    const alpha = typeof threshold.alpha === 'number' ? threshold.alpha : 0.05;
+    parts.push(`at most ${(threshold.margin * 100).toFixed(0)} points worse than the baseline at α = ${alpha}`);
+  } else if (typeof threshold.alpha === 'number') parts.push(`not worse at α = ${threshold.alpha}`);
   return parts.join(' · ') || JSON.stringify(threshold);
 }

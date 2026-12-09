@@ -18,6 +18,13 @@ export interface RagRow {
   avg_faithfulness: number;
   avg_relevance: number;
   vram_mb: number;
+  // The judge model: its calls, time and tokens, apart from the model under test.
+  judge_model?: string;
+  judge_calls?: number;
+  judge_latency_p50?: number | null;
+  judge_latency_p95?: number | null;
+  judge_prompt_tokens?: number;
+  judge_completion_tokens?: number;
   quality: number;
   pareto: boolean;
 }

@@ -762,6 +762,17 @@
       },
       "CheckSummary": {
         "properties": {
+          "difference": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difference"
+          },
           "kind": {
             "title": "Kind",
             "type": "string"
@@ -769,6 +780,17 @@
           "n": {
             "title": "N",
             "type": "integer"
+          },
+          "n_needed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Needed"
           },
           "name": {
             "title": "Name",
@@ -1116,6 +1138,16 @@
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "resolved": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResolvedInputs"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "reused": {
             "default": false,
@@ -2002,12 +2034,20 @@
         "type": "object"
       },
       "PairedSettings": {
+        "description": "Non-inferiority against the baseline: the candidate may be at most\n``margin`` worse (one-sided lower bound at level 1 - alpha).",
         "properties": {
           "alpha": {
             "default": 0.05,
-            "exclusiveMaximum": 1.0,
+            "exclusiveMaximum": 0.5,
             "exclusiveMinimum": 0.0,
             "title": "Alpha",
+            "type": "number"
+          },
+          "margin": {
+            "default": 0.05,
+            "exclusiveMaximum": 1.0,
+            "minimum": 0.0,
+            "title": "Margin",
             "type": "number"
           }
         },
@@ -2597,6 +2637,119 @@
           "count"
         ],
         "title": "Rejection",
+        "type": "object"
+      },
+      "ResolvedInputs": {
+        "description": "The inputs of a gate as they were when it ran.\n\nTwo gates with the same version, suite and resolved inputs give the same\nresult, so the later one may reuse the earlier one. A new digest of the\nsame model name is a new input.",
+        "properties": {
+          "baseline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResolvedModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "candidate": {
+            "$ref": "#/components/schemas/ResolvedModel"
+          },
+          "corpus_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corpus Sha256"
+          },
+          "dataset_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Sha256"
+          },
+          "judge": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResolvedModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "prompt_ref": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Ref"
+          }
+        },
+        "required": [
+          "candidate"
+        ],
+        "title": "ResolvedInputs",
+        "type": "object"
+      },
+      "ResolvedModel": {
+        "description": "What a model name meant when a gate ran.",
+        "properties": {
+          "digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Digest"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "upstream": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upstream"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ResolvedModel",
         "type": "object"
       },
       "Role": {

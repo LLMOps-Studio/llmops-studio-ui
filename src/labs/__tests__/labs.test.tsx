@@ -253,6 +253,12 @@ describe('rag lab', () => {
       avg_faithfulness: quality,
       avg_relevance: quality,
       vram_mb: 0,
+      judge_model: 'judge:1b',
+      judge_calls: 4,
+      judge_latency_p50: 0.5,
+      judge_latency_p95: 0.9,
+      judge_prompt_tokens: 1200,
+      judge_completion_tokens: 40,
       quality,
       pareto,
     });
@@ -261,14 +267,22 @@ describe('rag lab', () => {
     renderRoutes([{ path: '/', element: <RagLab /> }], '/');
     const run = screen.getByRole('button', { name: /Run grid · 2 configs/ });
     expect(run).toBeDisabled();
-    await screen.findByRole('option', { name: 'llama3.2:3b' });
+    await screen.findAllByRole('option', { name: 'llama3.2:3b' });
     await userEvent.selectOptions(screen.getByLabelText('Model'), 'llama3.2:3b');
+    await userEvent.selectOptions(screen.getByLabelText('Judge model'), 'llama3.2:3b');
     await userEvent.click(run);
 
     // The best configuration is a KPI and the top row of the leaderboard.
     expect(await screen.findAllByText('400 / 20')).toHaveLength(2);
     expect(screen.getAllByRole('row')[1]).toHaveTextContent('400 / 20');
-    expect(await lastBody(fetch, '/benchmark')).toMatchObject({ chunk_sizes: [200, 400], chunk_overlaps: [20], models: ['llama3.2:3b'] });
+    expect(await lastBody(fetch, '/benchmark')).toMatchObject({
+      chunk_sizes: [200, 400],
+      chunk_overlaps: [20],
+      models: ['llama3.2:3b'],
+      judge_model: 'llama3.2:3b',
+    });
+    // The judge has its own time and tokens.
+    expect(screen.getAllByText(/0\.50 s \/ 0\.90 s · 1,240/)).toHaveLength(2);
   });
 
   it('loads a saved corpus version through the lab text extraction', async () => {

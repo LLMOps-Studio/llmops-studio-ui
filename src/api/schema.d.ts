@@ -1278,10 +1278,14 @@ export interface components {
         };
         /** CheckSummary */
         CheckSummary: {
+            /** Difference */
+            difference?: number | null;
             /** Kind */
             kind: string;
             /** N */
             n: number;
+            /** N Needed */
+            n_needed?: number | null;
             /** Name */
             name: string;
             /** Observed */
@@ -1408,6 +1412,7 @@ export interface components {
             created_by: string | null;
             /** Id */
             id: number;
+            resolved?: components["schemas"]["ResolvedInputs"] | null;
             /**
              * Reused
              * @default false
@@ -1712,13 +1717,22 @@ export interface components {
              */
             window: string;
         };
-        /** PairedSettings */
+        /**
+         * PairedSettings
+         * @description Non-inferiority against the baseline: the candidate may be at most
+         *     ``margin`` worse (one-sided lower bound at level 1 - alpha).
+         */
         PairedSettings: {
             /**
              * Alpha
              * @default 0.05
              */
             alpha: number;
+            /**
+             * Margin
+             * @default 0.05
+             */
+            margin: number;
         };
         /** Port */
         Port: {
@@ -1988,6 +2002,39 @@ export interface components {
             key: string;
             /** Reason */
             reason: string;
+        };
+        /**
+         * ResolvedInputs
+         * @description The inputs of a gate as they were when it ran.
+         *
+         *     Two gates with the same version, suite and resolved inputs give the same
+         *     result, so the later one may reuse the earlier one. A new digest of the
+         *     same model name is a new input.
+         */
+        ResolvedInputs: {
+            baseline?: components["schemas"]["ResolvedModel"] | null;
+            candidate: components["schemas"]["ResolvedModel"];
+            /** Corpus Sha256 */
+            corpus_sha256?: string | null;
+            /** Dataset Sha256 */
+            dataset_sha256?: string | null;
+            judge?: components["schemas"]["ResolvedModel"] | null;
+            /** Prompt Ref */
+            prompt_ref?: number | null;
+        };
+        /**
+         * ResolvedModel
+         * @description What a model name meant when a gate ran.
+         */
+        ResolvedModel: {
+            /** Digest */
+            digest?: string | null;
+            /** Name */
+            name: string;
+            /** Provider */
+            provider?: string | null;
+            /** Upstream */
+            upstream?: string | null;
         };
         /**
          * Role
