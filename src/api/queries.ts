@@ -16,6 +16,7 @@ import type {
   DatasetSample,
   DatasetSummary,
   FleetEntry,
+  GateComparison,
   GateRun,
   ModelList,
   NodeDescription,
@@ -34,6 +35,7 @@ import type {
   Team,
   User,
   ValidationResult,
+  VersionSpecDraft,
   Version,
   Workflow,
 } from './types';
@@ -52,6 +54,8 @@ export const keys = {
   run: (id: string) => ['runs', id] as const,
   runs: (workflowId: number | null) => ['runs', 'list', workflowId ?? 'all'] as const,
   runComparison: (a: string, b: string) => ['runs', 'compare', a, b] as const,
+  versionSpecDraft: (runId: string) => ['runs', runId, 'version-spec'] as const,
+  gateComparison: (a: number, b: number) => ['gates', 'compare', a, b] as const,
   savedWorkflows: ['saved-workflows'] as const,
   savedWorkflow: (id: number) => ['saved-workflows', id] as const,
   savedWorkflowVersion: (id: number, number: number) => ['saved-workflows', id, 'versions', number] as const,
@@ -472,17 +476,19 @@ export interface StartGate {
   number: number;
   suite: string;
   force?: boolean;
+  /** "production" (default), a version number, or null for no baseline. */
+  baseline?: string | number | null;
 }
 
 /** Starts a gate run; a result for the same inputs comes back at once. */
 export function useStartGate() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ team, agent, number, suite, force = false }: StartGate): Promise<GateRun> =>
+    mutationFn: async ({ team, agent, number, suite, force = false, baseline = 'production' }: StartGate): Promise<GateRun> =>
       (
         await api.POST('/api/v1/teams/{team}/agents/{agent}/versions/{number}/gates', {
           params: { path: { team, agent, number } },
-          body: { suite, force, baseline: 'production' },
+          body: { suite, force, baseline },
         })
       ).data!,
     onSuccess: (gate, { team, agent, number }) => {
@@ -514,6 +520,7 @@ export function useChangeStage() {
       ).data,
     onSuccess: (_, { team, agent }) => {
       void queryClient.invalidateQueries({ queryKey: keys.agent(team, agent) });
+      void queryClient.invalidateQueries({ queryKey: keys.versions(team, agent) });
       void queryClient.invalidateQueries({ queryKey: keys.agents(team) });
       void queryClient.invalidateQueries({ queryKey: keys.fleet });
     },
@@ -563,6 +570,24 @@ export function useRunComparison(a: string, b: string) {
     queryKey: keys.runComparison(a, b),
     enabled: Boolean(a && b),
     queryFn: async (): Promise<RunComparison> => (await api.GET('/api/v1/runs/compare', { params: { query: { a, b } } })).data as RunComparison,
+  });
+}
+
+/** An agent version spec from the nodes of a run. */
+export function useVersionSpecDraft(runId: string) {
+  return useQuery({
+    queryKey: keys.versionSpecDraft(runId),
+    enabled: Boolean(runId),
+    queryFn: async (): Promise<VersionSpecDraft> =>
+      (await api.GET('/api/v1/runs/{run_id}/version-spec', { params: { path: { run_id: runId } } })).data!,
+  });
+}
+
+export function useGateComparison(a: number, b: number) {
+  return useQuery({
+    queryKey: keys.gateComparison(a, b),
+    enabled: a > 0 && b > 0,
+    queryFn: async (): Promise<GateComparison> => (await api.GET('/api/v1/gates/compare', { params: { query: { a, b } } })).data as GateComparison,
   });
 }
 

@@ -206,13 +206,32 @@ test.describe('demo script', () => {
       for (const number of [1, 2]) {
         await session.openVersion(TEAM, BOT, number);
         const candidate = page.getByRole('button', { name: 'Make candidate' });
-        if (await candidate.isVisible()) await candidate.click();
+        if (await candidate.isVisible()) {
+          await candidate.click();
+          await page.getByRole('button', { name: 'Confirm' }).click();
+          await expect(page.getByText(`v${number} is now candidate.`)).toBeVisible();
+        }
         const promote = page.getByRole('button', { name: 'Promote to production' });
         if (!(await promote.isVisible())) continue; // already in production
         await promote.click();
-        if (verdicts[number] === 'PASS') await expect(page.getByText(`v${number} is now production.`)).toBeVisible();
-        else await expect(page.getByText(/production needs PASS/)).toBeVisible();
+        await page.getByLabel('Decision note for production').fill(`gate of v${number}: ${verdicts[number]}`);
+        await page.getByRole('button', { name: 'Confirm' }).click();
+        if (verdicts[number] === 'PASS') {
+          await expect(page.getByText(`v${number} is now production.`)).toBeVisible();
+          await expect(page.getByText(`“gate of v${number}: PASS”`)).toBeVisible();
+          await expect(page.getByLabel('Export text')).toContainText('chat.completions.create');
+        } else await expect(page.getByText(/production needs PASS/)).toBeVisible();
       }
+    });
+
+    await test.step('7b. compare the gates of v1 and v2', async () => {
+      await session.openVersion(TEAM, BOT, 2);
+      await page.getByLabel('Version A').selectOption('1');
+      await page.getByLabel('Version B').selectOption('2');
+      await page.getByRole('button', { name: 'Compare versions' }).click();
+      await expect(page.getByRole('heading', { name: 'Compare gates' })).toBeVisible();
+      await expect(page.getByText(/Spec fields that differ \(\d+\)/)).toBeVisible();
+      await expect(page.getByRole('cell', { name: 'verdict' })).toBeVisible();
     });
     await session.signOut();
   });

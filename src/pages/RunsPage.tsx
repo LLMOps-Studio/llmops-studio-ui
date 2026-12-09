@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useRuns, useSavedWorkflows } from '../api/queries';
 import { Button, Card, EmptyState, ErrorState, Mono, PageHeader, SelectField, Spinner, Table, Td, Th } from '../components/ui';
+import { useAccess } from '../auth/session';
 import { Page } from '../layout/AppShell';
 import { formatAgo, formatSeconds } from '../lib/format';
 import { cn } from '../lib/utils';
@@ -16,6 +17,7 @@ export function RunsPage() {
   const workflows = useSavedWorkflows();
   const [chosen, setChosen] = useState<string[]>([]);
   const navigate = useNavigate();
+  const canVersion = useAccess()?.can('version.create') ?? false;
 
   const toggle = (id: string) => setChosen((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id].slice(-2)));
 
@@ -68,6 +70,11 @@ export function RunsPage() {
                 <Th>Status</Th>
                 <Th>Duration</Th>
                 <Th>Started</Th>
+                {canVersion && (
+                  <Th>
+                    <span className="sr-only">Version</span>
+                  </Th>
+                )}
               </tr>
             </thead>
             <tbody>
@@ -88,6 +95,15 @@ export function RunsPage() {
                   <Td className={STATUS[run.status]}>{run.status}</Td>
                   <Td>{run.finished_at ? formatSeconds((Date.parse(run.finished_at) - Date.parse(run.created_at)) / 1000) : '—'}</Td>
                   <Td>{formatAgo(run.created_at)}</Td>
+                  {canVersion && (
+                    <Td>
+                      {run.status === 'succeeded' && (
+                        <Link to={`/runs/${run.id}/version`} className="text-xs text-primary-300 hover:text-primary-200">
+                          Create version
+                        </Link>
+                      )}
+                    </Td>
+                  )}
                 </tr>
               ))}
             </tbody>

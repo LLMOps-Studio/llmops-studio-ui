@@ -3,8 +3,8 @@ import { Plus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { api } from '../api/client';
-import { keys, usePrompt, usePrompts } from '../api/queries';
-import type { Agent, AgentType, PromptVersion, Team } from '../api/types';
+import { keys, useAsset, useAssets, usePrompt, usePrompts } from '../api/queries';
+import type { Agent, AgentType, PromptVersion, Team, VersionSpec } from '../api/types';
 import { Button, Card, CardHeader, ErrorState, SelectField, TextAreaField, TextField, useToast } from '../components/ui';
 import { ModelSelect } from '../labs/ModelSelect';
 
@@ -70,16 +70,32 @@ export function RegisterAgent({ teams }: { teams: Team[] }) {
   );
 }
 
-/** Adds a version: a model and a prompt. The same spec gives the same version. */
-export function NewVersion({ agent, onCreated }: { agent: Agent; onCreated: (number: number) => void }) {
+/** The parts of a spec that a run gives; see the version-spec draft of a run. */
+export type SpecDraft = Partial<Omit<VersionSpec, 'prompt'>> & { prompt?: Partial<VersionSpec['prompt']> };
+
+/**
+ * Adds a version: a model and a prompt, and for a RAG agent its retrieval
+ * settings and corpus. The same spec gives the same version. ``draft`` fills
+ * the form, e.g. from a run.
+ */
+export function NewVersion({ agent, draft, onCreated }: { agent: Agent; draft?: SpecDraft; onCreated: (number: number) => void }) {
   const queryClient = useQueryClient();
   const toast = useToast();
-  const [model, setModel] = useState('');
-  const [name, setName] = useState(agent.slug);
-  const [promptVersion, setPromptVersion] = useState('1');
-  const [system, setSystem] = useState('');
-  const [template, setTemplate] = useState('{question}');
+  const [model, setModel] = useState(draft?.model ?? '');
+  const [name, setName] = useState(draft?.prompt?.name ?? agent.slug);
+  const [promptVersion, setPromptVersion] = useState(draft?.prompt?.version ?? '1');
+  const [system, setSystem] = useState(draft?.prompt?.system ?? '');
+  const [template, setTemplate] = useState(draft?.prompt?.template ?? '{question}');
+  const [params] = useState<Record<string, unknown>>(draft?.params ?? { temperature: 0 });
   const [savedId, setSavedId] = useState<number | null>(null);
+  // The saved prompt version that filled the fields; kept as prompt_ref while the text is the same.
+  const [savedVersion, setSavedVersion] = useState<PromptVersion | null>(null);
+  const showRag = agent.type === 'rag' || Boolean(draft?.rag);
+  const [chunkSize, setChunkSize] = useState(String(draft?.rag?.chunk_size ?? 300));
+  const [chunkOverlap, setChunkOverlap] = useState(String(draft?.rag?.chunk_overlap ?? 30));
+  const [topK, setTopK] = useState(String(draft?.rag?.top_k ?? 2));
+  const [corpusRef, setCorpusRef] = useState(draft?.corpus_ref ?? '');
+  const [judge, setJudge] = useState(draft?.judge ?? '');
   const saved = usePrompts();
   const savedDetail = usePrompt(savedId);
   const fillFrom = (version: PromptVersion, promptName: string) => {
@@ -87,22 +103,34 @@ export function NewVersion({ agent, onCreated }: { agent: Agent; onCreated: (num
     setPromptVersion(String(version.number));
     setSystem(version.system);
     setTemplate(version.template);
+    setSavedVersion(version);
   };
   const pickPrompt = (value: string) => {
     const prompt = saved.data?.find((item) => String(item.id) === value);
     setSavedId(prompt ? prompt.id : null);
     if (prompt) fillFrom(prompt.latest, prompt.name);
+    else setSavedVersion(null);
   };
   const pickVersion = (value: string) => {
     const version = savedDetail.data?.history.find((item) => String(item.number) === value);
     if (version && savedDetail.data) fillFrom(version, savedDetail.data.name);
   };
+  const promptRef = savedVersion && savedVersion.system === system && savedVersion.template === template ? savedVersion.id : null;
   const create = useMutation({
     mutationFn: async () =>
       (
         await api.POST('/api/v1/teams/{team}/agents/{agent}/versions', {
           params: { path: { team: agent.team, agent: agent.slug } },
-          body: { model, prompt: { name, version: promptVersion, system, template }, params: { temperature: 0 } },
+          body: {
+            model,
+            prompt: { name, version: promptVersion, system, template },
+            params,
+            tools: draft?.tools ?? [],
+            prompt_ref: promptRef,
+            rag: showRag ? { chunk_size: Number(chunkSize), chunk_overlap: Number(chunkOverlap), top_k: Number(topK), embedder: 'chroma-default' } : null,
+            corpus_ref: showRag && corpusRef ? corpusRef : null,
+            judge: judge || null,
+          },
         })
       ).data!,
     onSuccess: (version) => {
@@ -126,7 +154,7 @@ export function NewVersion({ agent, onCreated }: { agent: Agent; onCreated: (num
               label="Saved prompt"
               value={savedId ?? ''}
               onChange={(event) => pickPrompt(event.target.value)}
-              hint="Fills the prompt fields from the Prompts page."
+              hint="Fills the prompt fields from the Prompts page. The version keeps a link to it while the text is the same."
             >
               <option value="">(write the prompt here)</option>
               {saved.data?.map((prompt) => (
@@ -160,11 +188,57 @@ export function NewVersion({ agent, onCreated }: { agent: Agent; onCreated: (num
           onChange={(event) => setTemplate(event.target.value)}
           hint="Placeholders take the dataset fields of the suite, e.g. {question} for the chat suite."
         />
+        {showRag && (
+          <fieldset className="space-y-4 rounded-lg border border-line p-4">
+            <legend className="px-1 text-xs font-medium text-ink-soft">Retrieval</legend>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <TextField label="Chunk size" type="number" min={1} value={chunkSize} onChange={(event) => setChunkSize(event.target.value)} />
+              <TextField label="Chunk overlap" type="number" min={0} value={chunkOverlap} onChange={(event) => setChunkOverlap(event.target.value)} />
+              <TextField label="Top k" type="number" min={1} value={topK} onChange={(event) => setTopK(event.target.value)} hint="The RAG lab uses 2." />
+            </div>
+            <CorpusRefSelect value={corpusRef} onChange={setCorpusRef} />
+          </fieldset>
+        )}
+        <div className="max-w-sm">
+          <ModelSelect value={judge} onChange={setJudge} label="Judge model (optional)" />
+        </div>
         {create.error && <ErrorState error={create.error} />}
         <Button type="submit" variant="primary" busy={create.isPending} disabled={!model || !template.trim()}>
           <Plus aria-hidden className="size-4" /> Create version
         </Button>
       </form>
     </Card>
+  );
+}
+
+/** A corpus version of the project, by its sha256. */
+function CorpusRefSelect({ value, onChange }: { value: string; onChange: (sha: string) => void }) {
+  const corpora = useAssets('corpus');
+  const [id, setId] = useState<number | null>(null);
+  const detail = useAsset(id);
+  if (!corpora.data?.length) {
+    return <p className="text-xs text-ink-muted">No corpus uploaded. Upload one on the Datasets page to link it to the version.</p>;
+  }
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <SelectField label="Corpus" value={id ?? ''} onChange={(event) => setId(event.target.value ? Number(event.target.value) : null)}>
+        <option value="">{value ? `sha ${value.slice(0, 12)}` : 'None'}</option>
+        {corpora.data.map((asset) => (
+          <option key={asset.id} value={asset.id}>
+            {asset.name}
+          </option>
+        ))}
+      </SelectField>
+      {detail.data && (
+        <SelectField label="Corpus version" value={value} onChange={(event) => onChange(event.target.value)}>
+          <option value="">Choose…</option>
+          {detail.data.history.map((version) => (
+            <option key={version.number} value={version.sha256}>
+              v{version.number} · {version.media_type} · {version.sha256.slice(0, 8)}
+            </option>
+          ))}
+        </SelectField>
+      )}
+    </div>
   );
 }

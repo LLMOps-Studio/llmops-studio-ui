@@ -893,6 +893,47 @@
         "title": "DatasetSummary",
         "type": "object"
       },
+      "Decision": {
+        "description": "The latest stage change of a version, from the audit log.",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By"
+          },
+          "override": {
+            "title": "Override",
+            "type": "boolean"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/Stage"
+          }
+        },
+        "required": [
+          "stage",
+          "by",
+          "at",
+          "reason",
+          "override"
+        ],
+        "title": "Decision",
+        "type": "object"
+      },
       "DiffLine": {
         "properties": {
           "op": {
@@ -966,6 +1007,50 @@
           "gate"
         ],
         "title": "FleetEntry",
+        "type": "object"
+      },
+      "GateComparison": {
+        "description": "Two gate runs side by side: their version specs and their results.",
+        "properties": {
+          "a": {
+            "$ref": "#/components/schemas/GateRunRecord"
+          },
+          "b": {
+            "$ref": "#/components/schemas/GateRunRecord"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/MetricPair"
+            },
+            "title": "Metrics",
+            "type": "array"
+          },
+          "spec": {
+            "items": {
+              "$ref": "#/components/schemas/SpecDiff"
+            },
+            "title": "Spec",
+            "type": "array"
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warning"
+          }
+        },
+        "required": [
+          "a",
+          "b",
+          "spec",
+          "metrics"
+        ],
+        "title": "GateComparison",
         "type": "object"
       },
       "GateRequest": {
@@ -2283,6 +2368,10 @@
             ],
             "title": "Created By"
           },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
           "note": {
             "title": "Note",
             "type": "string"
@@ -2315,6 +2404,7 @@
           }
         },
         "required": [
+          "id",
           "number",
           "system",
           "template",
@@ -2350,6 +2440,10 @@
             ],
             "title": "Created By"
           },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
           "note": {
             "title": "Note",
             "type": "string"
@@ -2382,6 +2476,7 @@
           }
         },
         "required": [
+          "id",
           "number",
           "system",
           "template",
@@ -2392,6 +2487,39 @@
           "created_at"
         ],
         "title": "PromptVersionRecord",
+        "type": "object"
+      },
+      "RagSpec": {
+        "description": "Retrieval settings of a RAG agent version.",
+        "properties": {
+          "chunk_overlap": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Chunk Overlap",
+            "type": "integer"
+          },
+          "chunk_size": {
+            "minimum": 1.0,
+            "title": "Chunk Size",
+            "type": "integer"
+          },
+          "embedder": {
+            "default": "chroma-default",
+            "minLength": 1,
+            "title": "Embedder",
+            "type": "string"
+          },
+          "top_k": {
+            "default": 2,
+            "minimum": 1.0,
+            "title": "Top K",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "chunk_size"
+        ],
+        "title": "RagSpec",
         "type": "object"
       },
       "RateSummary": {
@@ -2882,6 +3010,26 @@
           "field"
         ],
         "title": "SettingDiff",
+        "type": "object"
+      },
+      "SpecDiff": {
+        "description": "A field of the version spec that differs between two gates.",
+        "properties": {
+          "a": {
+            "title": "A"
+          },
+          "b": {
+            "title": "B"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field"
+        ],
+        "title": "SpecDiff",
         "type": "object"
       },
       "Stage": {
@@ -3400,6 +3548,16 @@
             ],
             "title": "Created By"
           },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "last_gate": {
             "anyOf": [
               {
@@ -3462,6 +3620,16 @@
             ],
             "title": "Created By"
           },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "last_gate": {
             "anyOf": [
               {
@@ -3504,6 +3672,32 @@
       "VersionSpec": {
         "description": "Everything that defines the behaviour of an agent version.\n\nAny change here gives a new content hash and so a new version: a gate\nresult always belongs to exactly one behaviour.",
         "properties": {
+          "corpus_ref": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "sha256 of the corpus version",
+            "title": "Corpus Ref"
+          },
+          "judge": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Gateway model name of the judge",
+            "title": "Judge"
+          },
           "model": {
             "description": "Gateway model name or alias",
             "title": "Model",
@@ -3516,6 +3710,28 @@
           },
           "prompt": {
             "$ref": "#/components/schemas/PromptSpec"
+          },
+          "prompt_ref": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Id of the saved prompt version of the prompt",
+            "title": "Prompt Ref"
+          },
+          "rag": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RagSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "tools": {
             "items": {
@@ -3531,6 +3747,43 @@
           "prompt"
         ],
         "title": "VersionSpec",
+        "type": "object"
+      },
+      "VersionSpecDraft": {
+        "description": "An agent version spec filled from the nodes of a run.\n\n``spec`` may lack parts: ``missing`` names them. ``choices`` lists the\nvalues of a field when the run tried several (e.g. a RAG grid); ``spec``\nthen holds the first one.",
+        "properties": {
+          "choices": {
+            "additionalProperties": {
+              "items": {},
+              "type": "array"
+            },
+            "title": "Choices",
+            "type": "object"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "spec": {
+            "additionalProperties": true,
+            "title": "Spec",
+            "type": "object"
+          }
+        },
+        "required": [
+          "run_id",
+          "spec",
+          "missing",
+          "choices"
+        ],
+        "title": "VersionSpecDraft",
         "type": "object"
       },
       "Workflow": {
@@ -4646,6 +4899,58 @@
         ]
       }
     },
+    "/api/v1/gates/compare": {
+      "get": {
+        "description": "Two gate runs: the version spec fields that differ, and the results\nof the nodes with the same id (rates, latency, verdict).",
+        "operationId": "compare_api_v1_gates_compare_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "a",
+            "required": true,
+            "schema": {
+              "title": "A",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "b",
+            "required": true,
+            "schema": {
+              "title": "B",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateComparison"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compare",
+        "tags": [
+          "gates"
+        ]
+      }
+    },
     "/api/v1/gates/{gate_id}": {
       "get": {
         "operationId": "get_gate_api_v1_gates__gate_id__get",
@@ -5359,6 +5664,49 @@
           }
         },
         "summary": "Stream Events",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/version-spec": {
+      "get": {
+        "description": "An agent version spec from the model, prompt and RAG nodes of a run;\n``missing`` names what the run does not have.",
+        "operationId": "version_spec_api_v1_runs__run_id__version_spec_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionSpecDraft"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Version Spec",
         "tags": [
           "runs"
         ]

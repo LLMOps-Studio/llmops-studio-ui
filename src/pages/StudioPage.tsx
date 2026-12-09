@@ -13,7 +13,7 @@ import {
 import '@xyflow/react/dist/style.css';
 import { Download, Play, Redo2, Save, Trash2, Undo2, Upload } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useNodeSpecs, useRun, useSavedWorkflows, useSavedWorkflowVersion, useSaveWorkflow, useStartRun, useValidation } from '../api/queries';
 import { useRunEvents } from '../api/runEvents';
 import type { NodeDescription, ValidationResult } from '../api/types';
@@ -361,6 +361,11 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
         />
         <ValidationChip result={validation.data} empty={nodes.length === 0} nodes={nodes.length} />
         {readOnly && <span className="text-xs text-ink-muted">Read-only: the graph of a run.</span>}
+        {readOnly && runParam && access?.can('version.create') && (
+          <Link to={`/runs/${runParam}/version`} className="text-xs text-primary-300 hover:text-primary-200">
+            Create a version from this run
+          </Link>
+        )}
         {!readOnly && saved && <VersionSwitch saved={saved} onOpen={openSaved} />}
         {!readOnly && unsaved && <span className="rounded-full bg-run-bg px-2.5 py-0.5 text-xs text-run">Unsaved changes</span>}
         {!readOnly && (

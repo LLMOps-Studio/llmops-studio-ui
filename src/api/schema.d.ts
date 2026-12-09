@@ -272,6 +272,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/gates/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare
+         * @description Two gate runs: the version spec fields that differ, and the results
+         *     of the nodes with the same id (rates, latency, verdict).
+         */
+        get: operations["compare_api_v1_gates_compare_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/gates/{gate_id}": {
         parameters: {
             query?: never;
@@ -581,6 +602,27 @@ export interface paths {
          *     run_finished).
          */
         get: operations["stream_events_api_v1_runs__run_id__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/{run_id}/version-spec": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Version Spec
+         * @description An agent version spec from the model, prompt and RAG nodes of a run;
+         *     ``missing`` names what the run does not have.
+         */
+        get: operations["version_spec_api_v1_runs__run_id__version_spec_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1277,6 +1319,24 @@ export interface components {
             /** Suites */
             suites: string[];
         };
+        /**
+         * Decision
+         * @description The latest stage change of a version, from the audit log.
+         */
+        Decision: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** By */
+            by: string | null;
+            /** Override */
+            override: boolean;
+            /** Reason */
+            reason: string;
+            stage: components["schemas"]["Stage"];
+        };
         /** DiffLine */
         DiffLine: {
             /**
@@ -1302,6 +1362,20 @@ export interface components {
             stage: components["schemas"]["Stage"];
             /** Team */
             team: string;
+        };
+        /**
+         * GateComparison
+         * @description Two gate runs side by side: their version specs and their results.
+         */
+        GateComparison: {
+            a: components["schemas"]["GateRunRecord"];
+            b: components["schemas"]["GateRunRecord"];
+            /** Metrics */
+            metrics: components["schemas"]["MetricPair"][];
+            /** Spec */
+            spec: components["schemas"]["SpecDiff"][];
+            /** Warning */
+            warning?: string | null;
         };
         /** GateRequest */
         GateRequest: {
@@ -1819,6 +1893,8 @@ export interface components {
             created_at: string;
             /** Created By */
             created_by: string | null;
+            /** Id */
+            id: number;
             /** Note */
             note: string;
             /** Number */
@@ -1843,6 +1919,8 @@ export interface components {
             created_at: string;
             /** Created By */
             created_by: string | null;
+            /** Id */
+            id: number;
             /** Note */
             note: string;
             /** Number */
@@ -1855,6 +1933,29 @@ export interface components {
             used_by?: string[];
             /** Variables */
             variables: string[];
+        };
+        /**
+         * RagSpec
+         * @description Retrieval settings of a RAG agent version.
+         */
+        RagSpec: {
+            /**
+             * Chunk Overlap
+             * @default 0
+             */
+            chunk_overlap: number;
+            /** Chunk Size */
+            chunk_size: number;
+            /**
+             * Embedder
+             * @default chroma-default
+             */
+            embedder: string;
+            /**
+             * Top K
+             * @default 2
+             */
+            top_k: number;
         };
         /**
          * RateSummary
@@ -2058,6 +2159,18 @@ export interface components {
             node_id: string;
         };
         /**
+         * SpecDiff
+         * @description A field of the version spec that differs between two gates.
+         */
+        SpecDiff: {
+            /** A */
+            a?: unknown;
+            /** B */
+            b?: unknown;
+            /** Field */
+            field: string;
+        };
+        /**
          * Stage
          * @enum {string}
          */
@@ -2251,6 +2364,7 @@ export interface components {
             created_at: string;
             /** Created By */
             created_by: string | null;
+            decision?: components["schemas"]["Decision"] | null;
             /** Last Gate */
             last_gate: string | null;
             /** Number */
@@ -2271,6 +2385,7 @@ export interface components {
             created_at: string;
             /** Created By */
             created_by: string | null;
+            decision?: components["schemas"]["Decision"] | null;
             /** Last Gate */
             last_gate: string | null;
             /** Number */
@@ -2289,6 +2404,16 @@ export interface components {
          */
         VersionSpec: {
             /**
+             * Corpus Ref
+             * @description sha256 of the corpus version
+             */
+            corpus_ref?: string | null;
+            /**
+             * Judge
+             * @description Gateway model name of the judge
+             */
+            judge?: string | null;
+            /**
              * Model
              * @description Gateway model name or alias
              */
@@ -2298,10 +2423,38 @@ export interface components {
                 [key: string]: unknown;
             };
             prompt: components["schemas"]["PromptSpec"];
+            /**
+             * Prompt Ref
+             * @description Id of the saved prompt version of the prompt
+             */
+            prompt_ref?: number | null;
+            rag?: components["schemas"]["RagSpec"] | null;
             /** Tools */
             tools?: {
                 [key: string]: unknown;
             }[];
+        };
+        /**
+         * VersionSpecDraft
+         * @description An agent version spec filled from the nodes of a run.
+         *
+         *     ``spec`` may lack parts: ``missing`` names them. ``choices`` lists the
+         *     values of a field when the run tried several (e.g. a RAG grid); ``spec``
+         *     then holds the first one.
+         */
+        VersionSpecDraft: {
+            /** Choices */
+            choices: {
+                [key: string]: unknown[];
+            };
+            /** Missing */
+            missing: string[];
+            /** Run Id */
+            run_id: string;
+            /** Spec */
+            spec: {
+                [key: string]: unknown;
+            };
         };
         /** Workflow */
         Workflow: {
@@ -2952,6 +3105,38 @@ export interface operations {
             };
         };
     };
+    compare_api_v1_gates_compare_get: {
+        parameters: {
+            query: {
+                a: number;
+                b: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateComparison"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_gate_api_v1_gates__gate_id__get: {
         parameters: {
             query?: never;
@@ -3463,6 +3648,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    version_spec_api_v1_runs__run_id__version_spec_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionSpecDraft"];
+                };
             };
             /** @description Validation Error */
             422: {

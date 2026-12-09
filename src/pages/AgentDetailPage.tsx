@@ -1,4 +1,4 @@
-import { Play } from 'lucide-react';
+import { Check, Play, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useAgent, useChangeStage, useGateSettings, useStartGate, useSuites, useVersionGates, useVersions } from '../api/queries';
@@ -14,6 +14,7 @@ import {
   Mono,
   SelectField,
   Spinner,
+  TextAreaField,
   StageBadge,
   Table,
   Td,
@@ -23,6 +24,8 @@ import {
 } from '../components/ui';
 import { Page } from '../layout/AppShell';
 import { NewVersion } from './AgentForms';
+import { CompareVersionsCard } from './CompareVersionsCard';
+import { VersionExport } from './VersionExport';
 import { GateSettingsCard } from './GateSettingsCard';
 import { formatAgo, formatDate } from '../lib/format';
 import { cn } from '../lib/utils';
@@ -67,8 +70,10 @@ export function AgentDetailPage() {
         <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
           <VersionList versions={list} selected={selected.number} onSelect={(number) => setParams({ v: String(number) })} />
           <div className="space-y-6">
-            <VersionPanel agent={record.data} version={selected} production={production} />
+            <VersionPanel agent={record.data} version={selected} production={production} versions={list} />
             <GateHistory agent={record.data} number={selected.number} />
+            {list.length > 1 && <CompareVersionsCard agent={record.data} versions={list} />}
+            {(selected.stage === 'production' || selected.stage === 'candidate') && <VersionExport version={selected} />}
             <GateSettingsCard agent={record.data} />
             {newVersion}
           </div>
@@ -149,7 +154,17 @@ const MOVES: Record<Stage, { to: Stage; label: string; permission: string }[]> =
   retired: [],
 };
 
-function VersionPanel({ agent, version, production }: { agent: Agent; version: Version; production: Version | undefined }) {
+function VersionPanel({
+  agent,
+  version,
+  production,
+  versions,
+}: {
+  agent: Agent;
+  version: Version;
+  production: Version | undefined;
+  versions: Version[];
+}) {
   const access = useAccess();
   const toast = useToast();
   const navigate = useNavigate();
@@ -159,11 +174,21 @@ function VersionPanel({ agent, version, production }: { agent: Agent; version: V
   const settings = useGateSettings(agent.team, agent.slug);
   const own = settings.data?.suite.split('@')[0];
   const [suite, setSuite] = useState('');
+  // "production", a version number as text, or "none".
+  const [baseline, setBaseline] = useState('production');
+  const [moving, setMoving] = useState<Stage | null>(null);
+  const [note, setNote] = useState('');
   const chosen = suite || own || (suites.data?.includes(agent.type) ? agent.type : suites.data?.[0]) || '';
 
   const runGate = () =>
     start.mutate(
-      { team: agent.team, agent: agent.slug, number: version.number, suite: chosen },
+      {
+        team: agent.team,
+        agent: agent.slug,
+        number: version.number,
+        suite: chosen,
+        baseline: baseline === 'none' ? null : baseline === 'production' ? 'production' : Number(baseline),
+      },
       {
         onSuccess: (gate) => navigate(`/gates/${gate.id}`),
         onError: (error) => toast(error.message, 'error'),
@@ -171,12 +196,18 @@ function VersionPanel({ agent, version, production }: { agent: Agent; version: V
     );
   const move = (to: Stage) =>
     stage.mutate(
-      { team: agent.team, agent: agent.slug, number: version.number, stage: to },
+      { team: agent.team, agent: agent.slug, number: version.number, stage: to, reason: note.trim() },
       {
-        onSuccess: () => toast(`v${version.number} is now ${to}.`, 'success'),
+        onSuccess: () => {
+          toast(`v${version.number} is now ${to}.`, 'success');
+          setMoving(null);
+          setNote('');
+        },
         onError: (error) => toast(error.message, 'error'),
       },
     );
+  // Production without a PASS is an admin override: the note is required.
+  const override = moving === 'production' && version.last_gate !== 'PASS';
 
   const moves = MOVES[version.stage].filter((item) => access?.can(item.permission, agent.team));
   return (
@@ -194,8 +225,11 @@ function VersionPanel({ agent, version, production }: { agent: Agent; version: V
                 key={item.to}
                 size="sm"
                 variant={item.to === 'production' ? 'primary' : item.to === 'retired' ? 'danger' : 'secondary'}
-                busy={stage.isPending && stage.variables?.stage === item.to}
-                onClick={() => move(item.to)}
+                aria-pressed={moving === item.to}
+                onClick={() => {
+                  setMoving(item.to);
+                  setNote('');
+                }}
               >
                 {item.label}
               </Button>
@@ -204,6 +238,37 @@ function VersionPanel({ agent, version, production }: { agent: Agent; version: V
         }
       />
       <div className="space-y-4 p-4">
+        {moving && (
+          <form
+            className="space-y-3 rounded-lg border border-line bg-raised/40 p-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              move(moving);
+            }}
+          >
+            <TextAreaField
+              label={`Decision note for ${moving}`}
+              rows={2}
+              value={note}
+              required={override}
+              onChange={(event) => setNote(event.target.value)}
+              hint={
+                override
+                  ? 'The latest gate is not PASS: only an admin can do this, and the note is required. It goes to the audit log.'
+                  : 'Why this change? Optional; kept with the version and in the audit log.'
+              }
+            />
+            <div className="flex gap-2">
+              <Button size="sm" type="submit" variant="primary" busy={stage.isPending}>
+                <Check aria-hidden className="size-4" /> Confirm
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setMoving(null)}>
+                <X aria-hidden className="size-4" /> Cancel
+              </Button>
+            </div>
+          </form>
+        )}
+        {version.decision && <DecisionLine decision={version.decision} />}
         <SpecDiff version={version} production={production} />
         <p className="text-xs text-ink-muted">
           Created {formatDate(version.created_at)} by {version.created_by ?? 'unknown'} · content hash <Mono>{version.content_hash.slice(0, 12)}</Mono>
@@ -219,19 +284,47 @@ function VersionPanel({ agent, version, production }: { agent: Agent; version: V
                 ))}
               </SelectField>
             </div>
+            <div className="w-56">
+              <SelectField label="Baseline" value={baseline} onChange={(event) => setBaseline(event.target.value)}>
+                <option value="production">Production version</option>
+                {versions
+                  .filter((item) => item.number !== version.number)
+                  .map((item) => (
+                    <option key={item.number} value={item.number}>
+                      v{item.number} ({item.stage})
+                    </option>
+                  ))}
+                <option value="none">None: thresholds only</option>
+              </SelectField>
+            </div>
             <Button variant="primary" onClick={runGate} busy={start.isPending} disabled={!chosen}>
               <Play aria-hidden className="size-4" /> Run gate
             </Button>
             <p className="text-xs text-ink-muted">
               {chosen === own && settings.data ? `Dataset ${settings.data.dataset} and the agent's gate settings. ` : ''}
-              {production && production.number !== version.number
-                ? `Compares with production v${production.number}.`
-                : 'No other production version: the gate checks thresholds only.'}
+              {baseline === 'none'
+                ? 'The gate checks thresholds only.'
+                : baseline !== 'production'
+                  ? `Compares with v${baseline}.`
+                  : production && production.number !== version.number
+                    ? `Compares with production v${production.number}.`
+                    : 'No other production version: the gate checks thresholds only.'}
             </p>
           </div>
         )}
       </div>
     </Card>
+  );
+}
+
+/** The latest stage change of a version, with its note. */
+function DecisionLine({ decision }: { decision: NonNullable<Version['decision']> }) {
+  return (
+    <p className="text-xs text-ink-soft">
+      Decision: <span className="text-ink">{decision.stage}</span> by {decision.by ?? 'unknown'} · {formatAgo(decision.at)}
+      {decision.override && <span className="ml-2 rounded-full bg-fail-bg px-2 py-0.5 text-[11px] text-fail">admin override</span>}
+      {decision.reason && <span className="mt-1 block text-ink-muted">“{decision.reason}”</span>}
+    </p>
   );
 }
 
@@ -244,6 +337,13 @@ function SpecDiff({ version, production }: { version: Version; production: Versi
     ['Template', (spec) => spec.prompt.template],
     ['Params', (spec) => JSON.stringify(spec.params ?? {})],
     ['Tools', (spec) => (spec.tools?.length ? `${spec.tools.length} tools` : 'none')],
+    ['Saved prompt', (spec) => (spec.prompt_ref ? `prompt version #${spec.prompt_ref}` : 'none')],
+    [
+      'Retrieval',
+      (spec) => (spec.rag ? `chunk ${spec.rag.chunk_size} / overlap ${spec.rag.chunk_overlap} · top ${spec.rag.top_k} · ${spec.rag.embedder}` : 'none'),
+    ],
+    ['Corpus', (spec) => (spec.corpus_ref ? `sha ${spec.corpus_ref.slice(0, 12)}` : 'none')],
+    ['Judge', (spec) => spec.judge ?? 'none'],
   ];
   return (
     <Table>

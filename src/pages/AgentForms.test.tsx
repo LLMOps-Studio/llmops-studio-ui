@@ -66,13 +66,13 @@ describe('new version', () => {
 
     const create = await screen.findByRole('button', { name: /Create version/ });
     expect(create).toBeDisabled();
-    await screen.findByRole('option', { name: 'llama3.2:3b' });
+    await screen.findAllByRole('option', { name: 'llama3.2:3b' });
     await userEvent.selectOptions(screen.getByLabelText('Model'), 'llama3.2:3b');
     await userEvent.type(screen.getByLabelText('System prompt'), 'Answer yes or no.');
     await userEvent.click(create);
 
     expect(await screen.findByText('support/refund-bot@v1 created.')).toBeInTheDocument();
     const post = fetch.requests.find((request) => request.method === 'POST')!;
-    expect(await post.clone().json()).toMatchObject({ model: 'llama3.2:3b', prompt: { name: 'refund-bot', system: 'Answer yes or no.', template: '{question}' } });
+    expect(await post.clone().json()).toMatchObject({ model: 'llama3.2:3b', prompt: { name: 'refund-bot', system: 'Answer yes or no.', template: '{question}' }, prompt_ref: null, rag: null, judge: null });
   });
 });
