@@ -45,7 +45,7 @@ export class DemoSession {
    * gateway's model list loads, so the step waits for the select.
    */
   async selectModel(model: string): Promise<void> {
-    const field = this.page.getByRole('combobox', { name: 'Model' });
+    const field = this.page.getByRole('combobox', { name: 'Model', exact: true });
     await expect(field).toBeVisible();
     await field.selectOption(model);
   }

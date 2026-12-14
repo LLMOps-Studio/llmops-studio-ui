@@ -46,7 +46,7 @@ class Api {
     });
     expect(response.ok(), await response.text()).toBeTruthy();
     const asset = await response.json();
-    return asset.versions[0].sha256 as string;
+    return asset.history[0].sha256 as string;
   }
 
   async get(path: string) {
