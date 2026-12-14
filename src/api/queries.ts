@@ -32,6 +32,8 @@ import type {
   Stage,
   SuiteDetail,
   SystemStatus,
+  PriceList,
+  ProviderReport,
   Team,
   User,
   ValidationResult,
@@ -49,6 +51,8 @@ export const keys = {
   versionGates: (team: string, agent: string, number: number) =>
     ['teams', team, 'agents', agent, 'versions', number, 'gates'] as const,
   fleet: ['fleet'] as const,
+  providers: ['admin', 'providers'] as const,
+  prices: ['admin', 'prices'] as const,
   gates: ['gates'] as const,
   gate: (id: number) => ['gates', id] as const,
   run: (id: string) => ['runs', id] as const,
@@ -647,5 +651,37 @@ export function useSaveWorkflow() {
       return { workflowId: id, version };
     },
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: keys.savedWorkflows }),
+  });
+}
+
+export function useProviders() {
+  return useQuery({
+    queryKey: keys.providers,
+    queryFn: async (): Promise<ProviderReport> => (await api.GET('/api/v1/admin/providers')).data!,
+    retry: false,
+  });
+}
+
+export function useSetAllowlist() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: { allowlist: string[]; reason: string }): Promise<ProviderReport> =>
+      (await api.PUT('/api/v1/admin/egress', { body })).data!,
+    onSuccess: (report) => queryClient.setQueryData(keys.providers, report),
+  });
+}
+
+export function usePrices() {
+  return useQuery({
+    queryKey: keys.prices,
+    queryFn: async (): Promise<PriceList> => (await api.GET('/api/v1/admin/prices')).data!,
+  });
+}
+
+export function useSetPrices() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: PriceList): Promise<PriceList> => (await api.PUT('/api/v1/admin/prices', { body })).data!,
+    onSuccess: (prices) => queryClient.setQueryData(keys.prices, prices),
   });
 }

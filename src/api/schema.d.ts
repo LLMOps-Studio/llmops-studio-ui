@@ -4,6 +4,67 @@
  */
 
 export interface paths {
+    "/api/v1/admin/egress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Egress
+         * @description Replace the egress allowlist of the gateway (audit: gateway.egress).
+         */
+        put: operations["set_egress_api_v1_admin_egress_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Prices */
+        get: operations["prices_api_v1_admin_prices_get"];
+        /**
+         * Set Prices
+         * @description Set the price per 1M tokens of providers (audit: provider.prices).
+         */
+        put: operations["set_prices_api_v1_admin_prices_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Providers
+         * @description Providers of the gateway: key set or not (never the key), egress.
+         */
+        get: operations["providers_api_v1_admin_providers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assets": {
         parameters: {
             query?: never;
@@ -1351,6 +1412,20 @@ export interface components {
             /** Text */
             text: string;
         };
+        /**
+         * EgressChange
+         * @description The hosts of remote providers that the gateway may reach. In
+         *     local-only mode no remote host is reachable, whatever the list.
+         */
+        EgressChange: {
+            /** Allowlist */
+            allowlist: string[];
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
         /** FleetEntry */
         FleetEntry: {
             /** Agent */
@@ -1425,6 +1500,7 @@ export interface components {
             /** Suite Hash */
             suite_hash: string;
             summary?: components["schemas"]["GateSummary"] | null;
+            usage?: components["schemas"]["RunUsage"] | null;
             /** Verdict */
             verdict: string | null;
             /** Version */
@@ -1509,6 +1585,17 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** LabStatus */
+        LabStatus: {
+            /** Healthy */
+            healthy: boolean;
+            /** Installed */
+            installed: boolean;
+            /** Name */
+            name: string;
+            /** Profile */
+            profile: string;
+        };
         /** LatencyRow */
         LatencyRow: {
             /** Key */
@@ -1536,6 +1623,17 @@ export interface components {
             p50: number;
             /** P95 */
             p95: number;
+            /** Tokens Per S */
+            tokens_per_s?: number | null;
+            /**
+             * Ttft N
+             * @default 0
+             */
+            ttft_n: number;
+            /** Ttft P50 */
+            ttft_p50?: number | null;
+            /** Ttft P95 */
+            ttft_p95?: number | null;
         };
         /** LatencyThreshold */
         LatencyThreshold: {
@@ -1631,6 +1729,27 @@ export interface components {
             reachable: boolean;
         };
         /**
+         * ModelUsage
+         * @description The tokens of one model in a run, and their cost.
+         */
+        ModelUsage: {
+            /** Calls */
+            calls: number;
+            /** Completion Tokens */
+            completion_tokens: number;
+            /** Cost */
+            cost?: number | null;
+            /** Model */
+            model: string;
+            /** Prompt Tokens */
+            prompt_tokens: number;
+            /**
+             * Provider
+             * @default
+             */
+            provider: string;
+        };
+        /**
          * NodeDescription
          * @description A node type as ``GET /api/v1/nodes`` gives it: the spec and the JSON
          *     Schema of its config, for the palette and the config form.
@@ -1652,6 +1771,8 @@ export interface components {
              * @default []
              */
             inputs: components["schemas"]["Port"][];
+            /** Lab */
+            lab?: string | null;
             /**
              * Outputs
              * @default []
@@ -1764,6 +1885,11 @@ export interface components {
          * @enum {string}
          */
         PortType: "dataset" | "model" | "prompt" | "predictions" | "rate" | "latency" | "scores" | "comparison" | "verdict" | "report" | "lab_result";
+        /** PriceList */
+        PriceList: {
+            /** Prices */
+            prices: components["schemas"]["ProviderPrice"][];
+        };
         /** PromptCreate */
         PromptCreate: {
             /**
@@ -1949,6 +2075,55 @@ export interface components {
             variables: string[];
         };
         /**
+         * ProviderPrice
+         * @description Price per 1M tokens, in the currency the admin uses. 0: free.
+         */
+        ProviderPrice: {
+            /**
+             * Input Per Million
+             * @default 0
+             */
+            input_per_million: number;
+            /**
+             * Output Per Million
+             * @default 0
+             */
+            output_per_million: number;
+            /** Provider */
+            provider: string;
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /** ProviderReport */
+        ProviderReport: {
+            /** Allowlist */
+            allowlist: string[];
+            /** Egress Mode */
+            egress_mode: string;
+            /** Providers */
+            providers: components["schemas"]["ProviderStatus"][];
+        };
+        /**
+         * ProviderStatus
+         * @description One provider of the gateway. The value of a key is never shown.
+         */
+        ProviderStatus: {
+            /** Allowed */
+            allowed: boolean;
+            /** Host */
+            host: string;
+            /** Key Env */
+            key_env: string;
+            /** Key Set */
+            key_set: boolean;
+            /** Kind */
+            kind: string;
+            /** Local */
+            local: boolean;
+            /** Name */
+            name: string;
+        };
+        /**
          * RagSpec
          * @description Retrieval settings of a RAG agent version.
          */
@@ -2109,6 +2284,7 @@ export interface components {
                 [key: string]: unknown;
             };
             status: components["schemas"]["RunStatus"];
+            usage?: components["schemas"]["RunUsage"] | null;
             workflow: components["schemas"]["Workflow"];
             /** Workflow Id */
             workflow_id?: number | null;
@@ -2153,6 +2329,21 @@ export interface components {
             workflow_name: string;
             /** Workflow Version */
             workflow_version?: string | null;
+        };
+        /**
+         * RunUsage
+         * @description Tokens of the model calls of a run: the generate nodes and the judge
+         *     of the RAG lab. Calls that report no tokens are not counted.
+         */
+        RunUsage: {
+            /** Completion Tokens */
+            completion_tokens: number;
+            /** Cost */
+            cost?: number | null;
+            /** Models */
+            models: components["schemas"]["ModelUsage"][];
+            /** Prompt Tokens */
+            prompt_tokens: number;
         };
         /**
          * ScorerConfig
@@ -2314,6 +2505,11 @@ export interface components {
              */
             executor: "inline" | "celery";
             gateway: components["schemas"]["GatewayStatus"];
+            /**
+             * Labs
+             * @default []
+             */
+            labs: components["schemas"]["LabStatus"][];
             runs: components["schemas"]["RunCounts"];
         };
         /** TeamCreate */
@@ -2698,6 +2894,112 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    set_egress_api_v1_admin_egress_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EgressChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    prices_api_v1_admin_prices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceList"];
+                };
+            };
+        };
+    };
+    set_prices_api_v1_admin_prices_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceList"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    providers_api_v1_admin_providers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderReport"];
+                };
+            };
+        };
+    };
     list_assets_api_v1_assets_get: {
         parameters: {
             query?: {

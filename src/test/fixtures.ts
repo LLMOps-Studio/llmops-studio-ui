@@ -27,7 +27,7 @@ export const FAILED_GATE: GateRun = {
       { name: 'json_valid', k: 40, n: 40, proportion: 1, lower: 0.912, upper: 1 },
       { name: 'match', k: 24, n: 40, proportion: 0.6, lower: 0.446, upper: 0.737 },
     ],
-    latency: { n: 40, p50: 0.61, p95: 1.71 },
+    latency: { n: 40, p50: 0.61, p95: 1.71, ttft_n: 0 },
     checks: [
       { name: 'json_valid', kind: 'rate', verdict: 'PASS', n: 40, observed: 0.912, threshold: 0.9 },
       { name: 'match', kind: 'rate', verdict: 'FAIL', n: 40, observed: 0.446, threshold: 0.7 },

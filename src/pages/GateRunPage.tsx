@@ -5,7 +5,7 @@ import { keys, useGate, useRun, useStartGate } from '../api/queries';
 import { useRunEvents } from '../api/runEvents';
 import type { GateRun, Run } from '../api/types';
 import { useAccess } from '../auth/session';
-import { CheckTable, ResolvedInputs, metricLabel } from '../components/release';
+import { CheckTable, ResolvedInputs, UsageCard, metricLabel } from '../components/release';
 import { Button, Card, CardHeader, ErrorState, Mono, Spinner, Table, Td, Th, VerdictBadge, useToast } from '../components/ui';
 import { Page } from '../layout/AppShell';
 import { formatDate, formatSeconds, suiteName } from '../lib/format';
@@ -42,6 +42,7 @@ export function GateRunPage() {
             <CheckTable summary={gate.data.summary} />
           </Card>
         )}
+        <UsageCard latency={gate.data.summary?.latency} usage={gate.data.usage} />
         {gate.data.resolved && <ResolvedInputs resolved={gate.data.resolved} />}
         <NodeTable run={run.data} live={progress.nodes} lost={progress.lost} />
       </div>

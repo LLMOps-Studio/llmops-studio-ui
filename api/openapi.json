@@ -979,6 +979,30 @@
         "title": "DiffLine",
         "type": "object"
       },
+      "EgressChange": {
+        "description": "The hosts of remote providers that the gateway may reach. In\nlocal-only mode no remote host is reachable, whatever the list.",
+        "properties": {
+          "allowlist": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Allowlist",
+            "type": "array"
+          },
+          "reason": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "allowlist"
+        ],
+        "title": "EgressChange",
+        "type": "object"
+      },
       "FleetEntry": {
         "properties": {
           "agent": {
@@ -1177,6 +1201,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/GateSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "usage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunUsage"
               },
               {
                 "type": "null"
@@ -1452,6 +1486,34 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "LabStatus": {
+        "properties": {
+          "healthy": {
+            "title": "Healthy",
+            "type": "boolean"
+          },
+          "installed": {
+            "title": "Installed",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "profile": {
+            "title": "Profile",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "profile",
+          "installed",
+          "healthy"
+        ],
+        "title": "LabStatus",
+        "type": "object"
+      },
       "LatencyRow": {
         "properties": {
           "key": {
@@ -1541,6 +1603,44 @@
           "p95": {
             "title": "P95",
             "type": "number"
+          },
+          "tokens_per_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens Per S"
+          },
+          "ttft_n": {
+            "default": 0,
+            "title": "Ttft N",
+            "type": "integer"
+          },
+          "ttft_p50": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ttft P50"
+          },
+          "ttft_p95": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ttft P95"
           }
         },
         "required": [
@@ -1810,6 +1910,51 @@
         "title": "ModelList",
         "type": "object"
       },
+      "ModelUsage": {
+        "description": "The tokens of one model in a run, and their cost.",
+        "properties": {
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "completion_tokens": {
+            "title": "Completion Tokens",
+            "type": "integer"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "prompt_tokens": {
+            "title": "Prompt Tokens",
+            "type": "integer"
+          },
+          "provider": {
+            "default": "",
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model",
+          "calls",
+          "prompt_tokens",
+          "completion_tokens"
+        ],
+        "title": "ModelUsage",
+        "type": "object"
+      },
       "NodeDescription": {
         "description": "A node type as ``GET /api/v1/nodes`` gives it: the spec and the JSON\nSchema of its config, for the palette and the config form.",
         "properties": {
@@ -1834,6 +1979,17 @@
             },
             "title": "Inputs",
             "type": "array"
+          },
+          "lab": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lab"
           },
           "outputs": {
             "default": [],
@@ -2103,6 +2259,23 @@
         ],
         "title": "PortType",
         "type": "string"
+      },
+      "PriceList": {
+        "properties": {
+          "prices": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderPrice"
+            },
+            "maxItems": 100,
+            "title": "Prices",
+            "type": "array"
+          }
+        },
+        "required": [
+          "prices"
+        ],
+        "title": "PriceList",
+        "type": "object"
       },
       "PromptCreate": {
         "properties": {
@@ -2527,6 +2700,119 @@
           "created_at"
         ],
         "title": "PromptVersionRecord",
+        "type": "object"
+      },
+      "ProviderPrice": {
+        "description": "Price per 1M tokens, in the currency the admin uses. 0: free.",
+        "properties": {
+          "input_per_million": {
+            "default": 0.0,
+            "minimum": 0.0,
+            "title": "Input Per Million",
+            "type": "number"
+          },
+          "output_per_million": {
+            "default": 0.0,
+            "minimum": 0.0,
+            "title": "Output Per Million",
+            "type": "number"
+          },
+          "provider": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Provider",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "provider"
+        ],
+        "title": "ProviderPrice",
+        "type": "object"
+      },
+      "ProviderReport": {
+        "properties": {
+          "allowlist": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Allowlist",
+            "type": "array"
+          },
+          "egress_mode": {
+            "title": "Egress Mode",
+            "type": "string"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderStatus"
+            },
+            "title": "Providers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "egress_mode",
+          "allowlist",
+          "providers"
+        ],
+        "title": "ProviderReport",
+        "type": "object"
+      },
+      "ProviderStatus": {
+        "description": "One provider of the gateway. The value of a key is never shown.",
+        "properties": {
+          "allowed": {
+            "title": "Allowed",
+            "type": "boolean"
+          },
+          "host": {
+            "title": "Host",
+            "type": "string"
+          },
+          "key_env": {
+            "title": "Key Env",
+            "type": "string"
+          },
+          "key_set": {
+            "title": "Key Set",
+            "type": "boolean"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "local": {
+            "title": "Local",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "local",
+          "host",
+          "key_env",
+          "key_set",
+          "allowed"
+        ],
+        "title": "ProviderStatus",
         "type": "object"
       },
       "RagSpec": {
@@ -2958,6 +3244,16 @@
           "status": {
             "$ref": "#/components/schemas/RunStatus"
           },
+          "usage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunUsage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "workflow": {
             "$ref": "#/components/schemas/Workflow"
           },
@@ -3101,6 +3397,44 @@
           "finished_at"
         ],
         "title": "RunSummary",
+        "type": "object"
+      },
+      "RunUsage": {
+        "description": "Tokens of the model calls of a run: the generate nodes and the judge\nof the RAG lab. Calls that report no tokens are not counted.",
+        "properties": {
+          "completion_tokens": {
+            "title": "Completion Tokens",
+            "type": "integer"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/ModelUsage"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "prompt_tokens": {
+            "title": "Prompt Tokens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "models",
+          "prompt_tokens",
+          "completion_tokens"
+        ],
+        "title": "RunUsage",
         "type": "object"
       },
       "ScorerConfig": {
@@ -3442,6 +3776,14 @@
           },
           "gateway": {
             "$ref": "#/components/schemas/GatewayStatus"
+          },
+          "labs": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/LabStatus"
+            },
+            "title": "Labs",
+            "type": "array"
           },
           "runs": {
             "$ref": "#/components/schemas/RunCounts"
@@ -4358,6 +4700,131 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/admin/egress": {
+      "put": {
+        "description": "Replace the egress allowlist of the gateway (audit: gateway.egress).",
+        "operationId": "set_egress_api_v1_admin_egress_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EgressChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Egress",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/prices": {
+      "get": {
+        "operationId": "prices_api_v1_admin_prices_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Prices",
+        "tags": [
+          "admin"
+        ]
+      },
+      "put": {
+        "description": "Set the price per 1M tokens of providers (audit: provider.prices).",
+        "operationId": "set_prices_api_v1_admin_prices_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceList"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Prices",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/providers": {
+      "get": {
+        "description": "Providers of the gateway: key set or not (never the key), egress.",
+        "operationId": "providers_api_v1_admin_providers_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Providers",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/v1/assets": {
       "get": {
         "operationId": "list_assets_api_v1_assets_get",

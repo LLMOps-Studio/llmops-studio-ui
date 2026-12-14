@@ -433,7 +433,7 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
               </p>
             )}
           </div>
-          {runId && <RunLog runId={runId} progress={progress} />}
+          {runId && <RunLog runId={runId} progress={progress} usage={nodeRuns.data?.usage} />}
         </div>
         <Inspector
           node={selectedNode}
