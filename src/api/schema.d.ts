@@ -2458,6 +2458,11 @@ export interface components {
              * @default 1
              */
             reruns: number;
+            /**
+             * Review
+             * @default false
+             */
+            review: boolean;
             scorer?: components["schemas"]["ScorerConfig"] | null;
             /**
              * Version
@@ -2472,10 +2477,12 @@ export interface components {
         SuiteChecks: {
             determinism?: components["schemas"]["RateThreshold"] | null;
             enum_valid?: components["schemas"]["RateThreshold"] | null;
+            finding_precision?: components["schemas"]["RateThreshold"] | null;
             json_valid?: components["schemas"]["RateThreshold"] | null;
             latency?: components["schemas"]["LatencyThreshold"] | null;
             match?: components["schemas"]["RateThreshold"] | null;
             schema_valid?: components["schemas"]["RateThreshold"] | null;
+            security_recall?: components["schemas"]["RateThreshold"] | null;
             vs_baseline?: components["schemas"]["PairedSettings"] | null;
         };
         /** SuiteDataset */

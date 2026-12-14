@@ -16,7 +16,13 @@ const ME = {
 
 const routes = [
   { path: '/login', element: <LoginPage /> },
-  { element: <AppShell />, children: [{ path: '/agents', element: <p>agents page</p> }] },
+  {
+    element: <AppShell />,
+    children: [
+      { path: '/agents', element: <p>agents page</p> },
+      { path: '/help', element: <p>how to use page</p> },
+    ],
+  },
 ];
 
 describe('sign-in', () => {
@@ -28,7 +34,25 @@ describe('sign-in', () => {
     expect(router.state.location.pathname).toBe('/login');
   });
 
+  it('opens How to use at the first sign-in of a user, then the page the user asked for', async () => {
+    window.localStorage.clear();
+    const signIn = async () => {
+      await userEvent.type(await screen.findByLabelText('Username'), 'admin');
+      await userEvent.type(screen.getByLabelText('Password'), 'correct horse battery');
+      await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    };
+    new FetchStub()
+      .on('GET', '/api/v1/me', 401, { error: { code: 'unauthenticated', message: 'Sign in' } })
+      .on('POST', '/api/v1/auth/login', 200, ME)
+      .install();
+    const first = renderRoutes(routes, '/agents');
+    await signIn();
+    expect(await screen.findByText('how to use page')).toBeInTheDocument();
+    expect(first.router.state.location.pathname).toBe('/help');
+  });
+
   it('signs in and returns to the page the user asked for', async () => {
+    window.localStorage.setItem('llmops.help.seen.admin', '1');
     const stub = new FetchStub()
       .on('GET', '/api/v1/me', 401, { error: { code: 'unauthenticated', message: 'Sign in' } })
       .on('POST', '/api/v1/auth/login', 200, ME);

@@ -5,7 +5,7 @@ import type { Agent, GateSettingsView } from '../api/types';
 import { useAccess } from '../auth/session';
 import { Button, Card, CardHeader, ErrorState, Mono, SelectField, Spinner, TextField, useToast } from '../components/ui';
 
-const RATES = ['json_valid', 'schema_valid', 'enum_valid', 'match', 'determinism'] as const;
+const RATES = ['json_valid', 'schema_valid', 'enum_valid', 'match', 'determinism', 'security_recall', 'finding_precision'] as const;
 
 /**
  * The agent's suite, its dataset and stricter thresholds. A lead sets

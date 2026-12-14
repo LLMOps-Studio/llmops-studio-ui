@@ -10,8 +10,19 @@ export class DemoSession {
     await this.page.getByLabel('Username').fill(username);
     await this.page.getByLabel('Password').fill(password);
     await this.page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(this.page.getByRole('heading', { name: 'Fleet' })).toBeVisible();
+    // The first sign-in of a user in a browser opens How to use (M1).
+    const help = this.page.getByRole('heading', { level: 1, name: 'How to use', exact: true });
+    const fleet = this.page.getByRole('heading', { name: 'Fleet' });
+    await expect(help.or(fleet)).toBeVisible();
+    if (await help.isVisible()) {
+      this.firstSignInShowedHelp = true;
+      await this.page.goto('/fleet');
+      await expect(fleet).toBeVisible();
+    }
   }
+
+  /** True when the last sign-in opened How to use (a first sign-in). */
+  firstSignInShowedHelp = false;
 
   async signOut(): Promise<void> {
     await this.page.getByRole('button', { name: 'Sign out' }).click();

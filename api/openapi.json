@@ -3599,6 +3599,11 @@
             "title": "Reruns",
             "type": "integer"
           },
+          "review": {
+            "default": false,
+            "title": "Review",
+            "type": "boolean"
+          },
           "scorer": {
             "anyOf": [
               {
@@ -3646,6 +3651,16 @@
               }
             ]
           },
+          "finding_precision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateThreshold"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "json_valid": {
             "anyOf": [
               {
@@ -3677,6 +3692,16 @@
             ]
           },
           "schema_valid": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateThreshold"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "security_recall": {
             "anyOf": [
               {
                 "$ref": "#/components/schemas/RateThreshold"

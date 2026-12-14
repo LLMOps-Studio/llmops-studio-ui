@@ -12,6 +12,7 @@ const TYPES: { value: AgentType; label: string }[] = [
   { value: 'chat', label: 'chat · gate suite "chat"' },
   { value: 'extraction', label: 'extraction · gate suite "extraction"' },
   { value: 'rag', label: 'rag · gate suite "rag"' },
+  { value: 'code', label: 'code · gate suite "code" (review lab)' },
 ];
 
 /** Registers an agent in one of the teams where the user is an engineer or lead. */
