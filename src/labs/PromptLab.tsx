@@ -281,7 +281,7 @@ function Leaderboard() {
                 <Term name="faithfulness">Faithfulness</Term>
               </Th>
               <Th>
-                <Term name="hallucination">Hallucination rate</Term>
+                <Term name="hallucination">Hallucination rate (experimental)</Term>
               </Th>
               <Th>
                 <Term name="determinism">Determinism</Term>

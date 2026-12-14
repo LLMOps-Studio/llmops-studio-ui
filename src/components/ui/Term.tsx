@@ -22,7 +22,7 @@ export const GLOSSARY = {
   judge: 'Judge: the model that scores the answers. Its calls, time and tokens are a cost of the evaluation, shown apart from the model under test.',
   digest: 'Digest: the hash of the model weights that Ollama serves under a name. `ollama pull` can change it; a gate with a new digest does not reuse an earlier result.',
   hallucination:
-    'Hallucination rate: the share of answers that a judge model marks as not supported by the context. A 3B judge is biased; treat it as a rough signal.',
+    'Hallucination rate: the share of answers that a judge model marks as not supported by the context. Experimental: a 3B judge is biased; treat it as a rough signal, not as a gate check.',
   ttft: 'TTFT: time to the first token of a streamed answer.',
   pareto: 'Pareto: no other configuration is both better in quality and faster at p95.',
 } as const;
