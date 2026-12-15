@@ -2,9 +2,14 @@ import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/rea
 import { api } from './client';
 import type {
   Agent,
+  DatasetSample,
+  DatasetSummary,
   FleetEntry,
   GateRun,
+  ModelList,
   NodeDescription,
+  ObservabilityReport,
+  PromptEntry,
   Run,
   Stage,
   SuiteDetail,
@@ -36,6 +41,11 @@ export const keys = {
   validation: (workflow: string) => ['workflows', 'validate', workflow] as const,
   apiKeys: ['me', 'api-keys'] as const,
   audit: (action: string) => ['audit', action] as const,
+  models: ['models'] as const,
+  datasets: ['datasets'] as const,
+  datasetSample: (path: string) => ['datasets', 'sample', path] as const,
+  prompts: ['prompts'] as const,
+  observability: ['observability'] as const,
 };
 
 /** Refetch interval while any gate in the list still runs. */
@@ -152,6 +162,46 @@ export function useSystemStatus() {
     queryKey: keys.system,
     queryFn: async (): Promise<SystemStatus> => (await api.GET('/api/v1/system/status')).data!,
     refetchInterval: 15000,
+  });
+}
+
+/** Models of the gateway, for the model pickers of the labs. */
+export function useModels() {
+  return useQuery({
+    queryKey: keys.models,
+    queryFn: async (): Promise<ModelList> => (await api.GET('/api/v1/models')).data!,
+    staleTime: 60_000,
+  });
+}
+
+export function useDatasets() {
+  return useQuery({
+    queryKey: keys.datasets,
+    queryFn: async (): Promise<DatasetSummary[]> => (await api.GET('/api/v1/datasets')).data ?? [],
+  });
+}
+
+export function useDatasetSample(path: string | null) {
+  return useQuery({
+    queryKey: keys.datasetSample(path ?? ''),
+    enabled: Boolean(path),
+    queryFn: async (): Promise<DatasetSample> =>
+      (await api.GET('/api/v1/datasets/sample', { params: { query: { path: path ?? '', limit: 10 } } })).data!,
+  });
+}
+
+export function usePrompts() {
+  return useQuery({
+    queryKey: keys.prompts,
+    queryFn: async (): Promise<PromptEntry[]> => (await api.GET('/api/v1/prompts')).data ?? [],
+  });
+}
+
+export function useObservability() {
+  return useQuery({
+    queryKey: keys.observability,
+    queryFn: async (): Promise<ObservabilityReport> => (await api.GET('/api/v1/observability')).data!,
+    refetchInterval: 10_000,
   });
 }
 

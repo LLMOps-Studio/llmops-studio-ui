@@ -4,6 +4,7 @@ import type { FleetEntry, GateRun } from '../api/types';
 import { GateLink, headlineRate, Kpi, RateCell } from '../components/release';
 import { Card, EmptyState, ErrorState, Mono, PageHeader, Spinner, StageBadge, Table, Td, Th, VerdictBadge } from '../components/ui';
 import { Page } from '../layout/AppShell';
+import { GettingStarted } from '../onboarding/GettingStarted';
 import { formatSeconds } from '../lib/format';
 
 const WEEK_MS = 7 * 24 * 3600 * 1000;
@@ -19,6 +20,7 @@ export function FleetPage() {
         title="Fleet"
         description="Production and candidate versions of your agents, with the figures of their latest gate run."
       />
+      <GettingStarted />
       <FleetKpis entries={fleet.data ?? []} gates={gates.data ?? []} gateway={system.data?.gateway.egress_mode} />
       {fleet.error ? (
         <ErrorState error={fleet.error} />
@@ -27,7 +29,9 @@ export function FleetPage() {
       ) : fleet.data.length === 0 ? (
         <Card>
           <EmptyState title="No agents yet.">
-            Register an agent and push a version with the llmops CLI or the API. Its versions and gate runs then appear here.
+            Next step: <Link to="/teams" className="text-primary-300 hover:underline">create a team</Link>, then{' '}
+            <Link to="/agents" className="text-primary-300 hover:underline">register an agent</Link> and push a version. For sample data, run{' '}
+            <Mono>make demo</Mono>.
           </EmptyState>
         </Card>
       ) : (

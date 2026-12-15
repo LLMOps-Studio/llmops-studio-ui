@@ -162,6 +162,23 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
     [flow, graph, nodes, setNodes],
   );
 
+  // "Open as Studio node" on a lab page links here with ?add=<node type>.
+  const addParam = params.get('add');
+  const added = useRef<string | null>(null);
+  useEffect(() => {
+    if (!addParam || readOnly || added.current === addParam) return;
+    added.current = addParam;
+    if (specs.some((spec) => spec.type === addParam)) add(addParam, { x: 120, y: 120 });
+    else toast(`Unknown node type: ${addParam}.`, 'error');
+    setParams(
+      (current) => {
+        current.delete('add');
+        return current;
+      },
+      { replace: true },
+    );
+  }, [addParam, readOnly, specs, add, toast, setParams]);
+
   const onDrop = (event: DragEvent) => {
     event.preventDefault();
     const type = event.dataTransfer.getData(DRAG_TYPE);

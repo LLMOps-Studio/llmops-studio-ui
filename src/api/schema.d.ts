@@ -55,6 +55,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/datasets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Datasets
+         * @description The JSONL files under the datasets directory, with their hash and
+         *     the suites that read them.
+         */
+        get: operations["datasets_api_v1_datasets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datasets/sample": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sample
+         * @description The first rows of one dataset.
+         */
+        get: operations["sample_api_v1_datasets_sample_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fleet": {
         parameters: {
             query?: never;
@@ -195,6 +236,47 @@ export interface paths {
          *     and the config forms of the canvas.
          */
         get: operations["list_nodes_api_v1_nodes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/observability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Observability
+         * @description Gateway latency percentiles by key and model, token counts,
+         *     rejections and the run queue.
+         */
+        get: operations["observability_api_v1_observability_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prompts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Prompts
+         * @description The prompts of the agent versions the user can read.
+         */
+        get: operations["prompts_api_v1_prompts_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -650,6 +732,34 @@ export interface components {
             /** Verdict */
             verdict: string;
         };
+        /** DatasetSample */
+        DatasetSample: {
+            /** Path */
+            path: string;
+            /** Rows */
+            rows: {
+                [key: string]: unknown;
+            }[];
+            /** Total */
+            total: number;
+        };
+        /** DatasetSummary */
+        DatasetSummary: {
+            /** Expected Field */
+            expected_field: string | null;
+            /** Fields */
+            fields: string[];
+            /** Items */
+            items: number;
+            /** Path */
+            path: string;
+            /** Sha256 */
+            sha256: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Suites */
+            suites: string[];
+        };
         /** FleetEntry */
         FleetEntry: {
             /** Agent */
@@ -737,10 +847,44 @@ export interface components {
             /** Reachable */
             reachable: boolean;
         };
+        /** GatewayTotals */
+        GatewayTotals: {
+            /** N */
+            n: number;
+            /** Overhead P95 S */
+            overhead_p95_s: number | null;
+            /** P50 S */
+            p50_s: number | null;
+            /** P95 S */
+            p95_s: number | null;
+            /** Queue Wait P95 S */
+            queue_wait_p95_s: number | null;
+            /** Rejected */
+            rejected: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** LatencyRow */
+        LatencyRow: {
+            /** Key */
+            key: string;
+            /** Model */
+            model: string;
+            /** N */
+            n: number;
+            /** P50 S */
+            p50_s: number | null;
+            /** P95 S */
+            p95_s: number | null;
+            /** P99 S */
+            p99_s: number | null;
+            /** Tokens */
+            tokens: number;
+            /** Ttft P95 S */
+            ttft_p95_s: number | null;
         };
         /** LatencySummary */
         LatencySummary: {
@@ -884,6 +1028,22 @@ export interface components {
          * @enum {string}
          */
         NodeRunStatus: "pending" | "running" | "succeeded" | "failed" | "skipped";
+        /** ObservabilityReport */
+        ObservabilityReport: {
+            /** Reachable */
+            reachable: boolean;
+            /** Rejections */
+            rejections: components["schemas"]["Rejection"][];
+            /** Rows */
+            rows: components["schemas"]["LatencyRow"][];
+            runs: components["schemas"]["RunCounts"];
+            totals: components["schemas"]["GatewayTotals"] | null;
+            /**
+             * Window
+             * @default since the gateway started
+             */
+            window: string;
+        };
         /** PairedSettings */
         PairedSettings: {
             /**
@@ -922,6 +1082,28 @@ export interface components {
          * @enum {string}
          */
         PortType: "dataset" | "model" | "prompt" | "predictions" | "rate" | "latency" | "scores" | "comparison" | "verdict" | "report" | "lab_result";
+        /** PromptEntry */
+        PromptEntry: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Name */
+            name: string;
+            /** System */
+            system: string;
+            /** Team */
+            team: string;
+            /** Template */
+            template: string;
+            /** Used By */
+            used_by: string[];
+            /** Variables */
+            variables: string[];
+            /** Version */
+            version: string;
+        };
         /** PromptSpec */
         PromptSpec: {
             /** Name */
@@ -961,6 +1143,15 @@ export interface components {
         RateThreshold: {
             /** Min Ci Lower */
             min_ci_lower: number;
+        };
+        /** Rejection */
+        Rejection: {
+            /** Count */
+            count: number;
+            /** Key */
+            key: string;
+            /** Reason */
+            reason: string;
         };
         /**
          * Role
@@ -1448,6 +1639,59 @@ export interface operations {
             };
         };
     };
+    datasets_api_v1_datasets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetSummary"][];
+                };
+            };
+        };
+    };
+    sample_api_v1_datasets_sample_get: {
+        parameters: {
+            query: {
+                /** @description Path under the datasets directory */
+                path: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetSample"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     fleet_api_v1_fleet_get: {
         parameters: {
             query?: never;
@@ -1668,6 +1912,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NodeDescription"][];
+                };
+            };
+        };
+    };
+    observability_api_v1_observability_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObservabilityReport"];
+                };
+            };
+        };
+    };
+    prompts_api_v1_prompts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromptEntry"][];
                 };
             };
         };

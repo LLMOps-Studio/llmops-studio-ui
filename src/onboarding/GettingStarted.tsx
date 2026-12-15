@@ -1,0 +1,81 @@
+import { CheckCircle2, Circle, X } from 'lucide-react';
+import { useState } from 'react';
+import { Link } from 'react-router';
+import { useAllAgents, useFleet, useRecentGates, useTeams } from '../api/queries';
+import { Card, CardHeader } from '../components/ui';
+import { cn } from '../lib/utils';
+
+interface Step {
+  title: string;
+  detail: string;
+  to: string;
+  done: boolean;
+}
+
+const HIDDEN_KEY = 'llmops.getting-started.hidden';
+
+/**
+ * The first five steps of a release, each ticked from real data. It shows
+ * on the Fleet page until every step is done or the user hides it.
+ */
+export function GettingStarted() {
+  const teams = useTeams();
+  const agents = useAllAgents(teams.data ?? []);
+  const fleet = useFleet();
+  const gates = useRecentGates(50);
+  const [hidden, setHidden] = useState(() => window.localStorage.getItem(HIDDEN_KEY) === '1');
+
+  if (hidden || teams.isPending || agents.isPending || fleet.isPending || gates.isPending) return null;
+
+  const firstAgent = agents.agents[0];
+  const steps: Step[] = [
+    { title: 'Create a team', detail: 'Teams own agents. Members get viewer, engineer or lead roles.', to: '/teams', done: (teams.data?.length ?? 0) > 0 },
+    { title: 'Register an agent', detail: 'An agent has a type (chat, extraction, rag) that picks its gate suite.', to: '/agents', done: Boolean(firstAgent) },
+    {
+      title: 'Push a version',
+      detail: 'A version is a model plus a prompt. The same spec gives the same version hash.',
+      to: firstAgent ? `/agents/${firstAgent.team}/${firstAgent.slug}` : '/agents',
+      done: (fleet.data?.length ?? 0) > 0,
+    },
+    { title: 'Run a release gate', detail: 'The gate scores the version on the suite and gives PASS, FAIL or NOT_ENOUGH_DATA.', to: '/gates', done: (gates.data?.length ?? 0) > 0 },
+    { title: 'Promote to production', detail: 'Only a version with a PASS gate can go to production.', to: '/fleet', done: (fleet.data ?? []).some((entry) => entry.stage === 'production') },
+  ];
+  const done = steps.filter((step) => step.done).length;
+  if (done === steps.length) return null;
+
+  const hide = () => {
+    window.localStorage.setItem(HIDDEN_KEY, '1');
+    setHidden(true);
+  };
+
+  return (
+    <Card className="mb-6">
+      <CardHeader
+        title={`Getting started · ${done} of ${steps.length} done`}
+        actions={
+          <div className="flex items-center gap-3 text-xs">
+            <Link to="/help" className="text-primary-300 hover:underline">
+              How to use
+            </Link>
+            <button type="button" onClick={hide} aria-label="Hide getting started" className="text-ink-muted hover:text-ink">
+              <X aria-hidden className="size-4" />
+            </button>
+          </div>
+        }
+      />
+      <ol className="grid gap-px bg-line sm:grid-cols-5">
+        {steps.map((step, index) => (
+          <li key={step.title} className="bg-surface">
+            <Link to={step.to} className="block h-full p-4 hover:bg-raised/50">
+              <p className={cn('flex items-center gap-2 text-sm font-medium', step.done ? 'text-pass' : 'text-ink')}>
+                {step.done ? <CheckCircle2 aria-label="done" className="size-4" /> : <Circle aria-label="to do" className="size-4 text-ink-muted" />}
+                {index + 1}. {step.title}
+              </p>
+              <p className="mt-1 text-xs text-ink-muted">{step.detail}</p>
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </Card>
+  );
+}
