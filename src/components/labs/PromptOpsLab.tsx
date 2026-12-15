@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { api } from '../../api/client';
 import { motion } from 'motion/react';
 import axios from 'axios';
 import { Play, Settings2, FileText, Download } from 'lucide-react';
-import { PROMPTOPS_LAB_URL, STUDIO_CORE_URL } from '../../lib/config';
+import { PROMPTOPS_LAB_URL } from '../../lib/config';
 
 export const PromptOpsLab: React.FC = () => {
   const [mode, setMode] = useState<'preset' | 'custom'>('preset');
@@ -17,10 +18,11 @@ export const PromptOpsLab: React.FC = () => {
   useEffect(() => {
     const fetchModels = async () => {
       try {
-        const response = await axios.get(`${STUDIO_CORE_URL}/models`);
-        if (response.data.models && response.data.models.length > 0) {
-          setModels(response.data.models);
-          setSelectedModel(response.data.models[0]);
+        // Models of the gateway, through studio-core on the same origin.
+        const { models } = (await api.GET('/api/v1/models')).data ?? { models: [] };
+        if (models.length > 0) {
+          setModels(models);
+          setSelectedModel(models[0]);
         }
       } catch (err) {
         console.warn('Model auto-discovery failed, using fallback list.', err);

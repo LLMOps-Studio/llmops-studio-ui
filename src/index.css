@@ -1,4 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+/* Fonts ship with the app: no CDN, so offline installs look the same. */
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -15,13 +17,35 @@
   --color-primary-800: #5b21b6;
   --color-primary-900: #4c1d95;
   --color-primary-950: #2e1065;
-  
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Surfaces and text of the dark theme. */
+  --color-canvas: #0c0c0e;
+  --color-surface: #16161a;
+  --color-raised: #1d1d22;
+  --color-line: #26262c;
+  --color-line-strong: #3f3f46;
+  --color-ink: #ededf0;
+  --color-ink-soft: #d4d4d8;
+  --color-ink-muted: #a1a1aa;
+
+  /* Verdict colours: also told by text and icon, never by colour alone. */
+  --color-pass-bg: #042f2e;
+  --color-pass: #5eead4;
+  --color-fail-bg: #431407;
+  --color-fail: #fdba74;
+  --color-run-bg: #1e1b4b;
+  --color-run: #c7d2fe;
+  --color-warn: #fbbf24;
+
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
   body {
-    @apply bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-50 font-sans antialiased transition-colors duration-200;
+    @apply bg-canvas text-ink font-sans antialiased;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-primary-400;
   }
 }

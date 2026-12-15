@@ -1,0 +1,86 @@
+import type { FleetEntry, GateRun, Me, Run } from '../api/types';
+
+/** API records as the studio sends them, for page tests. */
+export const ME: Me = {
+  user_id: 2,
+  username: 'lead',
+  display_name: 'Lead',
+  is_admin: false,
+  roles: { support: 'lead' },
+  permissions: { support: ['agent.read', 'gate.read', 'gate.run', 'version.promote'] },
+  admin_permissions: [],
+};
+
+export const FAILED_GATE: GateRun = {
+  id: 7,
+  version: 'support/triage@v2',
+  baseline: 'support/triage@v1',
+  suite: 'extraction@1',
+  suite_hash: 'adca14f103342b3f8acf7b4d6052e9e9423f5c595261501da4781a8a77b4486a',
+  run_id: 'run-7',
+  verdict: 'FAIL',
+  created_by: 'lead',
+  created_at: '2026-12-05T10:42:36Z',
+  reused: false,
+  summary: {
+    rates: [
+      { name: 'json_valid', k: 40, n: 40, proportion: 1, lower: 0.912, upper: 1 },
+      { name: 'match', k: 24, n: 40, proportion: 0.6, lower: 0.446, upper: 0.737 },
+    ],
+    latency: { n: 40, p50: 0.61, p95: 1.71 },
+    checks: [
+      { name: 'json_valid', kind: 'rate', verdict: 'PASS', n: 40, observed: 0.912, threshold: 0.9 },
+      { name: 'match', kind: 'rate', verdict: 'FAIL', n: 40, observed: 0.446, threshold: 0.7 },
+      { name: 'latency_p95', kind: 'latency', verdict: 'PASS', n: 40, observed: 1.71, threshold: 10 },
+      { name: 'vs_baseline:match', kind: 'paired', verdict: 'FAIL', n: 40, observed: 0.012, threshold: 0.05 },
+    ],
+  },
+};
+
+export const RUN: Run = {
+  id: 'run-7',
+  workflow_name: 'gate',
+  status: 'succeeded',
+  params: {},
+  error: null,
+  created_at: '2026-12-05T10:42:36Z',
+  finished_at: '2026-12-05T10:44:01Z',
+  workflow: { name: 'gate', nodes: [], edges: [] } as unknown as Run['workflow'],
+  nodes: [
+    {
+      node_id: 'gate',
+      node_type: 'gate',
+      status: 'succeeded',
+      attempts: 1,
+      duration_s: 0.02,
+      started_at: null,
+      finished_at: null,
+      outputs: null,
+      error_type: null,
+      error_message: null,
+    },
+  ],
+};
+
+export const FLEET: FleetEntry[] = [
+  {
+    ref: 'support/triage@v1',
+    team: 'support',
+    agent: 'triage',
+    agent_type: 'extraction',
+    number: 1,
+    stage: 'production',
+    model: 'llama3.2:3b',
+    gate: { ...FAILED_GATE, id: 5, version: 'support/triage@v1', baseline: null, verdict: 'PASS' },
+  },
+  {
+    ref: 'support/triage@v2',
+    team: 'support',
+    agent: 'triage',
+    agent_type: 'extraction',
+    number: 2,
+    stage: 'candidate',
+    model: 'qwen2.5:7b',
+    gate: FAILED_GATE,
+  },
+];

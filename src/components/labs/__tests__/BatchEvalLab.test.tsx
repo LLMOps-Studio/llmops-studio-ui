@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import axios from 'axios';
 
+import { FetchStub } from '../../../test/render';
 import { BatchEvalLab } from '../BatchEvalLab';
 
 vi.mock('axios');
@@ -12,11 +13,10 @@ function makeJsonFile(content: unknown, name = 'dataset.json') {
 
 describe('BatchEvalLab', () => {
   beforeEach(() => {
-    vi.mocked(axios.get).mockReset();
     vi.mocked(axios.post).mockReset();
-    // Model auto-discovery on mount -- reject so the component keeps its
-    // fallback model list, matching what happens with no reachable backend.
-    vi.mocked(axios.get).mockRejectedValue(new Error('connection refused'));
+    // Model auto-discovery on mount fails, so the component keeps its
+    // fallback model list, as with no reachable backend.
+    new FetchStub().on('GET', '/api/v1/models', 503).install();
   });
 
   it('disables the run button until a dataset is uploaded', () => {
@@ -92,9 +92,7 @@ describe('BatchEvalLab', () => {
   });
 
   it('runs a multi-model evaluation and shows a pairwise comparison', async () => {
-    vi.mocked(axios.get).mockResolvedValueOnce({
-      data: { models: ['phi3:latest', 'qwen2.5:3b'] },
-    });
+    new FetchStub().on('GET', '/api/v1/models', 200, { models: ['phi3:latest', 'qwen2.5:3b'], reachable: true }).install();
     vi.mocked(axios.post).mockResolvedValueOnce({
       data: {
         status: 'success',

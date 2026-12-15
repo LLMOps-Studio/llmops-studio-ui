@@ -13,3 +13,8 @@ coverage/
 # Both `npm install` locally and inside Docker now resolve dependencies
 # fresh for whatever platform they're actually running on.
 package-lock.json
+
+# Build and end-to-end output
+*.tsbuildinfo
+test-results/
+playwright-report/

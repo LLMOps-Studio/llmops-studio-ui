@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
+import { api } from '../../api/client';
 import { motion } from 'motion/react';
 import { Play, Database, UploadCloud, BarChart2, CheckCircle, XCircle } from 'lucide-react';
-import { STUDIO_CORE_URL, RAG_LAB_URL } from '../../lib/config';
+import { RAG_LAB_URL } from '../../lib/config';
 import { AnimatedNumber } from '../ui/AnimatedNumber';
 
 interface DatasetItem {
@@ -65,10 +66,11 @@ export const BatchEvalLab: React.FC = () => {
   useEffect(() => {
     const fetchModels = async () => {
       try {
-        const response = await axios.get(`${STUDIO_CORE_URL}/models`);
-        if (response.data.models && response.data.models.length > 0) {
-          setAvailableModels(response.data.models);
-          setSelectedModels([response.data.models[0]]);
+        // Models of the gateway, through studio-core on the same origin.
+        const { models } = (await api.GET('/api/v1/models')).data ?? { models: [] };
+        if (models.length > 0) {
+          setAvailableModels(models);
+          setSelectedModels([models[0]]);
         }
       } catch (err) {
         console.warn("Auto-discovery failed, utilizing fallback models.", err);

@@ -41,11 +41,6 @@ function resolve(key: string, viteKey: string, fallback: string): string {
   return fallback;
 }
 
-export const STUDIO_CORE_URL = resolve(
-  'STUDIO_CORE_URL',
-  'VITE_API_BASE_URL',
-  'http://localhost:8000/api/v1',
-);
 export const RAG_LAB_URL = resolve('RAG_LAB_URL', 'VITE_RAG_LAB_URL', 'http://localhost:8002');
 export const PROMPTOPS_LAB_URL = resolve(
   'PROMPTOPS_LAB_URL',
