@@ -159,7 +159,7 @@ test.describe('stage 1 acceptance', () => {
     const gate = await api.post(`/api/v1/teams/support/agents/${agent}/versions/${version.number}/gates`, { baseline: null });
 
     await page.goto(`/gates/${gate.id}`);
-    await expect(page.getByText(/^(PASS|FAIL|NOT ENOUGH DATA|NOT_ENOUGH_DATA)$/).first()).toBeVisible({ timeout: RUN_TIMEOUT_MS });
+    await expect(page.getByText(/checks passed|checks did not pass|stopped with an error/)).toBeVisible({ timeout: RUN_TIMEOUT_MS });
     const record = await api.get(`/api/v1/gates/${gate.id}`);
     expect(record.suite).toBe('code@1');
     const rates = Object.fromEntries(record.summary.rates.map((rate: { name: string; n: number }) => [rate.name, rate]));

@@ -87,9 +87,9 @@ test.describe('demo script', () => {
       await session.open('Review', 'Review lab');
       await session.selectModel(MODEL);
       await page.getByRole('button', { name: /Run review/ }).click();
-      await expect(page.getByText('B608', { exact: true })).toBeVisible({ timeout: LAB_TIMEOUT_MS });
-      // The analyzer row names its source.
-      await expect(page.getByRole('row').filter({ hasText: 'B608' }).getByText('bandit')).toBeVisible();
+      // The analyzer row names its source. The model may repeat the rule in a row of its own.
+      const banditRow = page.getByRole('row').filter({ hasText: 'B608' }).filter({ hasText: 'bandit' });
+      await expect(banditRow.first()).toBeVisible({ timeout: LAB_TIMEOUT_MS });
 
       await session.open('RAG', 'RAG lab');
       await session.selectModel(MODEL);
@@ -194,7 +194,8 @@ test.describe('demo script', () => {
         await expect(page).toHaveURL(/\/gates\/\d+$/);
         const banner = page.getByText(/checks passed|checks did not pass|stopped with an error/);
         await expect(banner).toBeVisible({ timeout: GATE_TIMEOUT_MS });
-        verdicts[number] = (await banner.textContent())?.includes('did not pass') ? 'FAIL' : 'PASS';
+        const text = (await banner.textContent()) ?? '';
+        verdicts[number] = text.includes('did not pass') ? 'FAIL' : text.includes('error') ? 'ERROR' : 'PASS';
       });
     }
     if (REAL) expect(verdicts).toEqual({ 1: 'FAIL', 2: 'PASS' });
