@@ -13,8 +13,9 @@ export const router = createBrowserRouter([
     element: <AppShell />,
     children: [
       { index: true, element: <Navigate to={HOME_PATH} replace /> },
+      { path: 'projects', lazy: async () => ({ Component: (await import('../pages/ProjectsPage')).ProjectsPage }) },
       { path: 'fleet', lazy: async () => ({ Component: (await import('../pages/FleetPage')).FleetPage }) },
-      { path: 'agents/:team/:agent', lazy: async () => ({ Component: (await import('../pages/AgentDetailPage')).AgentDetailPage }) },
+      { path: 'agents/:project/:agent', lazy: async () => ({ Component: (await import('../pages/AgentDetailPage')).AgentDetailPage }) },
       { path: 'gates', lazy: async () => ({ Component: (await import('../pages/GateRunsPage')).GateRunsPage }) },
       { path: 'gates/:id', lazy: async () => ({ Component: (await import('../pages/GateRunPage')).GateRunPage }) },
       { path: 'suites', lazy: async () => ({ Component: (await import('../pages/SuitesPage')).SuitesPage }) },

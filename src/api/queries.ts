@@ -1,7 +1,18 @@
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
 import type {
+  AcceptResult,
   Agent,
+  AgentDatasets,
+  CandidateRecord,
+  CandidateStatus,
+  ImportDetail,
+  ImportMapped,
+  ImportRecord,
+  Project,
+  ProjectCreate,
+  ProjectUpdate,
+  TraceFormat,
   AssetDetail,
   AssetKind,
   AssetRecord,
@@ -45,11 +56,16 @@ import type {
 /** Query keys in one place, so mutations can invalidate the right data. */
 export const keys = {
   teams: ['teams'] as const,
-  agents: (team: string) => ['teams', team, 'agents'] as const,
-  agent: (team: string, agent: string) => ['teams', team, 'agents', agent] as const,
-  versions: (team: string, agent: string) => ['teams', team, 'agents', agent, 'versions'] as const,
-  versionGates: (team: string, agent: string, number: number) =>
-    ['teams', team, 'agents', agent, 'versions', number, 'gates'] as const,
+  projects: ['projects'] as const,
+  agents: ['agents'] as const,
+  agent: (project: string, agent: string) => ['agents', project, agent] as const,
+  versions: (project: string, agent: string) => ['agents', project, agent, 'versions'] as const,
+  versionGates: (project: string, agent: string, number: number) =>
+    ['agents', project, agent, 'versions', number, 'gates'] as const,
+  agentDatasets: (project: string, agent: string) => ['agents', project, agent, 'datasets'] as const,
+  imports: ['imports'] as const,
+  traceImport: (id: number) => ['imports', id] as const,
+  candidates: (id: number, status: string) => ['imports', id, 'candidates', status] as const,
   fleet: ['fleet'] as const,
   providers: ['admin', 'providers'] as const,
   prices: ['admin', 'prices'] as const,
@@ -81,7 +97,7 @@ export const keys = {
   assets: (kind: AssetKind) => ['assets', kind] as const,
   asset: (id: number) => ['assets', 'detail', id] as const,
   assetRows: (id: number, number: number) => ['assets', 'detail', id, 'rows', number] as const,
-  gateSettings: (team: string, agent: string) => ['teams', team, 'agents', agent, 'gate-settings'] as const,
+  gateSettings: (project: string, agent: string) => ['agents', project, agent, 'gate-settings'] as const,
   observability: ['observability'] as const,
 };
 
@@ -100,19 +116,11 @@ export function useTeams() {
   });
 }
 
-/** The agents of every team the user can see. */
-export function useAllAgents(teams: Team[]) {
-  return useQueries({
-    queries: teams.map((team) => ({
-      queryKey: keys.agents(team.slug),
-      queryFn: async (): Promise<Agent[]> =>
-        (await api.GET('/api/v1/teams/{team}/agents', { params: { path: { team: team.slug } } })).data ?? [],
-    })),
-    combine: (results) => ({
-      agents: results.flatMap((result) => result.data ?? []),
-      isPending: results.some((result) => result.isPending),
-      error: results.find((result) => result.error)?.error ?? null,
-    }),
+/** The agents of the selected project (of every project for "All projects"). */
+export function useAgents() {
+  return useQuery({
+    queryKey: keys.agents,
+    queryFn: async (): Promise<Agent[]> => (await api.GET('/api/v1/agents')).data ?? [],
   });
 }
 
@@ -124,30 +132,30 @@ export function useFleet() {
   });
 }
 
-export function useAgent(team: string, agent: string) {
+export function useAgent(project: string, agent: string) {
   return useQuery({
-    queryKey: keys.agent(team, agent),
+    queryKey: keys.agent(project, agent),
     queryFn: async (): Promise<Agent> =>
-      (await api.GET('/api/v1/teams/{team}/agents/{agent}', { params: { path: { team, agent } } })).data!,
+      (await api.GET('/api/v1/agents/{agent}', { params: { path: { agent }, query: { project } } })).data!,
   });
 }
 
-export function useVersions(team: string, agent: string) {
+export function useVersions(project: string, agent: string) {
   return useQuery({
-    queryKey: keys.versions(team, agent),
+    queryKey: keys.versions(project, agent),
     queryFn: async (): Promise<Version[]> =>
-      (await api.GET('/api/v1/teams/{team}/agents/{agent}/versions', { params: { path: { team, agent } } })).data ?? [],
+      (await api.GET('/api/v1/agents/{agent}/versions', { params: { path: { agent }, query: { project } } })).data ?? [],
   });
 }
 
-export function useVersionGates(team: string, agent: string, number: number | null) {
+export function useVersionGates(project: string, agent: string, number: number | null) {
   return useQuery({
-    queryKey: keys.versionGates(team, agent, number ?? 0),
+    queryKey: keys.versionGates(project, agent, number ?? 0),
     enabled: number !== null,
     queryFn: async (): Promise<GateRun[]> =>
       (
-        await api.GET('/api/v1/teams/{team}/agents/{agent}/versions/{number}/gates', {
-          params: { path: { team, agent, number: number ?? 0 } },
+        await api.GET('/api/v1/agents/{agent}/versions/{number}/gates', {
+          params: { path: { agent, number: number ?? 0 }, query: { project } },
         })
       ).data ?? [],
     refetchInterval: (query) => whileRunning(query.state.data),
@@ -428,31 +436,31 @@ export function useAppendAssetRows() {
   });
 }
 
-export function useGateSettings(team: string, agent: string) {
+export function useGateSettings(project: string, agent: string) {
   return useQuery({
-    queryKey: keys.gateSettings(team, agent),
+    queryKey: keys.gateSettings(project, agent),
     retry: false,
     queryFn: async (): Promise<GateSettingsView> =>
       (
-        await api.GET('/api/v1/teams/{team}/agents/{agent}/gate-settings', {
-          params: { path: { team, agent } },
+        await api.GET('/api/v1/agents/{agent}/gate-settings', {
+          params: { path: { agent }, query: { project } },
         })
       ).data!,
   });
 }
 
-export function useSaveGateSettings(team: string, agent: string) {
+export function useSaveGateSettings(project: string, agent: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (settings: GateSettings): Promise<GateSettingsView> =>
       (
-        await api.PUT('/api/v1/teams/{team}/agents/{agent}/gate-settings', {
-          params: { path: { team, agent } },
+        await api.PUT('/api/v1/agents/{agent}/gate-settings', {
+          params: { path: { agent }, query: { project } },
           body: settings,
         })
       ).data!,
     onSuccess: (view) => {
-      queryClient.setQueryData(keys.gateSettings(team, agent), view);
+      queryClient.setQueryData(keys.gateSettings(project, agent), view);
       void queryClient.invalidateQueries({ queryKey: ['assets'] });
     },
   });
@@ -475,7 +483,7 @@ export function useUsers(enabled: boolean) {
 }
 
 export interface StartGate {
-  team: string;
+  project: string;
   agent: string;
   number: number;
   suite: string;
@@ -488,16 +496,16 @@ export interface StartGate {
 export function useStartGate() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ team, agent, number, suite, force = false, baseline = 'production' }: StartGate): Promise<GateRun> =>
+    mutationFn: async ({ project, agent, number, suite, force = false, baseline = 'production' }: StartGate): Promise<GateRun> =>
       (
-        await api.POST('/api/v1/teams/{team}/agents/{agent}/versions/{number}/gates', {
-          params: { path: { team, agent, number } },
+        await api.POST('/api/v1/agents/{agent}/versions/{number}/gates', {
+          params: { path: { agent, number }, query: { project } },
           body: { suite, force, baseline },
         })
       ).data!,
-    onSuccess: (gate, { team, agent, number }) => {
+    onSuccess: (gate, { project, agent, number }) => {
       queryClient.setQueryData(keys.gate(gate.id), gate);
-      void queryClient.invalidateQueries({ queryKey: keys.versionGates(team, agent, number) });
+      void queryClient.invalidateQueries({ queryKey: keys.versionGates(project, agent, number) });
       void queryClient.invalidateQueries({ queryKey: keys.gates });
       void queryClient.invalidateQueries({ queryKey: keys.fleet });
     },
@@ -505,7 +513,7 @@ export function useStartGate() {
 }
 
 export interface ChangeStage {
-  team: string;
+  project: string;
   agent: string;
   number: number;
   stage: Stage;
@@ -515,17 +523,17 @@ export interface ChangeStage {
 export function useChangeStage() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ team, agent, number, stage, reason = '' }: ChangeStage) =>
+    mutationFn: async ({ project, agent, number, stage, reason = '' }: ChangeStage) =>
       (
-        await api.POST('/api/v1/teams/{team}/agents/{agent}/versions/{number}/stage', {
-          params: { path: { team, agent, number } },
+        await api.POST('/api/v1/agents/{agent}/versions/{number}/stage', {
+          params: { path: { agent, number }, query: { project } },
           body: { stage, reason },
         })
       ).data,
-    onSuccess: (_, { team, agent }) => {
-      void queryClient.invalidateQueries({ queryKey: keys.agent(team, agent) });
-      void queryClient.invalidateQueries({ queryKey: keys.versions(team, agent) });
-      void queryClient.invalidateQueries({ queryKey: keys.agents(team) });
+    onSuccess: (_, { project, agent }) => {
+      void queryClient.invalidateQueries({ queryKey: keys.agent(project, agent) });
+      void queryClient.invalidateQueries({ queryKey: keys.versions(project, agent) });
+      void queryClient.invalidateQueries({ queryKey: keys.agents });
       void queryClient.invalidateQueries({ queryKey: keys.fleet });
     },
   });
@@ -683,5 +691,157 @@ export function useSetPrices() {
   return useMutation({
     mutationFn: async (body: PriceList): Promise<PriceList> => (await api.PUT('/api/v1/admin/prices', { body })).data!,
     onSuccess: (prices) => queryClient.setQueryData(keys.prices, prices),
+  });
+}
+
+export function useProjects(archived = false) {
+  return useQuery({
+    queryKey: [...keys.projects, archived],
+    queryFn: async (): Promise<Project[]> =>
+      (await api.GET('/api/v1/projects', { params: { query: { archived } } })).data ?? [],
+  });
+}
+
+export function useCreateProject() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: ProjectCreate): Promise<Project> => (await api.POST('/api/v1/projects', { body })).data!,
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: keys.projects }),
+  });
+}
+
+export function useUpdateProject() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ slug, ...body }: ProjectUpdate & { slug: string }): Promise<Project> =>
+      (await api.PATCH('/api/v1/projects/{slug}', { params: { path: { slug } }, body })).data!,
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: keys.projects }),
+  });
+}
+
+export function useAgentDatasets(project: string, agent: string) {
+  return useQuery({
+    queryKey: keys.agentDatasets(project, agent),
+    queryFn: async (): Promise<AgentDatasets> =>
+      (await api.GET('/api/v1/agents/{agent}/datasets', { params: { path: { agent }, query: { project } } })).data!,
+  });
+}
+
+/** A copy of the suite's dataset; the agent's gates read it from now on. */
+export function useNewGoldenSet(project: string, agent: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (name: string): Promise<AgentDatasets> =>
+      (
+        await api.POST('/api/v1/agents/{agent}/datasets', {
+          params: { path: { agent }, query: { project } },
+          body: { name, description: '' },
+        })
+      ).data!,
+    onSuccess: (datasets) => {
+      queryClient.setQueryData(keys.agentDatasets(project, agent), datasets);
+      void queryClient.invalidateQueries({ queryKey: keys.gateSettings(project, agent) });
+      void queryClient.invalidateQueries({ queryKey: ['assets'] });
+    },
+  });
+}
+
+export function useImports() {
+  return useQuery({
+    queryKey: keys.imports,
+    queryFn: async (): Promise<ImportRecord[]> => (await api.GET('/api/v1/imports')).data ?? [],
+  });
+}
+
+export function useImport(id: number | null) {
+  return useQuery({
+    queryKey: keys.traceImport(id ?? 0),
+    enabled: id !== null,
+    queryFn: async (): Promise<ImportDetail> =>
+      (await api.GET('/api/v1/imports/{import_id}', { params: { path: { import_id: id ?? 0 } } })).data!,
+  });
+}
+
+export function useUploadTraces() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ format, file }: { format: TraceFormat; file: File }): Promise<ImportDetail> => {
+      const form = new FormData();
+      form.set('format', format);
+      form.set('file', file);
+      return (
+        await api.POST('/api/v1/imports', {
+          // The form replaces the typed body; the server validates it.
+          body: {} as never,
+          bodySerializer: () => form,
+        })
+      ).data!;
+    },
+    onSuccess: (detail) => {
+      queryClient.setQueryData(keys.traceImport(detail.id), detail);
+      void queryClient.invalidateQueries({ queryKey: keys.imports, exact: true });
+    },
+  });
+}
+
+export function useMapImport(id: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (fields: Record<string, string>): Promise<ImportMapped> =>
+      (await api.PUT('/api/v1/imports/{import_id}/mapping', { params: { path: { import_id: id } }, body: { fields } })).data!,
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: keys.imports }),
+  });
+}
+
+export function useCandidates(id: number, status: CandidateStatus | 'all') {
+  return useQuery({
+    queryKey: keys.candidates(id, status),
+    queryFn: async (): Promise<CandidateRecord[]> =>
+      (
+        await api.GET('/api/v1/imports/{import_id}/candidates', {
+          params: { path: { import_id: id }, query: { status: status === 'all' ? undefined : status, limit: 1000 } },
+        })
+      ).data ?? [],
+  });
+}
+
+export function useUpdateCandidate(importId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      fields,
+      status,
+    }: {
+      id: number;
+      fields?: Record<string, unknown>;
+      status?: 'pending' | 'rejected';
+    }): Promise<CandidateRecord> =>
+      (await api.PATCH('/api/v1/candidates/{candidate_id}', { params: { path: { candidate_id: id } }, body: { fields, status } }))
+        .data!,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [...keys.imports, importId] });
+      void queryClient.invalidateQueries({ queryKey: keys.imports, exact: true });
+    },
+  });
+}
+
+export interface AcceptCandidates {
+  candidate_ids: number[];
+  dataset_id?: number | null;
+  new_dataset_name?: string | null;
+  suite?: string | null;
+  note: string;
+}
+
+export function useAcceptCandidates(importId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: AcceptCandidates): Promise<AcceptResult> =>
+      (await api.POST('/api/v1/imports/{import_id}/accept', { params: { path: { import_id: importId } }, body })).data!,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: keys.imports });
+      void queryClient.invalidateQueries({ queryKey: ['assets'] });
+    },
   });
 }

@@ -15,8 +15,8 @@ const LEAD: Me = {
   ...ME,
   permissions: { support: ['agent.read', 'gate.read', 'gate.run', 'version.create', 'version.stage_candidate', 'version.promote'] },
 };
-const AGENT = { team: 'support', slug: 'refund-bot', type: 'rag', description: '', owner: null, on_call: '', production: 1, latest: 2 };
-const BASE = '/api/v1/teams/support/agents/refund-bot';
+const AGENT = { project: 'support', team: 'support', slug: 'refund-bot', type: 'rag', description: '', owner: null, on_call: '', production: 1, latest: 2 };
+const BASE = '/api/v1/agents/refund-bot';
 const SPEC = {
   model: 'llama3.2:3b',
   prompt: { name: 'refund', version: '1', system: 'Be short.', template: 'Q: {question}' },
@@ -47,7 +47,7 @@ const routes = [
   {
     element: <AppShell />,
     children: [
-      { path: '/agents/:team/:agent', element: <AgentDetailPage /> },
+      { path: '/agents/:project/:agent', element: <AgentDetailPage /> },
       { path: '/gates/compare', element: <GateComparePage /> },
       { path: '/runs/:runId/version', element: <VersionFromRunPage /> },
     ],
@@ -59,7 +59,7 @@ function stub(versions: Version[]): FetchStub {
     .on('GET', '/api/v1/me', 200, LEAD)
     .on('GET', '/api/v1/system/status', 200, STATUS)
     .on('GET', '/api/v1/teams', 200, [{ slug: 'support', name: 'Support', members: {} }])
-    .on('GET', '/api/v1/teams/support/agents', 200, [AGENT])
+    .on('GET', '/api/v1/agents', 200, [AGENT])
     .on('GET', '/api/v1/models', 200, { models: ['llama3.2:3b'], reachable: true })
     .on('GET', '/api/v1/suites', 200, ['rag'])
     .on('GET', BASE, 200, AGENT)
@@ -123,7 +123,8 @@ describe('release flow on the agent page', () => {
 
     expect(await screen.findByText('Gate #5 and gate #9, suite rag@1.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Compare versions/ }));
-    expect(router.state.location.search).toBe('?a=5&b=9');
+    const search = new URLSearchParams(router.state.location.search);
+    expect([search.get('a'), search.get('b')]).toEqual(['5', '9']);
   });
 });
 

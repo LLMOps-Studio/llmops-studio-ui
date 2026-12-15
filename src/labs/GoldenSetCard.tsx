@@ -1,7 +1,7 @@
 import { DatabaseZap } from 'lucide-react';
 import { useState } from 'react';
 import { useAppendAssetRows, useAssets, useCreateAsset } from '../api/queries';
-import { useAccess } from '../auth/session';
+import { useCanWrite } from '../projects/ProjectContext';
 import { Button, Card, CardHeader, ErrorState, SelectField, TextField } from '../components/ui';
 
 const NEW = 'new';
@@ -12,7 +12,7 @@ const NEW = 'new';
  * datasets.
  */
 export function GoldenSetCard({ rows, note, what }: { rows: Record<string, unknown>[]; note: string; what: string }) {
-  const canWrite = useAccess()?.can('asset.write') ?? false;
+  const canWrite = useCanWrite('asset.write');
   const datasets = useAssets('dataset');
   const append = useAppendAssetRows();
   const create = useCreateAsset();

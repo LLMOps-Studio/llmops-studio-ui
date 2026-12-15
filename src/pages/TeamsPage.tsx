@@ -119,6 +119,11 @@ function TeamCard({ team, canManage }: { team: Team; canManage: boolean }) {
         title={
           <>
             {team.name} <Mono className="ml-1 text-ink-muted">{team.slug}</Mono>
+            {!Object.values(team.members).includes('lead') && (
+              <span className="ml-2 rounded-full border border-amber-500/40 px-2 py-0.5 text-xs font-medium text-amber-300" title="Add a lead: only a lead manages the members and the gate settings.">
+                no lead
+              </span>
+            )}
           </>
         }
       />

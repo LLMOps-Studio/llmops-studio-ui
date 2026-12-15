@@ -12,7 +12,7 @@ const RATES = ['json_valid', 'schema_valid', 'enum_valid', 'match', 'determinism
  * them; the server refuses a value that loosens the suite.
  */
 export function GateSettingsCard({ agent }: { agent: Agent }) {
-  const view = useGateSettings(agent.team, agent.slug);
+  const view = useGateSettings(agent.project, agent.slug);
   if (view.isPending) return <Spinner />;
   // A 404 means the suite named like the agent type does not exist yet.
   return <GateSettingsForm key={view.dataUpdatedAt} agent={agent} view={view.data} />;
@@ -20,9 +20,9 @@ export function GateSettingsCard({ agent }: { agent: Agent }) {
 
 function GateSettingsForm({ agent, view }: { agent: Agent; view: GateSettingsView | undefined }) {
   const toast = useToast();
-  const canEdit = useAccess()?.can('agent.update', agent.team) ?? false;
+  const canEdit = useAccess()?.canIn('agent.update', agent.team) ?? false;
   const suites = useSuites();
-  const save = useSaveGateSettings(agent.team, agent.slug);
+  const save = useSaveGateSettings(agent.project, agent.slug);
   const settings = view?.settings;
   const [suite, setSuite] = useState(settings?.suite || view?.suite.split('@')[0] || '');
   const [versionId, setVersionId] = useState<number | null>(settings?.dataset_version_id ?? null);

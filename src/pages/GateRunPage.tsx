@@ -55,12 +55,12 @@ function GateHeader({ gate }: { gate: GateRun }) {
   const start = useStartGate();
   const navigate = useNavigate();
   const toast = useToast();
-  const [team, rest] = gate.version.split('/');
+  const [project, rest] = gate.version.split('/');
   const [agent, number] = rest.split('@v');
 
   const rerun = () =>
     start.mutate(
-      { team, agent, number: Number(number), suite: suiteName(gate.suite), force: true },
+      { project, agent, number: Number(number), suite: suiteName(gate.suite), force: true },
       {
         onSuccess: (next) => navigate(`/gates/${next.id}`),
         onError: (error) => toast(error.message, 'error'),
@@ -78,7 +78,7 @@ function GateHeader({ gate }: { gate: GateRun }) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-ink">
-            <Link to={`/agents/${team}/${agent}?v=${number}`} className="hover:text-primary-300">
+            <Link to={`/agents/${project}/${agent}?v=${number}`} className="hover:text-primary-300">
               <Mono className="text-2xl">{gate.version}</Mono>
             </Link>
             {gate.baseline && (
@@ -105,7 +105,7 @@ function GateHeader({ gate }: { gate: GateRun }) {
           <Button onClick={() => new GateReport(gate).download()} disabled={gate.verdict === null}>
             <Download aria-hidden className="size-4" /> Report.md
           </Button>
-          {access?.can('gate.run', team) && (
+          {access?.canIn('gate.run', access.teamOf(project)) && (
             <Button onClick={rerun} busy={start.isPending} disabled={gate.verdict === null}>
               <RotateCw aria-hidden className="size-4" /> Re-run
             </Button>

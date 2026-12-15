@@ -220,14 +220,15 @@ describe('getting started', () => {
     window.localStorage.clear();
     stub()
       .on('GET', '/api/v1/teams', 200, [{ slug: 'support', name: 'Support', members: {} }])
-      .on('GET', '/api/v1/teams/support/agents', 200, [])
+      .on('GET', '/api/v1/agents', 200, [])
       .on('GET', '/api/v1/fleet', 200, [])
       .on('GET', '/api/v1/gates', 200, [])
       .install();
     renderRoutes(routes, '/fleet');
     expect(await screen.findByText('Getting started · 1 of 5 done')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /2\. Register an agent/ })).toHaveAttribute('href', '/agents');
-    expect(screen.getByRole('link', { name: 'create a team' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /1\. Choose a project/ })).toHaveAttribute('href', '/projects');
+    expect(screen.getByRole('link', { name: 'register an agent' })).toBeInTheDocument();
   });
 });
 
