@@ -1,11 +1,12 @@
 import { useSearchParams } from 'react-router';
-import { useAsset, useAssets, useDatasetSample, useDatasets } from '../api/queries';
+import { useAsset, useAssets, useDatasetSample, useDatasets, useMarkOfficial, useProjects } from '../api/queries';
 import type { AssetDetail, AssetKind } from '../api/types';
 import { RowEditor } from '../assets/RowEditor';
 import { UploadForm } from '../assets/UploadForm';
 import { TraceImports } from '../imports/TraceImports';
 import { useCanWrite } from '../projects/ProjectContext';
-import { Card, CardHeader, EmptyState, ErrorState, Mono, PageHeader, Spinner, Table, Td, Th } from '../components/ui';
+import { useAccess } from '../auth/session';
+import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, PageHeader, Spinner, Table, Td, Th, useToast } from '../components/ui';
 import { Page } from '../layout/AppShell';
 import { formatDate } from '../lib/format';
 import { cn } from '../lib/utils';
@@ -102,6 +103,7 @@ function Assets({ kind }: { kind: AssetKind }) {
                 >
                   <Td>
                     <Mono>{asset.name}</Mono>
+                    {asset.official && <span className="ml-2 rounded-full bg-pass-bg px-2 py-0.5 text-xs text-pass">official v{asset.official}</span>}
                   </Td>
                   <Td>{asset.versions}</Td>
                   <Td>{kind === 'dataset' ? asset.latest?.rows : asset.latest?.media_type}</Td>
@@ -127,6 +129,20 @@ function Assets({ kind }: { kind: AssetKind }) {
 }
 
 function Versions({ asset, selected, onSelect }: { asset: AssetDetail; selected: number | null; onSelect: (number: number) => void }) {
+  const access = useAccess();
+  const projects = useProjects();
+  const mark = useMarkOfficial(asset.id);
+  const toast = useToast();
+  const team = projects.data?.find((project) => project.slug === asset.project)?.team ?? null;
+  const canMark = asset.kind === 'dataset' && (access?.canIn('dataset.mark_official', team, asset.project) ?? false);
+  const setOfficial = (version: number | null) =>
+    mark.mutate(
+      { version, reason: '' },
+      {
+        onSuccess: () => toast(version === null ? `${asset.name} has no official version.` : `${asset.name} v${version} is official.`, 'success'),
+        onError: (error) => toast(error.message, 'error'),
+      },
+    );
   return (
     <Card>
       <CardHeader title={`${asset.name} · versions`} />
@@ -139,6 +155,7 @@ function Versions({ asset, selected, onSelect }: { asset: AssetDetail; selected:
             <Th>Note</Th>
             <Th>Gates of</Th>
             <Th>Created</Th>
+            {asset.kind === 'dataset' && <Th>Official</Th>}
           </tr>
         </thead>
         <tbody>
@@ -162,6 +179,26 @@ function Versions({ asset, selected, onSelect }: { asset: AssetDetail; selected:
                 {formatDate(version.created_at)}
                 {version.created_by ? ` · ${version.created_by}` : ''}
               </Td>
+              {asset.kind === 'dataset' && (
+                <Td onClick={(event) => event.stopPropagation()}>
+                  {asset.official === version.number ? (
+                    <span className="inline-flex items-center gap-2">
+                      <span className="rounded-full bg-pass-bg px-2 py-0.5 text-xs text-pass">official</span>
+                      {canMark && (
+                        <Button size="sm" variant="ghost" busy={mark.isPending} onClick={() => setOfficial(null)}>
+                          Clear
+                        </Button>
+                      )}
+                    </span>
+                  ) : (
+                    canMark && (
+                      <Button size="sm" variant="ghost" busy={mark.isPending} onClick={() => setOfficial(version.number)}>
+                        Make official
+                      </Button>
+                    )
+                  )}
+                </Td>
+              )}
             </tr>
           ))}
         </tbody>

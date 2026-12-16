@@ -14,7 +14,7 @@ export function VersionFromRunPage() {
   const draft = useVersionSpecDraft(runId);
   const agents = useAgents();
   const [chosen, setChosen] = useState('');
-  const writable = (agents.data ?? []).filter((agent) => access?.canIn('version.create', agent.team ?? null));
+  const writable = (agents.data ?? []).filter((agent) => access?.canIn('version.create', agent.team ?? null, agent.project));
   const agent = writable.find((item) => `${item.project}/${item.slug}` === chosen);
 
   return (

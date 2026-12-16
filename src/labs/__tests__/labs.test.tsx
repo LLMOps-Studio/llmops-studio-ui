@@ -23,7 +23,7 @@ function lastBody(fetch: FetchStub, path: string): Promise<Record<string, unknow
 
 describe('lab shell', () => {
   it('links the API docs and the Studio node', async () => {
-    stub().on('POST', '/review', 200, {}).install();
+    stub().on('POST', '/api/v1/labs/review/review', 200, {}).install();
     renderRoutes([{ path: '/', element: <ReviewLab /> }], '/');
     expect(screen.getByRole('link', { name: /API docs/ })).toHaveAttribute('href', 'http://localhost:8005/docs');
     expect(screen.getByRole('link', { name: /Open as Studio node/ })).toHaveAttribute('href', '/studio?add=code_review');
@@ -33,7 +33,7 @@ describe('lab shell', () => {
 
 describe('review lab', () => {
   it('shows tool and model findings by line with their source, the steps and the summary', async () => {
-    const fetch = stub().on('POST', '/review', 200, {
+    const fetch = stub().on('POST', '/api/v1/labs/review/review', 200, {
       review: 'Block this change.',
       model: 'llama3.2:3b',
       findings: [
@@ -59,13 +59,13 @@ describe('review lab', () => {
     expect(screen.getByText('1 finding · 0.12 s')).toBeInTheDocument();
     expect(screen.getByText('1 finding · 13 s')).toBeInTheDocument();
     expect(screen.getByText('Block this change.')).toBeInTheDocument();
-    expect((await lastBody(fetch, '/review')).model).toBe('llama3.2:3b');
+    expect((await lastBody(fetch, '/api/v1/labs/review/review')).model).toBe('llama3.2:3b');
   });
 
   it('says so when the lab does not answer', async () => {
     stub().install();
     vi.stubGlobal('fetch', async (input: Request) => {
-      if (new URL(input.url).port === '8005') throw new TypeError('Failed to fetch');
+      if (new URL(input.url).pathname.startsWith('/api/v1/labs/review')) throw new TypeError('Failed to fetch');
       return new Response(JSON.stringify(MODELS), { status: 200 });
     });
     renderRoutes([{ path: '/', element: <ReviewLab /> }], '/');
@@ -82,16 +82,16 @@ describe('prompt lab', () => {
 
   it('runs the stored version five times and shows how many outputs match', async () => {
     const fetch = stub()
-      .on('GET', '/prompts', 200, VERSIONS)
-      .on('GET', '/leaderboard', 200, [])
-      .on('GET', '/diff', 200, { base: 'v1', head: 'v2', lines: [{ op: '-', text: 'A' }, { op: '+', text: 'B' }] })
-      .on('POST', '/run', 200, { outputs: ['No.', 'No.', 'No.', 'No.', 'Yes.'], identical: 4, latency_p50_s: 0.71, model: 'llama3.2:3b' });
+      .on('GET', '/api/v1/labs/prompt/prompts', 200, VERSIONS)
+      .on('GET', '/api/v1/labs/prompt/leaderboard', 200, [])
+      .on('GET', '/api/v1/labs/prompt/diff', 200, { base: 'v1', head: 'v2', lines: [{ op: '-', text: 'A' }, { op: '+', text: 'B' }] })
+      .on('POST', '/api/v1/labs/prompt/run', 200, { outputs: ['No.', 'No.', 'No.', 'No.', 'Yes.'], identical: 4, latency_p50_s: 0.71, model: 'llama3.2:3b' });
     fetch.install();
     renderRoutes([{ path: '/', element: <PromptLab /> }], '/');
 
     await userEvent.click(await screen.findByRole('button', { name: /Run 5×/ }));
     expect(await screen.findByText('4 / 5 identical')).toBeInTheDocument();
-    expect(await lastBody(fetch, '/run')).toMatchObject({ version: 'v2', repeats: 5 });
+    expect(await lastBody(fetch, '/api/v1/labs/prompt/run')).toMatchObject({ version: 'v2', repeats: 5 });
     expect(screen.getByText('No scores yet.')).toBeInTheDocument();
     expect(await screen.findByText('+ B')).toBeInTheDocument();
   });
@@ -107,10 +107,10 @@ describe('prompt lab', () => {
       latest: { number: 1, system: '', template: 'B {context} {question} Be short.', variables: ['context', 'question'], content_hash: 'h', note: '', created_by: 'admin', created_at: '2026-12-08T10:00:00Z' },
     };
     const fetch = stub()
-      .on('GET', '/prompts', 200, VERSIONS)
-      .on('GET', '/leaderboard', 200, [])
-      .on('GET', '/diff', 200, { base: 'v1', head: 'v2', lines: [] })
-      .on('POST', '/run', 200, { outputs: ['x'], identical: 1, latency_p50_s: 0.5, model: 'm' })
+      .on('GET', '/api/v1/labs/prompt/prompts', 200, VERSIONS)
+      .on('GET', '/api/v1/labs/prompt/leaderboard', 200, [])
+      .on('GET', '/api/v1/labs/prompt/diff', 200, { base: 'v1', head: 'v2', lines: [] })
+      .on('POST', '/api/v1/labs/prompt/run', 200, { outputs: ['x'], identical: 1, latency_p50_s: 0.5, model: 'm' })
       .on('GET', '/api/v1/prompts', 200, [])
       .on('POST', '/api/v1/prompts', 201, { ...saved, history: [saved.latest] });
     fetch.install();
@@ -119,7 +119,7 @@ describe('prompt lab', () => {
     await userEvent.type(template, ' Be short.');
     await userEvent.click(screen.getByRole('button', { name: /Run once/ }));
     await screen.findByText('1 / 1 identical');
-    const body = await lastBody(fetch, '/run');
+    const body = await lastBody(fetch, '/api/v1/labs/prompt/run');
     expect(body.version).toBeUndefined();
     expect(body.template).toBe('B {context} {question} Be short.');
 
@@ -127,13 +127,13 @@ describe('prompt lab', () => {
     expect(await screen.findByText(/Saved as rag-answer v1 in Prompts/)).toBeInTheDocument();
     const post = fetch.requests.find((request) => request.method === 'POST' && new URL(request.url).pathname === '/api/v1/prompts')!;
     expect(await post.clone().json()).toMatchObject({ name: 'rag-answer', template: 'B {context} {question} Be short.' });
-    expect(fetch.requests.some((request) => request.method === 'POST' && new URL(request.url).pathname === '/prompts')).toBe(false);
+    expect(fetch.requests.some((request) => request.method === 'POST' && new URL(request.url).pathname === '/api/v1/labs/prompt/prompts')).toBe(false);
   });
 });
 
 describe('schema lab', () => {
   it('extracts with the built schema and checks the output against it', async () => {
-    const fetch = stub().on('POST', '/extract', 200, {
+    const fetch = stub().on('POST', '/api/v1/labs/schema/extract', 200, {
       extracted_data: { customer: 'Dana Kim', priority: 'urgent', order_id: 'ORD-88213' },
       model: 'llama3.2:3b',
       latency_s: 0.48,
@@ -143,13 +143,13 @@ describe('schema lab', () => {
     await userEvent.click(screen.getByRole('button', { name: /Extract/ }));
 
     expect(await screen.findByText('Wrong or missing: priority')).toBeInTheDocument();
-    const body = await lastBody(fetch, '/extract');
+    const body = await lastBody(fetch, '/api/v1/labs/schema/extract');
     expect(body.schema_fields).toContainEqual(expect.objectContaining({ name: 'priority', type: 'enum', enum_values: ['low', 'medium', 'high'] }));
   });
 
   it('shows the empty-input refusal rate with its interval', async () => {
     stub()
-      .on('POST', '/probe/empty-input', 200, {
+      .on('POST', '/api/v1/labs/schema/probe/empty-input', 200, {
         model: 'm',
         n: 2,
         refused: 1,
@@ -181,8 +181,8 @@ describe('schema lab', () => {
 describe('memory lab', () => {
   it('chats, shows saved facts and sends feedback', async () => {
     const fetch = stub()
-      .on('POST', '/chat', 200, { response: 'Nice to meet you, Elif.', session_id: 's', saved_fact: 'name = Elif', recalled_facts: [] })
-      .on('POST', '/feedback', 200, { id: 1, session_id: 's', rating: 1 });
+      .on('POST', '/api/v1/labs/memory/chat', 200, { response: 'Nice to meet you, Elif.', session_id: 's', saved_fact: 'name = Elif', recalled_facts: [] })
+      .on('POST', '/api/v1/labs/memory/feedback', 200, { id: 1, session_id: 's', rating: 1 });
     fetch.install();
     renderRoutes([{ path: '/', element: <MemoryLab /> }], '/');
     await userEvent.click(screen.getByRole('button', { name: /Send/ }));
@@ -190,7 +190,7 @@ describe('memory lab', () => {
     expect(await screen.findByText('Nice to meet you, Elif.')).toBeInTheDocument();
     expect(screen.getByText('name = Elif')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Accurate/ }));
-    expect(await lastBody(fetch, '/feedback')).toMatchObject({ rating: 1, ai_response: 'Nice to meet you, Elif.' });
+    expect(await lastBody(fetch, '/api/v1/labs/memory/feedback')).toMatchObject({ rating: 1, ai_response: 'Nice to meet you, Elif.' });
   });
 
   it('adds turns marked wrong to a dataset as a new version', async () => {
@@ -199,8 +199,8 @@ describe('memory lab', () => {
     const fetch = stub()
       .on('GET', '/api/v1/me', 200, writer)
       .on('GET', '/api/v1/assets', 200, [golden])
-      .on('POST', '/chat', 200, { response: 'You live in Ankara.', session_id: 's', saved_fact: null, recalled_facts: [] })
-      .on('POST', '/feedback', 200, { id: 1, session_id: 's', rating: -1 })
+      .on('POST', '/api/v1/labs/memory/chat', 200, { response: 'You live in Ankara.', session_id: 's', saved_fact: null, recalled_facts: [] })
+      .on('POST', '/api/v1/labs/memory/feedback', 200, { id: 1, session_id: 's', rating: -1 })
       .on('POST', '/api/v1/assets/4/rows:append', 201, { number: 3, rows: 5, created: true });
     fetch.install();
     renderRoutes([{ path: '/', element: <MemoryLab /> }], '/');
@@ -223,7 +223,7 @@ describe('memory lab', () => {
 
   it('warns that a small n gives a wide interval', async () => {
     stub()
-      .on('POST', '/consistency', 200, {
+      .on('POST', '/api/v1/labs/memory/consistency', 200, {
         turn_results: [{ scenario_name: 'name', turn_index: 2, message: 'What is my name?', response: 'Elif', expected_facts: ['Elif'], consistent: true }],
         consistent_count: 3,
         total_recall_turns: 3,
@@ -262,7 +262,7 @@ describe('rag lab', () => {
       quality,
       pareto,
     });
-    const fetch = stub().on('POST', '/benchmark', 200, { experiment_name: 'x', best_run: 'chunk_400', results: [row(200, 0.7, false), row(400, 0.9, true)] });
+    const fetch = stub().on('POST', '/api/v1/labs/rag/benchmark', 200, { experiment_name: 'x', best_run: 'chunk_400', results: [row(200, 0.7, false), row(400, 0.9, true)] });
     fetch.install();
     renderRoutes([{ path: '/', element: <RagLab /> }], '/');
     const run = screen.getByRole('button', { name: /Run grid · 2 configs/ });
@@ -275,7 +275,7 @@ describe('rag lab', () => {
     // The best configuration is a KPI and the top row of the leaderboard.
     expect(await screen.findAllByText('400 / 20')).toHaveLength(2);
     expect(screen.getAllByRole('row')[1]).toHaveTextContent('400 / 20');
-    expect(await lastBody(fetch, '/benchmark')).toMatchObject({
+    expect(await lastBody(fetch, '/api/v1/labs/rag/benchmark')).toMatchObject({
       chunk_sizes: [200, 400],
       chunk_overlaps: [20],
       models: ['llama3.2:3b'],
@@ -292,7 +292,7 @@ describe('rag lab', () => {
       .on('GET', '/api/v1/assets', 200, [corpus])
       .on('GET', '/api/v1/assets/9', 200, { ...corpus, history: [version] })
       .on('GET', '/api/v1/assets/9/versions/1/file', 200, 'Refunds take 30 days.')
-      .on('POST', '/extract-document', 200, { filename: 'policy-v1.txt', characters: 21, text: 'Refunds take 30 days.' });
+      .on('POST', '/api/v1/labs/rag/extract-document', 200, { filename: 'policy-v1.txt', characters: 21, text: 'Refunds take 30 days.' });
     fetch.install();
     renderRoutes([{ path: '/', element: <RagLab /> }], '/');
     await userEvent.selectOptions(await screen.findByLabelText('Saved corpus'), 'policy');
@@ -300,8 +300,8 @@ describe('rag lab', () => {
 
     expect(await screen.findByText(/policy v1 · sha ab12cd34ef56 · 21 characters/)).toBeInTheDocument();
     expect(screen.getByLabelText('Knowledge text')).toHaveValue('Refunds take 30 days.');
-    const sent = fetch.requests.find((request) => new URL(request.url).pathname === '/extract-document')!;
-    expect(new URL(sent.url).port).toBe('8002');
+    const sent = fetch.requests.find((request) => new URL(request.url).pathname === '/api/v1/labs/rag/extract-document')!;
+    expect(new URL(sent.url).origin).toBe(window.location.origin);
   });
 
   it('parses the number lists', () => {

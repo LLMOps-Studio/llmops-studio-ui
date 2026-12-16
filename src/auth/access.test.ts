@@ -9,6 +9,8 @@ const engineer: Me = {
   roles: { support: 'engineer' },
   permissions: { support: ['gate.run', 'version.read'] },
   admin_permissions: [],
+  project_roles: {},
+  project_permissions: {},
 };
 
 describe('Access', () => {

@@ -9,6 +9,8 @@ export const ME: Me = {
   roles: { support: 'lead' },
   permissions: { support: ['agent.read', 'gate.read', 'gate.run', 'version.promote'] },
   admin_permissions: [],
+  project_roles: {},
+  project_permissions: {},
 };
 
 export const FAILED_GATE: GateRun = {
@@ -99,5 +101,7 @@ export const PROJECTS: Project[] = [
     archived: false,
     created_at: '2026-12-15T10:00:00Z',
     counts: { agents: 1, datasets: 0, corpora: 0, prompts: 0, workflows: 0 },
+    member: true,
+    role: 'lead',
   },
 ];

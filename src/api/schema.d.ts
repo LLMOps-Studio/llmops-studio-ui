@@ -45,6 +45,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/provider-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Access
+         * @description The providers that only some projects may use.
+         */
+        get: operations["access_api_v1_admin_provider_access_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/provider-access/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Access
+         * @description Open a provider to some projects only, or to every project
+         *     (``projects`` null). Audit: provider.projects.
+         */
+        put: operations["set_access_api_v1_admin_provider_access__provider__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/providers": {
         parameters: {
             query?: never;
@@ -267,6 +308,27 @@ export interface paths {
         /** Get Asset */
         get: operations["get_asset_api_v1_assets__asset_id__get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{asset_id}/official": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark Official
+         * @description Mark the official version of a golden set, or none (``version``
+         *     null). Project lead; audit: asset.official.
+         */
+        put: operations["mark_official_api_v1_assets__asset_id__official_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -761,6 +823,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Notes
+         * @description The notes of ``?project=``, oldest first; ``target_kind`` and
+         *     ``target`` narrow them to one agent, version, gate or dataset version.
+         */
+        get: operations["list_notes_api_v1_notes_get"];
+        put?: never;
+        /**
+         * Add
+         * @description Add a note (reviewer or more). Audit: note.create.
+         */
+        post: operations["add_api_v1_notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/observability": {
         parameters: {
             query?: never;
@@ -819,6 +906,73 @@ export interface paths {
         head?: never;
         /** Update */
         patch: operations["update_api_v1_projects__slug__patch"];
+        trace?: never;
+    };
+    "/api/v1/projects/{slug}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Activity
+         * @description Who did what in the project, newest first. ``kind``: gate,
+         *     version, agent, asset, prompt, workflow, run, project, provider.
+         *     ``before``: entries older than this id (the next page).
+         */
+        get: operations["activity_api_v1_projects__slug__activity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{slug}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Members
+         * @description The team leads (a lead in every project of the team) and the
+         *     members of a team project.
+         */
+        get: operations["members_api_v1_projects__slug__members_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{slug}/members/{username}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Member
+         * @description Give a member of the project's team a role in the project.
+         */
+        put: operations["set_member_api_v1_projects__slug__members__username__put"];
+        post?: never;
+        /**
+         * Remove Member
+         * @description Remove the user's project role; the user stays in the team.
+         */
+        delete: operations["remove_member_api_v1_projects__slug__members__username__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/prompts": {
@@ -1564,6 +1718,9 @@ export interface components {
             expires_in_days: number | null;
             /** Name */
             name: string;
+            /** Project */
+            project?: string | null;
+            role?: components["schemas"]["ProjectRole"] | null;
         };
         /** ApiKeyCreated */
         ApiKeyCreated: {
@@ -1582,8 +1739,11 @@ export interface components {
             name: string;
             /** Prefix */
             prefix: string;
+            /** Project */
+            project?: string | null;
             /** Revoked At */
             revoked_at: string | null;
+            role?: components["schemas"]["ProjectRole"] | null;
         };
         /** ApiKeyRecord */
         ApiKeyRecord: {
@@ -1600,8 +1760,11 @@ export interface components {
             name: string;
             /** Prefix */
             prefix: string;
+            /** Project */
+            project?: string | null;
             /** Revoked At */
             revoked_at: string | null;
+            role?: components["schemas"]["ProjectRole"] | null;
         };
         /**
          * AppendRows
@@ -1636,6 +1799,8 @@ export interface components {
             latest: components["schemas"]["AssetVersionRecord"] | null;
             /** Name */
             name: string;
+            /** Official */
+            official?: number | null;
             /** Project */
             project: string;
             /** Versions */
@@ -1661,6 +1826,8 @@ export interface components {
             latest: components["schemas"]["AssetVersionRecord"] | null;
             /** Name */
             name: string;
+            /** Official */
+            official?: number | null;
             /** Project */
             project: string;
             /** Versions */
@@ -2053,6 +2220,8 @@ export interface components {
         GateSettings: {
             /** Dataset Version Id */
             dataset_version_id?: number | null;
+            /** Margin */
+            margin?: number | null;
             /** P95 Max S */
             p95_max_s?: number | null;
             /** Rates */
@@ -2074,6 +2243,8 @@ export interface components {
             settings: components["schemas"]["GateSettings"];
             /** Suite */
             suite: string;
+            /** Suite Margin */
+            suite_margin?: number | null;
             /** Suite P95 Max S */
             suite_p95_max_s: number | null;
             /** Suite Rates */
@@ -2287,6 +2458,20 @@ export interface components {
             permissions: {
                 [key: string]: string[];
             };
+            /**
+             * Project Permissions
+             * @default {}
+             */
+            project_permissions: {
+                [key: string]: string[];
+            };
+            /**
+             * Project Roles
+             * @default {}
+             */
+            project_roles: {
+                [key: string]: components["schemas"]["ProjectRole"];
+            };
             /** Roles */
             roles: {
                 [key: string]: components["schemas"]["Role"];
@@ -2450,6 +2635,38 @@ export interface components {
          * @enum {string}
          */
         NodeRunStatus: "pending" | "running" | "succeeded" | "failed" | "skipped";
+        /** NoteCreate */
+        NoteCreate: {
+            /** Body */
+            body: string;
+            /** Target */
+            target: string;
+            target_kind: components["schemas"]["NoteTarget"];
+        };
+        /** NoteRecord */
+        NoteRecord: {
+            /** Author */
+            author: string | null;
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: number;
+            /** Project */
+            project: string;
+            /** Target */
+            target: string;
+            target_kind: components["schemas"]["NoteTarget"];
+        };
+        /**
+         * NoteTarget
+         * @enum {string}
+         */
+        NoteTarget: "agent" | "version" | "gate" | "dataset_version";
         /** ObservabilityReport */
         ObservabilityReport: {
             /** Reachable */
@@ -2465,6 +2682,19 @@ export interface components {
              * @default since the gateway started
              */
             window: string;
+        };
+        /**
+         * OfficialMark
+         * @description Mark one version of a golden set official, or none (null).
+         */
+        OfficialMark: {
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Version */
+            version?: number | null;
         };
         /**
          * PairedSettings
@@ -2550,6 +2780,23 @@ export interface components {
          * @enum {string}
          */
         ProjectKind: "personal" | "team";
+        /** ProjectMember */
+        ProjectMember: {
+            /** Display Name */
+            display_name: string;
+            role: components["schemas"]["ProjectRole"];
+            /**
+             * Team Lead
+             * @default false
+             */
+            team_lead: boolean;
+            /** Username */
+            username: string;
+        };
+        /** ProjectMemberSet */
+        ProjectMemberSet: {
+            role: components["schemas"]["ProjectRole"];
+        };
         /** ProjectRecord */
         ProjectRecord: {
             /** Archived */
@@ -2563,15 +2810,28 @@ export interface components {
             /** Description */
             description: string;
             kind: components["schemas"]["ProjectKind"];
+            /**
+             * Member
+             * @default true
+             */
+            member: boolean;
             /** Name */
             name: string;
             /** Owner */
             owner: string | null;
+            role?: components["schemas"]["ProjectRole"] | null;
             /** Slug */
             slug: string;
             /** Team */
             team: string | null;
         };
+        /**
+         * ProjectRole
+         * @description A role in one team project. A team member without one sees the
+         *     project's name only. Each role may do all that the roles before it may.
+         * @enum {string}
+         */
+        ProjectRole: "viewer" | "reviewer" | "engineer" | "lead";
         /** ProjectUpdate */
         ProjectUpdate: {
             /** Archived */
@@ -2768,6 +3028,26 @@ export interface components {
             variables: string[];
         };
         /**
+         * ProviderAccess
+         * @description The projects that may use a provider. None: every project.
+         */
+        ProviderAccess: {
+            /** Projects */
+            projects?: string[] | null;
+            /** Provider */
+            provider: string;
+        };
+        /** ProviderAccessChange */
+        ProviderAccessChange: {
+            /** Projects */
+            projects?: string[] | null;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
+        /**
          * ProviderPrice
          * @description Price per 1M tokens, in the currency the admin uses. 0: free.
          */
@@ -2906,6 +3186,7 @@ export interface components {
         };
         /**
          * Role
+         * @description A role in a team. A team lead is a lead in every project of the team.
          * @enum {string}
          */
         Role: "viewer" | "engineer" | "lead";
@@ -3730,6 +4011,61 @@ export interface operations {
             };
         };
     };
+    access_api_v1_admin_provider_access_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderAccess"][];
+                };
+            };
+        };
+    };
+    set_access_api_v1_admin_provider_access__provider__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProviderAccessChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderAccess"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     providers_api_v1_admin_providers_get: {
         parameters: {
             query?: never;
@@ -4280,6 +4616,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_official_api_v1_assets__asset_id__official_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfficialMark"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -5114,6 +5485,74 @@ export interface operations {
             };
         };
     };
+    list_notes_api_v1_notes_get: {
+        parameters: {
+            query?: {
+                project?: string | null;
+                target_kind?: components["schemas"]["NoteTarget"] | null;
+                target?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteRecord"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_api_v1_notes_post: {
+        parameters: {
+            query?: {
+                project?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     observability_api_v1_observability_get: {
         parameters: {
             query?: never;
@@ -5252,6 +5691,139 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProjectRecord"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activity_api_v1_projects__slug__activity_get: {
+        parameters: {
+            query?: {
+                user?: string | null;
+                kind?: string | null;
+                before?: number | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditEntry"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    members_api_v1_projects__slug__members_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectMember"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_member_api_v1_projects__slug__members__username__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectMemberSet"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectMember"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_member_api_v1_projects__slug__members__username__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

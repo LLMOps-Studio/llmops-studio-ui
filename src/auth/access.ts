@@ -23,11 +23,22 @@ export class Access {
   }
 
   /**
-   * In a project: by the team role in a team project (team is its team);
-   * everything in a personal project, which only its owner sees.
+   * In a project: everything in a personal project (team null), which only
+   * its owner sees. In a team project: a team lead may do everything; the
+   * others what their project role allows. Without ``project`` the team
+   * role decides (old callers).
    */
-  canIn(permission: string, team: string | null): boolean {
-    return team === null || this.can(permission, team);
+  canIn(permission: string, team: string | null, project?: string): boolean {
+    if (team === null || this.me.is_admin) return true;
+    if (project === undefined || this.me.roles[team] === 'lead') return this.can(permission, team);
+    return (this.me.project_permissions?.[project] ?? []).includes(permission);
+  }
+
+  /** The user's role in a team project; undefined: the name only. */
+  projectRole(project: string, team: string | null): string | undefined {
+    if (team === null) return undefined;
+    if (this.me.roles[team] === 'lead') return 'lead';
+    return this.me.project_roles?.[project];
   }
 
   /**

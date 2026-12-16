@@ -390,6 +390,27 @@
             "minLength": 1,
             "title": "Name",
             "type": "string"
+          },
+          "project": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRole"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -441,6 +462,17 @@
             "title": "Prefix",
             "type": "string"
           },
+          "project": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project"
+          },
           "revoked_at": {
             "anyOf": [
               {
@@ -452,6 +484,16 @@
               }
             ],
             "title": "Revoked At"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRole"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -505,6 +547,17 @@
             "title": "Prefix",
             "type": "string"
           },
+          "project": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project"
+          },
           "revoked_at": {
             "anyOf": [
               {
@@ -516,6 +569,16 @@
               }
             ],
             "title": "Revoked At"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRole"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -594,6 +657,17 @@
             "title": "Name",
             "type": "string"
           },
+          "official": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official"
+          },
           "project": {
             "title": "Project",
             "type": "string"
@@ -656,6 +730,17 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "official": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official"
           },
           "project": {
             "title": "Project",
@@ -1706,6 +1791,19 @@
             ],
             "title": "Dataset Version Id"
           },
+          "margin": {
+            "anyOf": [
+              {
+                "exclusiveMaximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin"
+          },
           "p95_max_s": {
             "anyOf": [
               {
@@ -1753,6 +1851,17 @@
           "suite": {
             "title": "Suite",
             "type": "string"
+          },
+          "suite_margin": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suite Margin"
           },
           "suite_p95_max_s": {
             "anyOf": [
@@ -2419,6 +2528,25 @@
             "title": "Permissions",
             "type": "object"
           },
+          "project_permissions": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "default": {},
+            "title": "Project Permissions",
+            "type": "object"
+          },
+          "project_roles": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ProjectRole"
+            },
+            "default": {},
+            "title": "Project Roles",
+            "type": "object"
+          },
           "roles": {
             "additionalProperties": {
               "$ref": "#/components/schemas/Role"
@@ -2846,6 +2974,92 @@
         "title": "NodeRunStatus",
         "type": "string"
       },
+      "NoteCreate": {
+        "properties": {
+          "body": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Body",
+            "type": "string"
+          },
+          "target": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Target",
+            "type": "string"
+          },
+          "target_kind": {
+            "$ref": "#/components/schemas/NoteTarget"
+          }
+        },
+        "required": [
+          "target_kind",
+          "target",
+          "body"
+        ],
+        "title": "NoteCreate",
+        "type": "object"
+      },
+      "NoteRecord": {
+        "properties": {
+          "author": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "project": {
+            "title": "Project",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "target_kind": {
+            "$ref": "#/components/schemas/NoteTarget"
+          }
+        },
+        "required": [
+          "id",
+          "project",
+          "target_kind",
+          "target",
+          "author",
+          "body",
+          "created_at"
+        ],
+        "title": "NoteRecord",
+        "type": "object"
+      },
+      "NoteTarget": {
+        "enum": [
+          "agent",
+          "version",
+          "gate",
+          "dataset_version"
+        ],
+        "title": "NoteTarget",
+        "type": "string"
+      },
       "ObservabilityReport": {
         "properties": {
           "reachable": {
@@ -2893,6 +3107,31 @@
           "runs"
         ],
         "title": "ObservabilityReport",
+        "type": "object"
+      },
+      "OfficialMark": {
+        "description": "Mark one version of a golden set official, or none (null).",
+        "properties": {
+          "reason": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Reason",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "title": "OfficialMark",
         "type": "object"
       },
       "PairedSettings": {
@@ -3062,6 +3301,45 @@
         "title": "ProjectKind",
         "type": "string"
       },
+      "ProjectMember": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/ProjectRole"
+          },
+          "team_lead": {
+            "default": false,
+            "title": "Team Lead",
+            "type": "boolean"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "display_name",
+          "role"
+        ],
+        "title": "ProjectMember",
+        "type": "object"
+      },
+      "ProjectMemberSet": {
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/ProjectRole"
+          }
+        },
+        "required": [
+          "role"
+        ],
+        "title": "ProjectMemberSet",
+        "type": "object"
+      },
       "ProjectRecord": {
         "properties": {
           "archived": {
@@ -3083,6 +3361,11 @@
           "kind": {
             "$ref": "#/components/schemas/ProjectKind"
           },
+          "member": {
+            "default": true,
+            "title": "Member",
+            "type": "boolean"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -3097,6 +3380,16 @@
               }
             ],
             "title": "Owner"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRole"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "slug": {
             "title": "Slug",
@@ -3127,6 +3420,17 @@
         ],
         "title": "ProjectRecord",
         "type": "object"
+      },
+      "ProjectRole": {
+        "description": "A role in one team project. A team member without one sees the\nproject's name only. Each role may do all that the roles before it may.",
+        "enum": [
+          "viewer",
+          "reviewer",
+          "engineer",
+          "lead"
+        ],
+        "title": "ProjectRole",
+        "type": "string"
       },
       "ProjectUpdate": {
         "properties": {
@@ -3607,6 +3911,63 @@
         "title": "PromptVersionRecord",
         "type": "object"
       },
+      "ProviderAccess": {
+        "description": "The projects that may use a provider. None: every project.",
+        "properties": {
+          "projects": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projects"
+          },
+          "provider": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider"
+        ],
+        "title": "ProviderAccess",
+        "type": "object"
+      },
+      "ProviderAccessChange": {
+        "properties": {
+          "projects": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 500,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projects"
+          },
+          "reason": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "title": "ProviderAccessChange",
+        "type": "object"
+      },
       "ProviderPrice": {
         "description": "Price per 1M tokens, in the currency the admin uses. 0: free.",
         "properties": {
@@ -3944,6 +4305,7 @@
         "type": "object"
       },
       "Role": {
+        "description": "A role in a team. A team lead is a lead in every project of the team.",
         "enum": [
           "viewer",
           "engineer",
@@ -5864,6 +6226,89 @@
         ]
       }
     },
+    "/api/v1/admin/provider-access": {
+      "get": {
+        "description": "The providers that only some projects may use.",
+        "operationId": "access_api_v1_admin_provider_access_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderAccess"
+                  },
+                  "title": "Response Access Api V1 Admin Provider Access Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Access",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/provider-access/{provider}": {
+      "put": {
+        "description": "Open a provider to some projects only, or to every project\n(``projects`` null). Audit: provider.projects.",
+        "operationId": "set_access_api_v1_admin_provider_access__provider__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "title": "Provider",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderAccessChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderAccess"
+                  },
+                  "title": "Response Set Access Api V1 Admin Provider Access  Provider  Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Access",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/v1/admin/providers": {
       "get": {
         "description": "Providers of the gateway: key set or not (never the key), egress.",
@@ -6892,6 +7337,59 @@
           }
         },
         "summary": "Get Asset",
+        "tags": [
+          "assets"
+        ]
+      }
+    },
+    "/api/v1/assets/{asset_id}/official": {
+      "put": {
+        "description": "Mark the official version of a golden set, or none (``version``\nnull). Project lead; audit: asset.official.",
+        "operationId": "mark_official_api_v1_assets__asset_id__official_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "asset_id",
+            "required": true,
+            "schema": {
+              "title": "Asset Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfficialMark"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mark Official",
         "tags": [
           "assets"
         ]
@@ -8161,6 +8659,150 @@
         ]
       }
     },
+    "/api/v1/notes": {
+      "get": {
+        "description": "The notes of ``?project=``, oldest first; ``target_kind`` and\n``target`` narrow them to one agent, version, gate or dataset version.",
+        "operationId": "list_notes_api_v1_notes_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "project",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project"
+            }
+          },
+          {
+            "in": "query",
+            "name": "target_kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/NoteTarget"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Target Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "target",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Target"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NoteRecord"
+                  },
+                  "title": "Response List Notes Api V1 Notes Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Notes",
+        "tags": [
+          "notes"
+        ]
+      },
+      "post": {
+        "description": "Add a note (reviewer or more). Audit: note.create.",
+        "operationId": "add_api_v1_notes_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "project",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add",
+        "tags": [
+          "notes"
+        ]
+      }
+    },
     "/api/v1/observability": {
       "get": {
         "description": "Gateway latency percentiles by key and model, token counts,\nrejections and the run queue.",
@@ -8357,6 +8999,269 @@
           }
         },
         "summary": "Update",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{slug}/activity": {
+      "get": {
+        "description": "Who did what in the project, newest first. ``kind``: gate,\nversion, agent, asset, prompt, workflow, run, project, provider.\n``before``: entries older than this id (the next page).",
+        "operationId": "activity_api_v1_projects__slug__activity_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "user",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "User"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AuditEntry"
+                  },
+                  "title": "Response Activity Api V1 Projects  Slug  Activity Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Activity",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{slug}/members": {
+      "get": {
+        "description": "The team leads (a lead in every project of the team) and the\nmembers of a team project.",
+        "operationId": "members_api_v1_projects__slug__members_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectMember"
+                  },
+                  "title": "Response Members Api V1 Projects  Slug  Members Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Members",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{slug}/members/{username}": {
+      "delete": {
+        "description": "Remove the user's project role; the user stays in the team.",
+        "operationId": "remove_member_api_v1_projects__slug__members__username__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "username",
+            "required": true,
+            "schema": {
+              "title": "Username",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Member",
+        "tags": [
+          "projects"
+        ]
+      },
+      "put": {
+        "description": "Give a member of the project's team a role in the project.",
+        "operationId": "set_member_api_v1_projects__slug__members__username__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "username",
+            "required": true,
+            "schema": {
+              "title": "Username",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectMemberSet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectMember"
+                  },
+                  "title": "Response Set Member Api V1 Projects  Slug  Members  Username  Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Member",
         "tags": [
           "projects"
         ]

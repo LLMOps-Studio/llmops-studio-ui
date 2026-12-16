@@ -2,10 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { api } from '../api/client';
-import { keys, useUsers } from '../api/queries';
-import type { ApiKey, ApiKeyCreated } from '../api/types';
+import { keys, useProjects, useUsers } from '../api/queries';
+import type { ApiKey, ApiKeyCreated, ProjectRole } from '../api/types';
 import { useAccess } from '../auth/session';
-import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, PageHeader, Spinner, Table, Td, TextField, Th, useToast } from '../components/ui';
+import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, PageHeader, SelectField, Spinner, Table, Td, TextField, Th, useToast } from '../components/ui';
 import { Page } from '../layout/AppShell';
 import { formatDate } from '../lib/format';
 
@@ -13,7 +13,7 @@ export function AccessPage() {
   const access = useAccess();
   return (
     <Page>
-      <PageHeader title="Access" description="API keys for CI and scripts. A key has the access of its user." />
+      <PageHeader title="Access" description="API keys for CI and scripts. A key has the access of its user, or works in one project only with at most a role you choose." />
       <div className="space-y-6">
         <ApiKeys />
         {access?.canAdmin('user.manage') && (
@@ -32,6 +32,10 @@ function ApiKeys() {
   const toast = useToast();
   const [name, setName] = useState('');
   const [days, setDays] = useState('90');
+  const [project, setProject] = useState('');
+  const [role, setRole] = useState<ProjectRole | ''>('');
+  const projects = useProjects();
+  const choices = (projects.data ?? []).filter((item) => item.member && !item.archived);
   const [created, setCreated] = useState<ApiKeyCreated | null>(null);
 
   const list = useQuery({
@@ -41,7 +45,11 @@ function ApiKeys() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: keys.apiKeys });
   const create = useMutation({
     mutationFn: async () =>
-      (await api.POST('/api/v1/me/api-keys', { body: { name, expires_in_days: days ? Number(days) : null } })).data as ApiKeyCreated,
+      (
+        await api.POST('/api/v1/me/api-keys', {
+          body: { name, expires_in_days: days ? Number(days) : null, project: project || null, role: project && role ? role : null },
+        })
+      ).data as ApiKeyCreated,
     onSuccess: (key) => {
       setCreated(key);
       setName('');
@@ -70,9 +78,24 @@ function ApiKeys() {
   return (
     <Card>
       <CardHeader title="Your API keys" />
-      <form onSubmit={submit} className="grid gap-4 p-4 sm:grid-cols-[1fr_10rem_auto] sm:items-start">
+      <form onSubmit={submit} className="grid gap-4 p-4 sm:grid-cols-[1fr_10rem_12rem_12rem_auto] sm:items-start">
         <TextField label="Name" required placeholder="github-actions" value={name} onChange={(e) => setName(e.target.value)} />
         <TextField label="Expires in days" type="number" min={1} max={365} hint="1 to 365. Empty: no expiry." value={days} onChange={(e) => setDays(e.target.value)} />
+        <SelectField label="Project" value={project} onChange={(e) => setProject(e.target.value)} hint="A CI key: one project only.">
+          <option value="">Every project (like me)</option>
+          {choices.map((item) => (
+            <option key={item.slug} value={item.slug}>
+              {item.name}
+            </option>
+          ))}
+        </SelectField>
+        <SelectField label="Key role" value={role} disabled={!project} onChange={(e) => setRole(e.target.value as ProjectRole | '')} hint="At most your own role.">
+          <option value="">My role</option>
+          <option value="viewer">viewer</option>
+          <option value="reviewer">reviewer</option>
+          <option value="engineer">engineer</option>
+          <option value="lead">lead</option>
+        </SelectField>
         <div className="sm:pt-[26px]">
           <Button type="submit" variant="primary" busy={create.isPending}>
             Create key
@@ -109,6 +132,7 @@ function ApiKeys() {
             <tr>
               <Th>Name</Th>
               <Th>Prefix</Th>
+              <Th>Project</Th>
               <Th>Created</Th>
               <Th>Last used</Th>
               <Th>Expires</Th>
@@ -122,6 +146,7 @@ function ApiKeys() {
                 <Td>
                   <Mono>{key.prefix}</Mono>
                 </Td>
+                <Td>{key.project ? `${key.project}${key.role ? ` (${key.role})` : ''}` : 'every project'}</Td>
                 <Td>{formatDate(key.created_at)}</Td>
                 <Td>{key.last_used_at ? formatDate(key.last_used_at) : 'never'}</Td>
                 <Td>{key.revoked_at ? 'revoked' : key.expires_at ? formatDate(key.expires_at) : 'never'}</Td>

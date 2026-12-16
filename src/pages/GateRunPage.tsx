@@ -105,7 +105,7 @@ function GateHeader({ gate }: { gate: GateRun }) {
           <Button onClick={() => new GateReport(gate).download()} disabled={gate.verdict === null}>
             <Download aria-hidden className="size-4" /> Report.md
           </Button>
-          {access?.canIn('gate.run', access.teamOf(project)) && (
+          {access?.canIn('gate.run', access.teamOf(project), project) && (
             <Button onClick={rerun} busy={start.isPending} disabled={gate.verdict === null}>
               <RotateCw aria-hidden className="size-4" /> Re-run
             </Button>

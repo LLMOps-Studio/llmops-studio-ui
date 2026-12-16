@@ -12,6 +12,8 @@ const ME = {
   roles: {},
   permissions: {},
   admin_permissions: ['audit.read'],
+  project_roles: {},
+  project_permissions: {},
 };
 
 const routes = [

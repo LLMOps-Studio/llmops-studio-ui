@@ -20,6 +20,9 @@ export class ProjectSelection {
     '/api/v1/gates',
     '/api/v1/fleet',
     '/api/v1/imports',
+    '/api/v1/notes',
+    // Lab calls go through the studio, which checks the project role.
+    '/api/v1/labs',
   ];
 
   /** Set by the app frame on each render, before the page asks for data. */
