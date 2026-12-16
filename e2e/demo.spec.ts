@@ -265,7 +265,10 @@ test.describe('demo script', () => {
       // A viewer may write in a personal project, not in the team's project.
       await session.chooseProject(TEAM);
       await session.open('Agents', 'Agents');
-      await expect(page.getByText('Register an agent')).toHaveCount(0);
+      // The register form offers only the projects where the user may write.
+      const projects = page.getByLabel('Project', { exact: true }).locator('option');
+      await expect(projects.filter({ hasText: /personal/ })).toHaveCount(1);
+      await expect(projects.filter({ hasText: /Customer Support/ })).toHaveCount(0);
     });
     await session.signOut();
   });
