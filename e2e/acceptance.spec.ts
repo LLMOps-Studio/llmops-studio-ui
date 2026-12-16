@@ -162,6 +162,12 @@ test.describe('stage 1 acceptance', () => {
     await expect(page.getByText(/checks passed|checks did not pass|stopped with an error/)).toBeVisible({ timeout: RUN_TIMEOUT_MS });
     const record = await api.get(`/api/v1/gates/${gate.id}`);
     expect(record.suite).toBe('code@1');
+    // The mock model writes no review JSON: the review lab refuses its answer
+    // and the gate stops with an error. The rates need a real model.
+    if (MODEL === 'mock') {
+      expect(record.verdict).toBe('ERROR');
+      return;
+    }
     const rates = Object.fromEntries(record.summary.rates.map((rate: { name: string; n: number }) => [rate.name, rate]));
     expect(rates.security_recall.n).toBe(36);
     await expect(page.getByText('Security recall').first()).toBeVisible();
