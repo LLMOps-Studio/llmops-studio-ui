@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.0 (Stage 3: teams, projects and project roles)
+
+### Added
+- Projects page: your role in each project, a members panel and an activity panel. A project with no role for you shows a message and cannot be selected.
+- Access page: an API key for one project, with a role.
+- Providers page: the projects that can use each provider.
+- Datasets page: the official version of a golden set (badge, "Make official", "Clear").
+- Agent page: notes on the agent and on the selected version.
+- Gate settings: the margin vs production.
+- Playwright: `e2e/stage3.spec.ts` (S3, S5, S8, S11, S12, S17, S19, S20).
+
+### Changed
+- The buttons and forms use the role in the project (`project_permissions` of `/me`).
+- The lab pages call the labs through the studio, with the selected project.
+- The project picker shows only the projects with a role. The model pickers show only the models that the project can use.
+
 ## 0.2.0 (Stage 2: one person, more projects and agents)
 
 ### Added
