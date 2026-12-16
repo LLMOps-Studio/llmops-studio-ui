@@ -43,7 +43,8 @@ export class DemoSession {
 
   async open(link: string, heading: string): Promise<void> {
     await this.page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: link, exact: true }).click();
-    await expect(this.page.getByRole('heading', { level: 1, name: heading, exact: true })).toBeVisible();
+    // A real model on the same machine slows every request; give a page a minute.
+    await expect(this.page.getByRole('heading', { level: 1, name: heading, exact: true })).toBeVisible({ timeout: 60_000 });
   }
 
   /** Opens a version of an agent; returns when its panel shows. */

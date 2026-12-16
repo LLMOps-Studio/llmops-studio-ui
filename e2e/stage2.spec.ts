@@ -257,11 +257,14 @@ test.describe('stage 2 acceptance', () => {
       for (const page_ of pages) {
         await session.open(page_[0], page_[1]);
         await expect(page).toHaveURL(new RegExp(`project=${project}`));
-        if (page_[mine]) await expect(page.getByText(page_[mine]).first()).toBeVisible();
+        // Visible text only: a filter of the page can hold the name as a hidden option.
+        if (page_[mine]) await expect(page.getByText(page_[mine]).filter({ visible: true }).first()).toBeVisible();
         if (page_[other] && page_[other] !== GOLDEN) await expect(page.getByText(page_[other])).toHaveCount(0);
       }
       await session.open('Prompts', 'Prompts');
-      await expect(page.getByRole('cell', { name: PROMPT, exact: true })).toHaveCount(1);
+      // One saved prompt of this name; "In agent versions" below lists it again.
+      const saved = page.getByRole('table').first();
+      await expect(saved.getByRole('cell', { name: PROMPT, exact: true })).toHaveCount(1);
       await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Workflow Studio', exact: true }).click();
       await page.getByRole('button', { name: 'Open', exact: true }).click();
       const dialog = page.getByRole('dialog', { name: 'Saved workflows' });
@@ -270,6 +273,8 @@ test.describe('stage 2 acceptance', () => {
     };
 
     await test.step('N1. each page shows only the selected project', async () => {
+      // The records above came over the API: a reload drops the cached lists.
+      await page.reload();
       await shows(DOCS);
       await session.chooseProject(personal);
       await shows(personal);
@@ -385,7 +390,9 @@ test.describe('stage 2 acceptance', () => {
 
     await test.step('fix one row: the trace has no expected answer', async () => {
       const id = `lf-5-${STAMP}`;
-      await expect(page.getByRole('row').filter({ hasText: id.slice(0, 16) })).toContainText('fill label to accept');
+      // The row of the candidate table (the mapping preview also names the trace).
+      const row = page.getByRole('row').filter({ has: page.getByRole('button', { name: `Edit ${id}` }) });
+      await expect(row).toContainText('fill label to accept');
       await page.getByRole('button', { name: `Edit ${id}` }).click();
       await page.getByLabel(`label of ${id}`).fill('yes');
       await page.getByRole('button', { name: `Save ${id}` }).click();
