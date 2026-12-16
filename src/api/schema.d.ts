@@ -791,7 +791,8 @@ export interface paths {
         };
         /**
          * Models
-         * @description Models of the gateway, for model pickers in the UI.
+         * @description Models of the gateway, for model pickers in the UI. With
+         *     ``project``: only the models of providers that it may use.
          */
         get: operations["models_api_v1_models_get"];
         put?: never;
@@ -5447,7 +5448,9 @@ export interface operations {
     };
     models_api_v1_models_get: {
         parameters: {
-            query?: never;
+            query?: {
+                project?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -5461,6 +5464,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

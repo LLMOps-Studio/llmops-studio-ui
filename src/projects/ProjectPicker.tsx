@@ -31,7 +31,11 @@ export function ProjectPicker() {
   const current = projects.data?.find((project) => project.slug === selected);
   const label = all ? 'All projects' : (current?.name ?? selected ?? 'No project');
   const term = search.trim().toLowerCase();
-  const shown = (projects.data ?? []).filter((project) => !term || `${project.name} ${project.slug}`.toLowerCase().includes(term));
+  // A project without a role of the user shows on the Projects page only.
+  const shown = (projects.data ?? [])
+    .filter((project) => project.member)
+    .filter((project) => !term || `${project.name} ${project.slug}`.toLowerCase().includes(term))
+    .sort((a, b) => Number(b.slug === term) - Number(a.slug === term));
   const choose = (project: string) => {
     select(project);
     setOpen(false);

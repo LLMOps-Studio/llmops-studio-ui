@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { projectSelection } from '../projects/selection';
 import { api } from './client';
 import type {
   AcceptResult,
@@ -226,7 +227,8 @@ export function useSystemStatus() {
 /** Models of the gateway, for the model pickers of the labs. */
 export function useModels() {
   return useQuery({
-    queryKey: keys.models,
+    // The list depends on the project (its providers); the request adds it.
+    queryKey: [...keys.models, projectSelection.concrete],
     queryFn: async (): Promise<ModelList> => (await api.GET('/api/v1/models')).data!,
     staleTime: 60_000,
   });
