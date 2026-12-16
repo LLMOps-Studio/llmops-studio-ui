@@ -32,7 +32,8 @@ function GateSettingsForm({ agent, view }: { agent: Agent; view: GateSettingsVie
   );
   const [p95, setP95] = useState(settings?.p95_max_s ? String(settings.p95_max_s) : '');
   const detail = useSuite(suite || null);
-  const datasets = useAssets('dataset');
+  // Only a dataset of the agent's project: the server refuses another.
+  const datasets = useAssets('dataset', agent.project);
   const asset = useAsset(assetId);
   const checks = detail.data?.suite.checks;
 

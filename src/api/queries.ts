@@ -91,10 +91,12 @@ export const keys = {
   datasets: ['datasets'] as const,
   datasetSample: (path: string) => ['datasets', 'sample', path] as const,
   prompts: ['prompts'] as const,
+  projectPrompts: (project: string) => ['prompts', 'project', project] as const,
   promptsInUse: ['prompts', 'in-use'] as const,
   prompt: (id: number) => ['prompts', id] as const,
   promptDiff: (id: number, base: number, head: number) => ['prompts', id, 'diff', base, head] as const,
   assets: (kind: AssetKind) => ['assets', kind] as const,
+  projectAssets: (kind: AssetKind, project: string) => ['assets', kind, 'project', project] as const,
   asset: (id: number) => ['assets', 'detail', id] as const,
   assetRows: (id: number, number: number) => ['assets', 'detail', id, 'rows', number] as const,
   gateSettings: (project: string, agent: string) => ['agents', project, agent, 'gate-settings'] as const,
@@ -244,10 +246,11 @@ export function usePromptsInUse() {
 }
 
 /** The prompt store: saved prompts with their newest version. */
-export function usePrompts() {
+/** The prompts of the selected project, or of `project` (e.g. the project of an agent). */
+export function usePrompts(project?: string) {
   return useQuery({
-    queryKey: keys.prompts,
-    queryFn: async (): Promise<PromptRecord[]> => (await api.GET('/api/v1/prompts')).data ?? [],
+    queryKey: project ? keys.projectPrompts(project) : keys.prompts,
+    queryFn: async (): Promise<PromptRecord[]> => (await api.GET('/api/v1/prompts', project ? { params: { query: { project } } } : {})).data ?? [],
   });
 }
 
@@ -310,10 +313,11 @@ export function useSavePrompt() {
   });
 }
 
-export function useAssets(kind: AssetKind) {
+/** The assets of the selected project, or of `project` (e.g. the project of an agent). */
+export function useAssets(kind: AssetKind, project?: string) {
   return useQuery({
-    queryKey: keys.assets(kind),
-    queryFn: async (): Promise<AssetRecord[]> => (await api.GET('/api/v1/assets', { params: { query: { kind } } })).data ?? [],
+    queryKey: project ? keys.projectAssets(kind, project) : keys.assets(kind),
+    queryFn: async (): Promise<AssetRecord[]> => (await api.GET('/api/v1/assets', { params: { query: project ? { kind, project } : { kind } } })).data ?? [],
   });
 }
 

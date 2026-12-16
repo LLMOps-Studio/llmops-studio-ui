@@ -151,12 +151,12 @@ test.describe('stage 1 acceptance', () => {
     await session.signIn(ADMIN, ADMIN_PASSWORD);
     const api = new Api(page.request, page);
     const agent = `reviewer-${Date.now().toString(36)}`;
-    await api.post('/api/v1/teams/support/agents', { slug: agent, type: 'code' });
-    const version = await api.post(`/api/v1/teams/support/agents/${agent}/versions`, {
+    await api.post('/api/v1/agents?project=support', { slug: agent, type: 'code' });
+    const version = await api.post(`/api/v1/agents/${agent}/versions?project=support`, {
       model: MODEL,
       prompt: { name: 'review-rules', template: 'Report every input that reaches a shell, a file path, a URL or a parser.' },
     });
-    const gate = await api.post(`/api/v1/teams/support/agents/${agent}/versions/${version.number}/gates`, { baseline: null });
+    const gate = await api.post(`/api/v1/agents/${agent}/versions/${version.number}/gates?project=support`, { baseline: null });
 
     await page.goto(`/gates/${gate.id}`);
     await expect(page.getByText(/checks passed|checks did not pass|stopped with an error/)).toBeVisible({ timeout: RUN_TIMEOUT_MS });

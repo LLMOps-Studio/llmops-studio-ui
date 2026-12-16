@@ -97,7 +97,8 @@ export function NewVersion({ agent, draft, onCreated }: { agent: Agent; draft?: 
   const [topK, setTopK] = useState(String(draft?.rag?.top_k ?? 2));
   const [corpusRef, setCorpusRef] = useState(draft?.corpus_ref ?? '');
   const [judge, setJudge] = useState(draft?.judge ?? '');
-  const saved = usePrompts();
+  // A version may refer only to prompts and corpora of the agent's project.
+  const saved = usePrompts(agent.project);
   const savedDetail = usePrompt(savedId);
   const fillFrom = (version: PromptVersion, promptName: string) => {
     setName(promptName);
@@ -197,7 +198,7 @@ export function NewVersion({ agent, draft, onCreated }: { agent: Agent; draft?: 
               <TextField label="Chunk overlap" type="number" min={0} value={chunkOverlap} onChange={(event) => setChunkOverlap(event.target.value)} />
               <TextField label="Top k" type="number" min={1} value={topK} onChange={(event) => setTopK(event.target.value)} hint="The RAG lab uses 2." />
             </div>
-            <CorpusRefSelect value={corpusRef} onChange={setCorpusRef} />
+            <CorpusRefSelect project={agent.project} value={corpusRef} onChange={setCorpusRef} />
           </fieldset>
         )}
         <div className="max-w-sm">
@@ -212,9 +213,9 @@ export function NewVersion({ agent, draft, onCreated }: { agent: Agent; draft?: 
   );
 }
 
-/** A corpus version of the project, by its sha256. */
-function CorpusRefSelect({ value, onChange }: { value: string; onChange: (sha: string) => void }) {
-  const corpora = useAssets('corpus');
+/** A corpus version of the agent's project, by its sha256. */
+function CorpusRefSelect({ project, value, onChange }: { project: string; value: string; onChange: (sha: string) => void }) {
+  const corpora = useAssets('corpus', project);
   const [id, setId] = useState<number | null>(null);
   const detail = useAsset(id);
   if (!corpora.data?.length) {

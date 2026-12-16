@@ -13,6 +13,7 @@ const MODEL = process.env.E2E_MODEL ?? 'llama3.2:3b';
 const REAL = process.env.E2E_REAL === '1';
 const GATE_TIMEOUT_MS = Number(process.env.E2E_GATE_TIMEOUT_S ?? 600) * 1000;
 const LAB_TIMEOUT_MS = Number(process.env.E2E_LAB_TIMEOUT_S ?? 300) * 1000;
+// The demo team; its team project has the same slug.
 const TEAM = 'support';
 // A small chat golden set: fewer rows than the suite needs for a verdict.
 const GOLDEN = [
@@ -46,6 +47,8 @@ test.describe('demo script', () => {
       }
       await session.open('How to use', 'How to use');
       await expect(page.getByText(/the pessimistic end of the Wilson interval/)).toBeVisible();
+      // The demo works in the team's project, not in the admin's personal one.
+      await session.chooseProject(TEAM);
     });
 
     await test.step('3. team with a lead and a viewer, new agent and version', async () => {
@@ -53,7 +56,7 @@ test.describe('demo script', () => {
       await expect(page.getByRole('cell', { name: 'lena', exact: true })).toBeVisible();
       await expect(page.getByRole('cell', { name: 'vic', exact: true })).toBeVisible();
       await session.open('Agents', 'Agents');
-      await page.getByLabel('Team').selectOption(TEAM);
+      await page.getByLabel('Project', { exact: true }).selectOption(TEAM);
       await page.getByLabel('Agent slug').fill(agent);
       await page.getByRole('button', { name: 'Register' }).click();
       await expect(page.getByText('Next step: create the first version below.')).toBeVisible();
@@ -72,7 +75,8 @@ test.describe('demo script', () => {
       await session.open('Schema', 'Schema lab');
       await session.selectModel(MODEL);
       await page.getByRole('button', { name: 'Extract' }).click();
-      await expect(page.getByText(/"order_id": "ORD-88213"/)).toBeVisible({ timeout: LAB_TIMEOUT_MS });
+      // The mock model (CI) answers with an echo, not with the JSON of the order.
+      if (MODEL !== 'mock') await expect(page.getByText(/"order_id": "ORD-88213"/)).toBeVisible({ timeout: LAB_TIMEOUT_MS });
 
       await session.open('Memory', 'Memory lab');
       await session.selectModel(MODEL);
@@ -253,6 +257,8 @@ test.describe('demo script', () => {
       await session.openVersion(TEAM, BOT, 2);
       await expect(page.getByRole('button', { name: 'Run gate' })).toHaveCount(0);
       await expect(page.getByRole('button', { name: /Promote|Retire|Make candidate/ })).toHaveCount(0);
+      // A viewer may write in a personal project, not in the team's project.
+      await session.chooseProject(TEAM);
       await session.open('Agents', 'Agents');
       await expect(page.getByText('Register an agent')).toHaveCount(0);
     });

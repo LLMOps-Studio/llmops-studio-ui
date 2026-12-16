@@ -39,11 +39,13 @@ test.describe('README screenshots', () => {
     };
     const title = (name: string | RegExp) => page.getByRole('heading', { level: 1, name });
 
-    await shoot('/fleet', title('Fleet'), 'fleet.png');
-    await shoot(`/gates/${pass!.id}`, page.getByText(/checks passed/), 'gate-run.png');
-    await shoot(`/gates/compare?a=${fail!.id}&b=${pass!.id}`, page.getByText('Results'), 'gate-compare.png');
-    await shoot(`/studio?run=${pass!.run_id}`, page.getByLabel('status succeeded'), 'studio.png');
-    await shoot('/datasets', title('Datasets'), 'datasets.png');
-    await shoot('/providers', title('Providers'), 'providers.png');
+    // The demo data is in the project of the team "support".
+    const project = 'project=support';
+    await shoot(`/fleet?${project}`, title('Fleet'), 'fleet.png');
+    await shoot(`/gates/${pass!.id}?${project}`, page.getByText(/checks passed/), 'gate-run.png');
+    await shoot(`/gates/compare?a=${fail!.id}&b=${pass!.id}&${project}`, page.getByText('Results'), 'gate-compare.png');
+    await shoot(`/studio?run=${pass!.run_id}&${project}`, page.getByLabel('status succeeded'), 'studio.png');
+    await shoot(`/datasets?${project}`, title('Datasets'), 'datasets.png');
+    await shoot(`/providers?${project}`, title('Providers'), 'providers.png');
   });
 });
