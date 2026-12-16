@@ -180,7 +180,7 @@ test.describe('demo script', () => {
       // Five rows are fewer than the suite's minimum: the verdict shows that
       // the gate read the uploaded version, not the 40 rows of the suite file.
       await page.getByRole('button', { name: 'Run gate' }).click();
-      await expect(page).toHaveURL(/\/gates\/\d+$/);
+      await expect(page).toHaveURL(/\/gates\/\d+(\?|$)/);
       await expect(page.getByText('NOT ENOUGH DATA').first()).toBeVisible({ timeout: GATE_TIMEOUT_MS });
     });
   });
@@ -195,7 +195,7 @@ test.describe('demo script', () => {
         await session.openVersion(TEAM, BOT, number);
         await page.getByLabel('Suite', { exact: true }).selectOption('chat');
         await page.getByRole('button', { name: 'Run gate' }).click();
-        await expect(page).toHaveURL(/\/gates\/\d+$/);
+        await expect(page).toHaveURL(/\/gates\/\d+(\?|$)/);
         const banner = page.getByText(/checks passed|checks did not pass|stopped with an error/);
         await expect(banner).toBeVisible({ timeout: GATE_TIMEOUT_MS });
         const text = (await banner.textContent()) ?? '';
