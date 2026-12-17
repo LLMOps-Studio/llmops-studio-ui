@@ -1,4 +1,5 @@
 import createClient, { type Middleware } from 'openapi-fetch';
+import { projectSelection } from '../projects/selection';
 import { ApiError, type ApiErrorBody } from './errors';
 import type { paths } from './schema';
 
@@ -23,8 +24,13 @@ export class StudioApi {
   });
 
   constructor() {
-    this.client.use(this.csrf, this.errors);
+    this.client.use(this.project, this.csrf, this.errors);
   }
+
+  /** Lists and writes of the selected project (see ProjectSelection). */
+  private readonly project: Middleware = {
+    onRequest: ({ request }) => projectSelection.scope(request),
+  };
 
   /** Double-submit CSRF: echo the cookie in a header on every change. */
   private readonly csrf: Middleware = {

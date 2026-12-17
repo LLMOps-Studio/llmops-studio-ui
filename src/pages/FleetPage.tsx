@@ -6,6 +6,7 @@ import { Card, EmptyState, ErrorState, Mono, PageHeader, Spinner, StageBadge, Ta
 import { Page } from '../layout/AppShell';
 import { GettingStarted } from '../onboarding/GettingStarted';
 import { formatSeconds } from '../lib/format';
+import { useSelectedProject } from '../projects/ProjectContext';
 
 const WEEK_MS = 7 * 24 * 3600 * 1000;
 
@@ -13,12 +14,13 @@ export function FleetPage() {
   const fleet = useFleet();
   const gates = useRecentGates(200);
   const system = useSystemStatus();
+  const allProjects = useSelectedProject() === null;
 
   return (
     <Page>
       <PageHeader
         title="Fleet"
-        description="Production and candidate versions of your agents, with the figures of their latest gate run."
+        description="Production and candidate versions of the agents of the selected project, with the figures of their latest gate run."
       />
       <GettingStarted />
       <FleetKpis entries={fleet.data ?? []} gates={gates.data ?? []} gateway={system.data?.gateway.egress_mode} />
@@ -29,14 +31,13 @@ export function FleetPage() {
       ) : fleet.data.length === 0 ? (
         <Card>
           <EmptyState title="No agents yet.">
-            Next step: <Link to="/teams" className="text-primary-300 hover:underline">create a team</Link>, then{' '}
-            <Link to="/agents" className="text-primary-300 hover:underline">register an agent</Link> and push a version. For sample data, run{' '}
+            Next step: <Link to="/agents" className="text-primary-300 hover:underline">register an agent</Link> in this project and push a version. For sample data, run{' '}
             <Mono>make demo</Mono>.
           </EmptyState>
         </Card>
       ) : (
         <Card>
-          <FleetTable entries={fleet.data} />
+          <FleetTable entries={fleet.data} showProject={allProjects} />
         </Card>
       )}
     </Page>
@@ -58,11 +59,13 @@ function FleetKpis({ entries, gates, gateway }: { entries: FleetEntry[]; gates: 
   );
 }
 
-function FleetTable({ entries }: { entries: FleetEntry[] }) {
+/** With "All projects", a Project column tells the rows apart. */
+function FleetTable({ entries, showProject }: { entries: FleetEntry[]; showProject: boolean }) {
   return (
     <Table>
       <thead>
         <tr>
+          {showProject && <Th>Project</Th>}
           <Th>Agent version</Th>
           <Th>Stage</Th>
           <Th>Schema compliance</Th>
@@ -79,8 +82,9 @@ function FleetTable({ entries }: { entries: FleetEntry[] }) {
           const paired = summary?.checks.find((check) => check.kind === 'paired');
           return (
             <tr key={entry.ref} className="hover:bg-raised/50">
+              {showProject && <Td>{entry.project}</Td>}
               <Td>
-                <Link to={`/agents/${entry.team}/${entry.agent}?v=${entry.number}`} className="text-ink hover:text-primary-300">
+                <Link to={`/agents/${entry.project}/${entry.agent}?v=${entry.number}`} className="text-ink hover:text-primary-300">
                   <Mono>{entry.ref}</Mono>
                 </Link>
                 <p className="mt-0.5 text-xs text-ink-muted">

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { useAllAgents, useTeams, useVersionSpecDraft } from '../api/queries';
+import { useAgents, useVersionSpecDraft } from '../api/queries';
 import { useAccess } from '../auth/session';
 import { Card, CardHeader, EmptyState, ErrorState, Mono, PageHeader, SelectField, Spinner } from '../components/ui';
 import { Page } from '../layout/AppShell';
@@ -12,11 +12,10 @@ export function VersionFromRunPage() {
   const navigate = useNavigate();
   const access = useAccess();
   const draft = useVersionSpecDraft(runId);
-  const teams = useTeams();
-  const agents = useAllAgents(teams.data ?? []);
+  const agents = useAgents();
   const [chosen, setChosen] = useState('');
-  const writable = agents.agents.filter((agent) => access?.can('version.create', agent.team));
-  const agent = writable.find((item) => `${item.team}/${item.slug}` === chosen);
+  const writable = (agents.data ?? []).filter((agent) => access?.canIn('version.create', agent.team ?? null));
+  const agent = writable.find((item) => `${item.project}/${item.slug}` === chosen);
 
   return (
     <Page>
@@ -30,7 +29,7 @@ export function VersionFromRunPage() {
       />
       {draft.error ? (
         <ErrorState error={draft.error} />
-      ) : draft.isPending || teams.isPending || agents.isPending ? (
+      ) : draft.isPending || agents.isPending ? (
         <Spinner />
       ) : (
         <div className="space-y-6">
@@ -63,8 +62,8 @@ export function VersionFromRunPage() {
               <SelectField label="Agent" value={chosen} onChange={(event) => setChosen(event.target.value)}>
                 <option value="">Choose an agent…</option>
                 {writable.map((item) => (
-                  <option key={`${item.team}/${item.slug}`} value={`${item.team}/${item.slug}`}>
-                    {item.team}/{item.slug} ({item.type})
+                  <option key={`${item.project}/${item.slug}`} value={`${item.project}/${item.slug}`}>
+                    {item.project}/{item.slug} ({item.type})
                   </option>
                 ))}
               </SelectField>
@@ -75,7 +74,7 @@ export function VersionFromRunPage() {
               key={chosen}
               agent={agent}
               draft={draft.data.spec as SpecDraft}
-              onCreated={(number) => navigate(`/agents/${agent.team}/${agent.slug}?v=${number}`)}
+              onCreated={(number) => navigate(`/agents/${agent.project}/${agent.slug}?v=${number}`)}
             />
           )}
         </div>

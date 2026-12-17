@@ -3,18 +3,20 @@ import { useAsset, useAssets, useDatasetSample, useDatasets } from '../api/queri
 import type { AssetDetail, AssetKind } from '../api/types';
 import { RowEditor } from '../assets/RowEditor';
 import { UploadForm } from '../assets/UploadForm';
-import { useAccess } from '../auth/session';
+import { TraceImports } from '../imports/TraceImports';
+import { useCanWrite } from '../projects/ProjectContext';
 import { Card, CardHeader, EmptyState, ErrorState, Mono, PageHeader, Spinner, Table, Td, Th } from '../components/ui';
 import { Page } from '../layout/AppShell';
 import { formatDate } from '../lib/format';
 import { cn } from '../lib/utils';
 
-type Tab = AssetKind | 'built-in';
+type Tab = AssetKind | 'built-in' | 'imports';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'dataset', label: 'Datasets' },
   { id: 'corpus', label: 'Corpora' },
   { id: 'built-in', label: 'Built-in' },
+  { id: 'imports', label: 'Import traces' },
 ];
 
 export function DatasetsPage() {
@@ -44,7 +46,7 @@ export function DatasetsPage() {
           </button>
         ))}
       </div>
-      {tab === 'built-in' ? <BuiltIn /> : <Assets key={tab} kind={tab} />}
+      {tab === 'built-in' ? <BuiltIn /> : tab === 'imports' ? <TraceImports /> : <Assets key={tab} kind={tab} />}
     </Page>
   );
 }
@@ -52,7 +54,7 @@ export function DatasetsPage() {
 function Assets({ kind }: { kind: AssetKind }) {
   const [params, setParams] = useSearchParams();
   const assets = useAssets(kind);
-  const canWrite = useAccess()?.can('asset.write') ?? false;
+  const canWrite = useCanWrite('asset.write');
   const selectedId = Number(params.get('id')) || assets.data?.[0]?.id || null;
   const detail = useAsset(selectedId);
   const number = Number(params.get('v')) || detail.data?.latest?.number || null;

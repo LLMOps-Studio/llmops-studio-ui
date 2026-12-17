@@ -151,17 +151,23 @@ test.describe('stage 1 acceptance', () => {
     await session.signIn(ADMIN, ADMIN_PASSWORD);
     const api = new Api(page.request, page);
     const agent = `reviewer-${Date.now().toString(36)}`;
-    await api.post('/api/v1/teams/support/agents', { slug: agent, type: 'code' });
-    const version = await api.post(`/api/v1/teams/support/agents/${agent}/versions`, {
+    await api.post('/api/v1/agents?project=support', { slug: agent, type: 'code' });
+    const version = await api.post(`/api/v1/agents/${agent}/versions?project=support`, {
       model: MODEL,
       prompt: { name: 'review-rules', template: 'Report every input that reaches a shell, a file path, a URL or a parser.' },
     });
-    const gate = await api.post(`/api/v1/teams/support/agents/${agent}/versions/${version.number}/gates`, { baseline: null });
+    const gate = await api.post(`/api/v1/agents/${agent}/versions/${version.number}/gates?project=support`, { baseline: null });
 
     await page.goto(`/gates/${gate.id}`);
     await expect(page.getByText(/checks passed|checks did not pass|stopped with an error/)).toBeVisible({ timeout: RUN_TIMEOUT_MS });
     const record = await api.get(`/api/v1/gates/${gate.id}`);
     expect(record.suite).toBe('code@1');
+    // The mock model writes no review JSON: the review lab refuses its answer
+    // and the gate stops with an error. The rates need a real model.
+    if (MODEL === 'mock') {
+      expect(record.verdict).toBe('ERROR');
+      return;
+    }
     const rates = Object.fromEntries(record.summary.rates.map((rate: { name: string; n: number }) => [rate.name, rate]));
     expect(rates.security_recall.n).toBe(36);
     await expect(page.getByText('Security recall').first()).toBeVisible();

@@ -65,6 +65,172 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Agents
+         * @description The agents of ``?project=``; without it, of every project.
+         */
+        get: operations["list_agents_api_v1_agents_get"];
+        put?: never;
+        /** Create Agent */
+        post: operations["create_agent_api_v1_agents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/{agent}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Agent */
+        get: operations["get_agent_api_v1_agents__agent__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/{agent}/datasets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Of Agent
+         * @description The dataset versions that the agent's gates read, with the number
+         *     of gates and the last verdict of each; the current one first.
+         */
+        get: operations["of_agent_api_v1_agents__agent__datasets_get"];
+        put?: never;
+        /**
+         * Create
+         * @description A new golden set for the agent: a copy of its suite's dataset in
+         *     the agent's project. The agent's gates read it from now on.
+         */
+        post: operations["create_api_v1_agents__agent__datasets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/{agent}/gate-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Settings
+         * @description The dataset and thresholds that the agent's gates use.
+         */
+        get: operations["get_settings_api_v1_agents__agent__gate_settings_get"];
+        /**
+         * Put Settings
+         * @description Set the dataset and tighten thresholds. A value that loosens the
+         *     suite is refused with 422.
+         */
+        put: operations["put_settings_api_v1_agents__agent__gate_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/{agent}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Versions */
+        get: operations["list_versions_api_v1_agents__agent__versions_get"];
+        put?: never;
+        /**
+         * Create Version
+         * @description 201 for a new version; 200 when the same spec already has one.
+         */
+        post: operations["create_version_api_v1_agents__agent__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/{agent}/versions/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Version */
+        get: operations["get_version_api_v1_agents__agent__versions__number__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/{agent}/versions/{number}/gates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Gates */
+        get: operations["list_gates_api_v1_agents__agent__versions__number__gates_get"];
+        put?: never;
+        /**
+         * Start
+         * @description Start a gate run. A result for the same inputs returns at once
+         *     with ``reused: true``; poll ``/gates/{id}`` or the run's events.
+         */
+        post: operations["start_api_v1_agents__agent__versions__number__gates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/{agent}/versions/{number}/stage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change Stage */
+        post: operations["change_stage_api_v1_agents__agent__versions__number__stage_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assets": {
         parameters: {
             query?: never;
@@ -72,13 +238,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Assets */
+        /**
+         * List Assets
+         * @description The assets of ``?project=``; without it, of every project.
+         */
         get: operations["list_assets_api_v1_assets_get"];
         put?: never;
         /**
          * Create
-         * @description Upload a JSONL dataset or a PDF/TXT corpus as version 1. With
-         *     ``suite``, every row must have the fields of that suite.
+         * @description Upload a JSONL dataset or a PDF/TXT corpus as version 1 into
+         *     ``?project=`` (default: the user's personal project). With ``suite``,
+         *     every row must have the fields of that suite.
          */
         post: operations["create_api_v1_assets_post"];
         delete?: never;
@@ -254,6 +424,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/candidates/{candidate_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update
+         * @description Edit the fields of a pending candidate, or reject it.
+         */
+        patch: operations["update_api_v1_candidates__candidate_id__patch"];
+        trace?: never;
+    };
     "/api/v1/datasets": {
         parameters: {
             query?: never;
@@ -305,7 +495,8 @@ export interface paths {
         /**
          * Fleet
          * @description Production and candidate versions of the agents the user can read,
-         *     each with its latest gate run and its figures.
+         *     each with its latest gate run and its figures. ``?project=`` shows
+         *     one project; without it (or ``*``), every project.
          */
         get: operations["fleet_api_v1_fleet_get"];
         put?: never;
@@ -323,7 +514,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Recent Gates */
+        /**
+         * Recent Gates
+         * @description The newest gate runs of ``?project=``; without it, of every
+         *     project.
+         */
         get: operations["recent_gates_api_v1_gates_get"];
         put?: never;
         post?: never;
@@ -364,6 +559,108 @@ export interface paths {
         /** Get Gate */
         get: operations["get_gate_api_v1_gates__gate_id__get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Imports
+         * @description The imports of ``?project=``; without it, of every project.
+         */
+        get: operations["list_imports_api_v1_imports_get"];
+        put?: never;
+        /**
+         * Create
+         * @description Upload a trace file: JSONL, a Langfuse export or OTLP JSON. The
+         *     answer has the paths of the records and the first records, for the
+         *     mapping.
+         */
+        post: operations["create_api_v1_imports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/{import_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Import */
+        get: operations["get_import_api_v1_imports__import_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/{import_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept
+         * @description Add candidates to a dataset of the project as one new version.
+         *     A candidate with an empty field is refused with 422.
+         */
+        post: operations["accept_api_v1_imports__import_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/{import_id}/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Candidates */
+        get: operations["candidates_api_v1_imports__import_id__candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/{import_id}/mapping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Map
+         * @description Map record paths to dataset fields; this makes the candidates.
+         *     A record that already is a candidate in the project is left out.
+         */
+        put: operations["map_api_v1_imports__import_id__mapping_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -485,6 +782,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Projects
+         * @description The personal projects of the user and the projects of their teams.
+         */
+        get: operations["list_projects_api_v1_projects_get"];
+        put?: never;
+        /** Create */
+        post: operations["create_api_v1_projects_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get */
+        get: operations["get_api_v1_projects__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update */
+        patch: operations["update_api_v1_projects__slug__patch"];
+        trace?: never;
+    };
     "/api/v1/prompts": {
         parameters: {
             query?: never;
@@ -494,13 +830,15 @@ export interface paths {
         };
         /**
          * List Prompts
-         * @description The saved prompts with their newest version.
+         * @description The saved prompts of ``?project=`` (without it, of every project)
+         *     with their newest version.
          */
         get: operations["list_prompts_api_v1_prompts_get"];
         put?: never;
         /**
          * Create
-         * @description A new prompt with its first version.
+         * @description A new prompt with its first version, in ``?project=`` (default:
+         *     the user's personal project).
          */
         post: operations["create_api_v1_prompts_post"];
         delete?: never;
@@ -596,14 +934,15 @@ export interface paths {
         };
         /**
          * List Runs
-         * @description The newest runs; with ``workflow_id``, only the runs of that saved
-         *     workflow.
+         * @description The newest runs of ``?project=`` (without it, of every project);
+         *     with ``workflow_id``, only the runs of that saved workflow.
          */
         get: operations["list_runs_api_v1_runs_get"];
         put?: never;
         /**
          * Start Run
-         * @description Validate and start a run. The run continues after the response.
+         * @description Validate and start a run in ``?project=`` (default: the user's
+         *     personal project). The run continues after the response.
          */
         post: operations["start_run_api_v1_runs_post"];
         delete?: never;
@@ -774,7 +1113,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Agents */
+        /**
+         * List Agents
+         * @description The agents of ``?project=``; without it, of every project.
+         */
         get: operations["list_agents_api_v1_teams__team__agents_get"];
         put?: never;
         /** Create Agent */
@@ -796,6 +1138,32 @@ export interface paths {
         get: operations["get_agent_api_v1_teams__team__agents__agent__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team}/agents/{agent}/datasets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Of Agent
+         * @description The dataset versions that the agent's gates read, with the number
+         *     of gates and the last verdict of each; the current one first.
+         */
+        get: operations["of_agent_api_v1_teams__team__agents__agent__datasets_get"];
+        put?: never;
+        /**
+         * Create
+         * @description A new golden set for the agent: a copy of its suite's dataset in
+         *     the agent's project. The agent's gates read it from now on.
+         */
+        post: operations["create_api_v1_teams__team__agents__agent__datasets_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -949,13 +1317,15 @@ export interface paths {
         };
         /**
          * List Workflows
-         * @description The saved workflows with their newest version.
+         * @description The saved workflows of ``?project=`` (without it, of every
+         *     project) with their newest version.
          */
         get: operations["list_workflows_api_v1_workflows_get"];
         put?: never;
         /**
          * Create
-         * @description A new saved workflow, named after the workflow, as version 1.
+         * @description A new saved workflow, named after the workflow, as version 1, in
+         *     ``?project=`` (default: the user's personal project).
          */
         post: operations["create_api_v1_workflows_post"];
         delete?: never;
@@ -1060,6 +1430,35 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AcceptCandidates
+         * @description Add candidates to a dataset of the import's project as one new
+         *     version: to ``dataset_id``, or to a new dataset ``new_dataset_name``.
+         */
+        AcceptCandidates: {
+            /** Candidate Ids */
+            candidate_ids: number[];
+            /** Dataset Id */
+            dataset_id?: number | null;
+            /** New Dataset Name */
+            new_dataset_name?: string | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Suite */
+            suite?: string | null;
+        };
+        /** AcceptResult */
+        AcceptResult: {
+            /** Accepted */
+            accepted: number;
+            /** Asset Id */
+            asset_id: number;
+            /** Number */
+            number: number;
+        };
         /** AgentCreate */
         AgentCreate: {
             /**
@@ -1078,6 +1477,58 @@ export interface components {
             slug: string;
             type: components["schemas"]["AgentType"];
         };
+        /**
+         * AgentDatasetCreate
+         * @description A new golden set of an agent: a copy of its suite's dataset, then
+         *     the dataset of its gates.
+         */
+        AgentDatasetCreate: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * AgentDatasetUse
+         * @description One dataset version that the gates of an agent read.
+         */
+        AgentDatasetUse: {
+            /** Asset Id */
+            asset_id?: number | null;
+            /** Current */
+            current: boolean;
+            /** Gates */
+            gates: number;
+            /** Label */
+            label: string;
+            /** Last At */
+            last_at?: string | null;
+            /** Last Gate Id */
+            last_gate_id?: number | null;
+            /** Last Verdict */
+            last_verdict?: string | null;
+            /** Number */
+            number?: number | null;
+            /** Rows */
+            rows?: number | null;
+            /** Sha256 */
+            sha256: string;
+            source: components["schemas"]["DatasetSource"];
+        };
+        /** AgentDatasets */
+        AgentDatasets: {
+            /** Agent */
+            agent: string;
+            /** Project */
+            project: string;
+            /** Suite */
+            suite: string;
+            /** Versions */
+            versions: components["schemas"]["AgentDatasetUse"][];
+        };
         /** AgentRecord */
         AgentRecord: {
             /** Description */
@@ -1090,10 +1541,12 @@ export interface components {
             owner: string | null;
             /** Production */
             production: number | null;
+            /** Project */
+            project: string;
             /** Slug */
             slug: string;
             /** Team */
-            team: string;
+            team: string | null;
             type: components["schemas"]["AgentType"];
         };
         /**
@@ -1337,6 +1790,72 @@ export interface components {
             /** Suite */
             suite?: string | null;
         };
+        /** Body_create_api_v1_imports_post */
+        Body_create_api_v1_imports_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            format: components["schemas"]["TraceFormat"];
+        };
+        /** CandidateCounts */
+        CandidateCounts: {
+            /**
+             * Accepted
+             * @default 0
+             */
+            accepted: number;
+            /**
+             * Pending
+             * @default 0
+             */
+            pending: number;
+            /**
+             * Rejected
+             * @default 0
+             */
+            rejected: number;
+        };
+        /** CandidateRecord */
+        CandidateRecord: {
+            /** Dataset Version Id */
+            dataset_version_id: number | null;
+            /** Fields */
+            fields: {
+                [key: string]: unknown;
+            };
+            /** Id */
+            id: number;
+            /** Import Id */
+            import_id: number;
+            /** Missing */
+            missing: string[];
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /** Reviewed By */
+            reviewed_by: string | null;
+            status: components["schemas"]["CandidateStatus"];
+            /** Trace Id */
+            trace_id: string;
+        };
+        /**
+         * CandidateStatus
+         * @enum {string}
+         */
+        CandidateStatus: "pending" | "accepted" | "rejected";
+        /**
+         * CandidateUpdate
+         * @description New fields of a pending candidate, or its rejection (or undo).
+         */
+        CandidateUpdate: {
+            /** Fields */
+            fields?: {
+                [key: string]: unknown;
+            } | null;
+            /** Status */
+            status?: ("pending" | "rejected") | null;
+        };
         /** CheckSummary */
         CheckSummary: {
             /** Difference */
@@ -1367,6 +1886,11 @@ export interface components {
             /** Total */
             total: number;
         };
+        /**
+         * DatasetSource
+         * @enum {string}
+         */
+        DatasetSource: "suite" | "uploaded";
         /** DatasetSummary */
         DatasetSummary: {
             /** Expected Field */
@@ -1426,6 +1950,19 @@ export interface components {
              */
             reason: string;
         };
+        /**
+         * FieldMapping
+         * @description Target field of the golden set → path in a trace record.
+         *
+         *     Paths: ``last_user``, ``first_user``, ``system``, ``output``, ``model``,
+         *     ``trace_id``, ``metadata.<key>`` and ``source.<key>[.<key>|.<index>]``.
+         */
+        FieldMapping: {
+            /** Fields */
+            fields: {
+                [key: string]: string;
+            };
+        };
         /** FleetEntry */
         FleetEntry: {
             /** Agent */
@@ -1436,11 +1973,13 @@ export interface components {
             model: string;
             /** Number */
             number: number;
+            /** Project */
+            project: string;
             /** Ref */
             ref: string;
             stage: components["schemas"]["Stage"];
             /** Team */
-            team: string;
+            team: string | null;
         };
         /**
          * GateComparison
@@ -1585,6 +2124,95 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /**
+         * ImportDetail
+         * @description An import with what the mapping form needs: the paths that the
+         *     records have, the first records and the records that were skipped.
+         */
+        ImportDetail: {
+            counts: components["schemas"]["CandidateCounts"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Filename */
+            filename: string;
+            format: components["schemas"]["TraceFormat"];
+            /** Id */
+            id: number;
+            mapping: components["schemas"]["FieldMapping"] | null;
+            /** Paths */
+            paths: string[];
+            /** Project */
+            project: string;
+            /** Records */
+            records: number;
+            /** Samples */
+            samples: components["schemas"]["TraceRecord"][];
+            /** Sha256 */
+            sha256: string;
+            /** Skipped */
+            skipped: number;
+            /** Skipped Records */
+            skipped_records: components["schemas"]["SkippedRecord"][];
+        };
+        /** ImportMapped */
+        ImportMapped: {
+            counts: components["schemas"]["CandidateCounts"];
+            /** Created */
+            created: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Duplicates */
+            duplicates: number;
+            /** Filename */
+            filename: string;
+            format: components["schemas"]["TraceFormat"];
+            /** Id */
+            id: number;
+            mapping: components["schemas"]["FieldMapping"] | null;
+            /** Project */
+            project: string;
+            /** Records */
+            records: number;
+            /** Sha256 */
+            sha256: string;
+            /** Skipped */
+            skipped: number;
+        };
+        /** ImportRecord */
+        ImportRecord: {
+            counts: components["schemas"]["CandidateCounts"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Filename */
+            filename: string;
+            format: components["schemas"]["TraceFormat"];
+            /** Id */
+            id: number;
+            mapping: components["schemas"]["FieldMapping"] | null;
+            /** Project */
+            project: string;
+            /** Records */
+            records: number;
+            /** Sha256 */
+            sha256: string;
+            /** Skipped */
+            skipped: number;
+        };
         /** LabStatus */
         LabStatus: {
             /** Healthy */
@@ -1672,7 +2300,7 @@ export interface components {
          * MediaType
          * @enum {string}
          */
-        MediaType: "jsonl" | "pdf" | "txt";
+        MediaType: "jsonl" | "pdf" | "txt" | "json";
         /** MemberSet */
         MemberSet: {
             role: components["schemas"]["Role"];
@@ -1890,6 +2518,69 @@ export interface components {
             /** Prices */
             prices: components["schemas"]["ProviderPrice"][];
         };
+        /** ProjectCounts */
+        ProjectCounts: {
+            /** Agents */
+            agents: number;
+            /** Corpora */
+            corpora: number;
+            /** Datasets */
+            datasets: number;
+            /** Prompts */
+            prompts: number;
+            /** Workflows */
+            workflows: number;
+        };
+        /** ProjectCreate */
+        ProjectCreate: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+            /** Team */
+            team?: string | null;
+        };
+        /**
+         * ProjectKind
+         * @enum {string}
+         */
+        ProjectKind: "personal" | "team";
+        /** ProjectRecord */
+        ProjectRecord: {
+            /** Archived */
+            archived: boolean;
+            counts: components["schemas"]["ProjectCounts"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string;
+            kind: components["schemas"]["ProjectKind"];
+            /** Name */
+            name: string;
+            /** Owner */
+            owner: string | null;
+            /** Slug */
+            slug: string;
+            /** Team */
+            team: string | null;
+        };
+        /** ProjectUpdate */
+        ProjectUpdate: {
+            /** Archived */
+            archived?: boolean | null;
+            /** Description */
+            description?: string | null;
+            /** Name */
+            name?: string | null;
+        };
         /** PromptCreate */
         PromptCreate: {
             /**
@@ -1956,10 +2647,12 @@ export interface components {
             created_at: string;
             /** Name */
             name: string;
+            /** Project */
+            project: string;
             /** System */
             system: string;
             /** Team */
-            team: string;
+            team: string | null;
             /** Template */
             template: string;
             /** Used By */
@@ -2283,6 +2976,8 @@ export interface components {
             params: {
                 [key: string]: unknown;
             };
+            /** Project */
+            project?: string | null;
             status: components["schemas"]["RunStatus"];
             usage?: components["schemas"]["RunUsage"] | null;
             workflow: components["schemas"]["Workflow"];
@@ -2322,6 +3017,8 @@ export interface components {
             finished_at: string | null;
             /** Id */
             id: string;
+            /** Project */
+            project?: string | null;
             status: components["schemas"]["RunStatus"];
             /** Workflow Id */
             workflow_id?: number | null;
@@ -2395,6 +3092,13 @@ export interface components {
             field: string;
             /** Node Id */
             node_id: string;
+        };
+        /** SkippedRecord */
+        SkippedRecord: {
+            /** Position */
+            position: number;
+            /** Reason */
+            reason: string;
         };
         /**
          * SpecDiff
@@ -2536,6 +3240,45 @@ export interface components {
             name: string;
             /** Slug */
             slug: string;
+        };
+        /**
+         * TraceFormat
+         * @enum {string}
+         */
+        TraceFormat: "jsonl" | "langfuse" | "otel";
+        /** TraceMessage */
+        TraceMessage: {
+            /** Content */
+            content: string;
+            /** Role */
+            role: string;
+        };
+        /**
+         * TraceRecord
+         * @description One model call of a trace, in one shape for every format.
+         *
+         *     ``source`` is the record as the file has it, so a mapping can name any
+         *     of its fields (e.g. ``source.metadata.expected``).
+         */
+        TraceRecord: {
+            /** Messages */
+            messages?: components["schemas"]["TraceMessage"][];
+            /** Metadata */
+            metadata?: {
+                [key: string]: unknown;
+            };
+            /** Model */
+            model?: string | null;
+            /** Output */
+            output?: string | null;
+            /** Source */
+            source?: {
+                [key: string]: unknown;
+            };
+            /** Timestamp */
+            timestamp?: string | null;
+            /** Trace Id */
+            trace_id: string;
         };
         /** UserCreate */
         UserCreate: {
@@ -3007,10 +3750,464 @@ export interface operations {
             };
         };
     };
+    list_agents_api_v1_agents_get: {
+        parameters: {
+            query?: {
+                project?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentRecord"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_agent_api_v1_agents_post: {
+        parameters: {
+            query?: {
+                project?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_agent_api_v1_agents__agent__get: {
+        parameters: {
+            query?: {
+                project?: string | null;
+            };
+            header?: never;
+            path: {
+                agent: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    of_agent_api_v1_agents__agent__datasets_get: {
+        parameters: {
+            query?: {
+                project?: string | null;
+            };
+            header?: never;
+            path: {
+                agent: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentDatasets"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_api_v1_agents__agent__datasets_post: {
+        parameters: {
+            query?: {
+                project?: string | null;
+            };
+            header?: never;
+            path: {
+                agent: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentDatasetCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentDatasets"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_api_v1_agents__agent__gate_settings_get: {
+        parameters: {
+            query?: {
+                project?: string | null;
+            };
+            header?: never;
+            path: {
+                agent: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateSettingsView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_settings_api_v1_agents__agent__gate_settings_put: {
+        parameters: {
+            query?: {
+                project?: string | null;
+            };
+            header?: never;
+            path: {
+                agent: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GateSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateSettingsView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_versions_api_v1_agents__agent__versions_get: {
+        parameters: {
+            query?: {
+                project?: string | null;
+            };
+            header?: never;
+            path: {
+                agent: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionRecord"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_version_api_v1_agents__agent__versions_post: {
+        parameters: {
+            query?: {
+                project?: string | null;
+            };
+            header?: never;
+            path: {
+                agent: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionSpec"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_version_api_v1_agents__agent__versions__number__get: {
+        parameters: {
+            query?: {
+                project?: string | null;
+            };
+            header?: never;
+            path: {
+                agent: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_gates_api_v1_agents__agent__versions__number__gates_get: {
+        parameters: {
+            query?: {
+                project?: string | null;
+            };
+            header?: never;
+            path: {
+                agent: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateRunRecord"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_api_v1_agents__agent__versions__number__gates_post: {
+        parameters: {
+            query?: {
+                project?: string | null;
+            };
+            header?: never;
+            path: {
+                agent: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateRunRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_stage_api_v1_agents__agent__versions__number__stage_post: {
+        parameters: {
+            query?: {
+                project?: string | null;
+            };
+            header?: never;
+            path: {
+                agent: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StageChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_assets_api_v1_assets_get: {
         parameters: {
             query?: {
                 kind?: components["schemas"]["AssetKind"] | null;
+                project?: string | null;
             };
             header?: never;
             path?: never;
@@ -3040,7 +4237,9 @@ export interface operations {
     };
     create_api_v1_assets_post: {
         parameters: {
-            query?: never;
+            query?: {
+                project?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3357,6 +4556,41 @@ export interface operations {
             };
         };
     };
+    update_api_v1_candidates__candidate_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                candidate_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CandidateUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     datasets_api_v1_datasets_get: {
         parameters: {
             query?: never;
@@ -3412,7 +4646,9 @@ export interface operations {
     };
     fleet_api_v1_fleet_get: {
         parameters: {
-            query?: never;
+            query?: {
+                project?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3428,12 +4664,22 @@ export interface operations {
                     "application/json": components["schemas"]["FleetEntry"][];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     recent_gates_api_v1_gates_get: {
         parameters: {
             query?: {
                 limit?: number;
+                project?: string | null;
             };
             header?: never;
             path?: never;
@@ -3511,6 +4757,208 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GateRunRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_imports_api_v1_imports_get: {
+        parameters: {
+            query?: {
+                project?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRecord"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_api_v1_imports_post: {
+        parameters: {
+            query?: {
+                project?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_create_api_v1_imports_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_import_api_v1_imports__import_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_api_v1_imports__import_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptCandidates"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcceptResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    candidates_api_v1_imports__import_id__candidates_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["CandidateStatus"] | null;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                import_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateRecord"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    map_api_v1_imports__import_id__mapping_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FieldMapping"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportMapped"];
                 };
             };
             /** @description Validation Error */
@@ -3686,9 +5134,141 @@ export interface operations {
             };
         };
     };
-    list_prompts_api_v1_prompts_get: {
+    list_projects_api_v1_projects_get: {
+        parameters: {
+            query?: {
+                archived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectRecord"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_api_v1_projects_post: {
         parameters: {
             query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_api_v1_projects__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_api_v1_projects__slug__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_prompts_api_v1_prompts_get: {
+        parameters: {
+            query?: {
+                project?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3704,11 +5284,22 @@ export interface operations {
                     "application/json": components["schemas"]["PromptRecord"][];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     create_api_v1_prompts_post: {
         parameters: {
-            query?: never;
+            query?: {
+                project?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3741,7 +5332,9 @@ export interface operations {
     };
     in_use_api_v1_prompts_in_use_get: {
         parameters: {
-            query?: never;
+            query?: {
+                project?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3755,6 +5348,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PromptEntry"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -3864,6 +5466,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 workflow_id?: number | null;
+                project?: string | null;
             };
             header?: never;
             path?: never;
@@ -3893,7 +5496,9 @@ export interface operations {
     };
     start_run_api_v1_runs_post: {
         parameters: {
-            query?: never;
+            query?: {
+                project?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -4173,11 +5778,11 @@ export interface operations {
     };
     list_agents_api_v1_teams__team__agents_get: {
         parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                team: string;
+            query?: {
+                project?: string | null;
             };
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -4204,11 +5809,11 @@ export interface operations {
     };
     create_agent_api_v1_teams__team__agents_post: {
         parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                team: string;
+            query?: {
+                project?: string | null;
             };
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody: {
@@ -4239,10 +5844,11 @@ export interface operations {
     };
     get_agent_api_v1_teams__team__agents__agent__get: {
         parameters: {
-            query?: never;
+            query?: {
+                project?: string | null;
+            };
             header?: never;
             path: {
-                team: string;
                 agent: string;
             };
             cookie?: never;
@@ -4269,12 +5875,83 @@ export interface operations {
             };
         };
     };
-    get_settings_api_v1_teams__team__agents__agent__gate_settings_get: {
+    of_agent_api_v1_teams__team__agents__agent__datasets_get: {
         parameters: {
-            query?: never;
+            query?: {
+                project?: string | null;
+            };
             header?: never;
             path: {
-                team: string;
+                agent: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentDatasets"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_api_v1_teams__team__agents__agent__datasets_post: {
+        parameters: {
+            query?: {
+                project?: string | null;
+            };
+            header?: never;
+            path: {
+                agent: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentDatasetCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentDatasets"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_api_v1_teams__team__agents__agent__gate_settings_get: {
+        parameters: {
+            query?: {
+                project?: string | null;
+            };
+            header?: never;
+            path: {
                 agent: string;
             };
             cookie?: never;
@@ -4303,10 +5980,11 @@ export interface operations {
     };
     put_settings_api_v1_teams__team__agents__agent__gate_settings_put: {
         parameters: {
-            query?: never;
+            query?: {
+                project?: string | null;
+            };
             header?: never;
             path: {
-                team: string;
                 agent: string;
             };
             cookie?: never;
@@ -4339,10 +6017,11 @@ export interface operations {
     };
     list_versions_api_v1_teams__team__agents__agent__versions_get: {
         parameters: {
-            query?: never;
+            query?: {
+                project?: string | null;
+            };
             header?: never;
             path: {
-                team: string;
                 agent: string;
             };
             cookie?: never;
@@ -4371,10 +6050,11 @@ export interface operations {
     };
     create_version_api_v1_teams__team__agents__agent__versions_post: {
         parameters: {
-            query?: never;
+            query?: {
+                project?: string | null;
+            };
             header?: never;
             path: {
-                team: string;
                 agent: string;
             };
             cookie?: never;
@@ -4407,10 +6087,11 @@ export interface operations {
     };
     get_version_api_v1_teams__team__agents__agent__versions__number__get: {
         parameters: {
-            query?: never;
+            query?: {
+                project?: string | null;
+            };
             header?: never;
             path: {
-                team: string;
                 agent: string;
                 number: number;
             };
@@ -4440,10 +6121,11 @@ export interface operations {
     };
     list_gates_api_v1_teams__team__agents__agent__versions__number__gates_get: {
         parameters: {
-            query?: never;
+            query?: {
+                project?: string | null;
+            };
             header?: never;
             path: {
-                team: string;
                 agent: string;
                 number: number;
             };
@@ -4473,10 +6155,11 @@ export interface operations {
     };
     start_api_v1_teams__team__agents__agent__versions__number__gates_post: {
         parameters: {
-            query?: never;
+            query?: {
+                project?: string | null;
+            };
             header?: never;
             path: {
-                team: string;
                 agent: string;
                 number: number;
             };
@@ -4510,10 +6193,11 @@ export interface operations {
     };
     change_stage_api_v1_teams__team__agents__agent__versions__number__stage_post: {
         parameters: {
-            query?: never;
+            query?: {
+                project?: string | null;
+            };
             header?: never;
             path: {
-                team: string;
                 agent: string;
                 number: number;
             };
@@ -4666,7 +6350,9 @@ export interface operations {
     };
     list_workflows_api_v1_workflows_get: {
         parameters: {
-            query?: never;
+            query?: {
+                project?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -4682,11 +6368,22 @@ export interface operations {
                     "application/json": components["schemas"]["WorkflowRecord"][];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     create_api_v1_workflows_post: {
         parameters: {
-            query?: never;
+            query?: {
+                project?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;

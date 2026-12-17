@@ -26,15 +26,16 @@ import { Page } from '../layout/AppShell';
 import { NewVersion } from './AgentForms';
 import { CompareVersionsCard } from './CompareVersionsCard';
 import { VersionExport } from './VersionExport';
+import { AgentDatasetsCard } from './AgentDatasetsCard';
 import { GateSettingsCard } from './GateSettingsCard';
 import { formatAgo, formatDate } from '../lib/format';
 import { cn } from '../lib/utils';
 
 export function AgentDetailPage() {
-  const { team = '', agent = '' } = useParams();
+  const { project = '', agent = '' } = useParams();
   const [params, setParams] = useSearchParams();
-  const record = useAgent(team, agent);
-  const versions = useVersions(team, agent);
+  const record = useAgent(project, agent);
+  const versions = useVersions(project, agent);
   const access = useAccess();
 
   const error = record.error ?? versions.error;
@@ -51,7 +52,7 @@ export function AgentDetailPage() {
   const wanted = Number(params.get('v'));
   const selected = list.find((version) => version.number === wanted) ?? list[0];
   const production = list.find((version) => version.stage === 'production');
-  const canCreate = access?.can('version.create', team) ?? false;
+  const canCreate = access?.canIn('version.create', record.data.team) ?? false;
   const newVersion = canCreate && <NewVersion agent={record.data} onCreated={(number) => setParams({ v: String(number) })} />;
 
   return (
@@ -75,6 +76,7 @@ export function AgentDetailPage() {
             {list.length > 1 && <CompareVersionsCard agent={record.data} versions={list} />}
             {(selected.stage === 'production' || selected.stage === 'candidate') && <VersionExport version={selected} />}
             <GateSettingsCard agent={record.data} />
+            <AgentDatasetsCard agent={record.data} />
             {newVersion}
           </div>
         </div>
@@ -90,15 +92,15 @@ function AgentHeader({ agent }: { agent: Agent }) {
         <Link to="/agents" className="hover:text-ink">
           Agents
         </Link>{' '}
-        / {agent.team}/{agent.slug}
+        / {agent.project}/{agent.slug}
       </nav>
       <h1 className="text-2xl font-semibold tracking-tight text-ink">
         <Mono className="text-2xl">
-          {agent.team}/{agent.slug}
+          {agent.project}/{agent.slug}
         </Mono>
       </h1>
       <p className="mt-1 text-sm text-ink-muted">
-        {agent.description || `A ${agent.type} agent of the ${agent.team} team.`} Owner: {agent.owner ?? 'none'} · on call:{' '}
+        {agent.description || (agent.team ? `A ${agent.type} agent of the ${agent.team} team.` : `A ${agent.type} agent of your personal project.`)} Owner: {agent.owner ?? 'none'} · on call:{' '}
         {agent.on_call || 'none'}
       </p>
     </header>
@@ -171,7 +173,7 @@ function VersionPanel({
   const suites = useSuites();
   const start = useStartGate();
   const stage = useChangeStage();
-  const settings = useGateSettings(agent.team, agent.slug);
+  const settings = useGateSettings(agent.project, agent.slug);
   const own = settings.data?.suite.split('@')[0];
   const [suite, setSuite] = useState('');
   // "production", a version number as text, or "none".
@@ -183,7 +185,7 @@ function VersionPanel({
   const runGate = () =>
     start.mutate(
       {
-        team: agent.team,
+        project: agent.project,
         agent: agent.slug,
         number: version.number,
         suite: chosen,
@@ -196,7 +198,7 @@ function VersionPanel({
     );
   const move = (to: Stage) =>
     stage.mutate(
-      { team: agent.team, agent: agent.slug, number: version.number, stage: to, reason: note.trim() },
+      { project: agent.project, agent: agent.slug, number: version.number, stage: to, reason: note.trim() },
       {
         onSuccess: () => {
           toast(`v${version.number} is now ${to}.`, 'success');
@@ -209,7 +211,7 @@ function VersionPanel({
   // Production without a PASS is an admin override: the note is required.
   const override = moving === 'production' && version.last_gate !== 'PASS';
 
-  const moves = MOVES[version.stage].filter((item) => access?.can(item.permission, agent.team));
+  const moves = MOVES[version.stage].filter((item) => access?.canIn(item.permission, agent.team));
   return (
     <Card>
       <CardHeader
@@ -273,7 +275,7 @@ function VersionPanel({
         <p className="text-xs text-ink-muted">
           Created {formatDate(version.created_at)} by {version.created_by ?? 'unknown'} · content hash <Mono>{version.content_hash.slice(0, 12)}</Mono>
         </p>
-        {access?.can('gate.run', agent.team) && (
+        {access?.canIn('gate.run', agent.team) && (
           <div className="flex flex-wrap items-end gap-3 border-t border-line pt-4">
             <div className="w-56">
               <SelectField label="Suite" value={chosen} onChange={(event) => setSuite(event.target.value)}>
@@ -379,7 +381,7 @@ function SpecDiff({ version, production }: { version: Version; production: Versi
 }
 
 function GateHistory({ agent, number }: { agent: Agent; number: number }) {
-  const gates = useVersionGates(agent.team, agent.slug, number);
+  const gates = useVersionGates(agent.project, agent.slug, number);
   return (
     <Card>
       <CardHeader title={`Gate history of v${number}`} />

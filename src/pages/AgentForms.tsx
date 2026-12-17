@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { api } from '../api/client';
 import { keys, useAsset, useAssets, usePrompt, usePrompts } from '../api/queries';
-import type { Agent, AgentType, PromptVersion, Team, VersionSpec } from '../api/types';
+import type { Agent, AgentType, Project, PromptVersion, VersionSpec } from '../api/types';
 import { Button, Card, CardHeader, ErrorState, SelectField, TextAreaField, TextField, useToast } from '../components/ui';
 import { ModelSelect } from '../labs/ModelSelect';
 
@@ -15,21 +15,21 @@ const TYPES: { value: AgentType; label: string }[] = [
   { value: 'code', label: 'code · gate suite "code" (review lab)' },
 ];
 
-/** Registers an agent in one of the teams where the user is an engineer or lead. */
-export function RegisterAgent({ teams }: { teams: Team[] }) {
+/** Registers an agent in a project where the user may: the selected project first. */
+export function RegisterAgent({ projects }: { projects: Project[] }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const toast = useToast();
-  const [team, setTeam] = useState(teams[0]?.slug ?? '');
+  const [project, setProject] = useState(projects[0]?.slug ?? '');
   const [slug, setSlug] = useState('');
   const [type, setType] = useState<AgentType>('chat');
   const [description, setDescription] = useState('');
   const create = useMutation({
-    mutationFn: async () => (await api.POST('/api/v1/teams/{team}/agents', { params: { path: { team } }, body: { slug, type, description, on_call: '' } })).data!,
+    mutationFn: async () => (await api.POST('/api/v1/agents', { params: { query: { project } }, body: { slug, type, description, on_call: '' } })).data!,
     onSuccess: (agent) => {
-      toast(`Agent ${agent.team}/${agent.slug} registered. Next: add a version.`, 'success');
-      void queryClient.invalidateQueries({ queryKey: keys.agents(agent.team) });
-      navigate(`/agents/${agent.team}/${agent.slug}`);
+      toast(`Agent ${agent.project}/${agent.slug} registered. Next: add a version.`, 'success');
+      void queryClient.invalidateQueries({ queryKey: keys.agents });
+      navigate(`/agents/${agent.project}/${agent.slug}`);
     },
   });
   const submit = (event: FormEvent) => {
@@ -40,10 +40,10 @@ export function RegisterAgent({ teams }: { teams: Team[] }) {
     <Card className="mb-6">
       <CardHeader title="Register an agent" />
       <form onSubmit={submit} className="grid gap-4 p-4 md:grid-cols-[10rem_12rem_16rem_1fr_auto] md:items-start">
-        <SelectField label="Team" value={team} onChange={(event) => setTeam(event.target.value)}>
-          {teams.map((item) => (
+        <SelectField label="Project" value={project} onChange={(event) => setProject(event.target.value)}>
+          {projects.map((item) => (
             <option key={item.slug} value={item.slug}>
-              {item.slug}
+              {item.name}
             </option>
           ))}
         </SelectField>
@@ -57,7 +57,7 @@ export function RegisterAgent({ teams }: { teams: Team[] }) {
         </SelectField>
         <TextField label="Description" value={description} onChange={(event) => setDescription(event.target.value)} />
         <div className="md:pt-[26px]">
-          <Button type="submit" variant="primary" busy={create.isPending} disabled={!team}>
+          <Button type="submit" variant="primary" busy={create.isPending} disabled={!project}>
             <Plus aria-hidden className="size-4" /> Register
           </Button>
         </div>
@@ -97,7 +97,8 @@ export function NewVersion({ agent, draft, onCreated }: { agent: Agent; draft?: 
   const [topK, setTopK] = useState(String(draft?.rag?.top_k ?? 2));
   const [corpusRef, setCorpusRef] = useState(draft?.corpus_ref ?? '');
   const [judge, setJudge] = useState(draft?.judge ?? '');
-  const saved = usePrompts();
+  // A version may refer only to prompts and corpora of the agent's project.
+  const saved = usePrompts(agent.project);
   const savedDetail = usePrompt(savedId);
   const fillFrom = (version: PromptVersion, promptName: string) => {
     setName(promptName);
@@ -120,8 +121,8 @@ export function NewVersion({ agent, draft, onCreated }: { agent: Agent; draft?: 
   const create = useMutation({
     mutationFn: async () =>
       (
-        await api.POST('/api/v1/teams/{team}/agents/{agent}/versions', {
-          params: { path: { team: agent.team, agent: agent.slug } },
+        await api.POST('/api/v1/agents/{agent}/versions', {
+          params: { path: { agent: agent.slug }, query: { project: agent.project } },
           body: {
             model,
             prompt: { name, version: promptVersion, system, template },
@@ -136,7 +137,7 @@ export function NewVersion({ agent, draft, onCreated }: { agent: Agent; draft?: 
       ).data!,
     onSuccess: (version) => {
       toast(version.created ? `${version.ref} created.` : `Same spec as ${version.ref}: no new version.`, 'success');
-      void queryClient.invalidateQueries({ queryKey: keys.versions(agent.team, agent.slug) });
+      void queryClient.invalidateQueries({ queryKey: keys.versions(agent.project, agent.slug) });
       void queryClient.invalidateQueries({ queryKey: keys.fleet });
       onCreated(version.number);
     },
@@ -197,7 +198,7 @@ export function NewVersion({ agent, draft, onCreated }: { agent: Agent; draft?: 
               <TextField label="Chunk overlap" type="number" min={0} value={chunkOverlap} onChange={(event) => setChunkOverlap(event.target.value)} />
               <TextField label="Top k" type="number" min={1} value={topK} onChange={(event) => setTopK(event.target.value)} hint="The RAG lab uses 2." />
             </div>
-            <CorpusRefSelect value={corpusRef} onChange={setCorpusRef} />
+            <CorpusRefSelect project={agent.project} value={corpusRef} onChange={setCorpusRef} />
           </fieldset>
         )}
         <div className="max-w-sm">
@@ -212,9 +213,9 @@ export function NewVersion({ agent, draft, onCreated }: { agent: Agent; draft?: 
   );
 }
 
-/** A corpus version of the project, by its sha256. */
-function CorpusRefSelect({ value, onChange }: { value: string; onChange: (sha: string) => void }) {
-  const corpora = useAssets('corpus');
+/** A corpus version of the agent's project, by its sha256. */
+function CorpusRefSelect({ project, value, onChange }: { project: string; value: string; onChange: (sha: string) => void }) {
+  const corpora = useAssets('corpus', project);
   const [id, setId] = useState<number | null>(null);
   const detail = useAsset(id);
   if (!corpora.data?.length) {

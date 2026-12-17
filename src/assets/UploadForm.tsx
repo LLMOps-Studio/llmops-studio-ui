@@ -2,6 +2,7 @@ import { Upload } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useCreateAsset, useSuites } from '../api/queries';
 import type { AssetDetail, AssetKind } from '../api/types';
+import { WritesTo } from '../projects/WritesTo';
 import { Button, Card, CardHeader, ErrorState, SelectField, TextField, useToast } from '../components/ui';
 
 const ACCEPT: Record<AssetKind, string> = {
@@ -34,7 +35,7 @@ export function UploadForm({ kind, onCreated }: { kind: AssetKind; onCreated: (a
   };
   return (
     <Card>
-      <CardHeader title={kind === 'dataset' ? 'Upload a dataset' : 'Upload a corpus'} />
+      <CardHeader title={kind === 'dataset' ? 'Upload a dataset' : 'Upload a corpus'} actions={<WritesTo />} />
       <form onSubmit={submit} className="grid gap-4 p-4 sm:grid-cols-3">
         <TextField label="Name" required value={name} onChange={(event) => setName(event.target.value)} hint="e.g. refund-golden" />
         <TextField

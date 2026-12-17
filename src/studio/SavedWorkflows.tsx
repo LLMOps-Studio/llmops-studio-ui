@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useSavedWorkflow, useSavedWorkflows } from '../api/queries';
 import { Button, Spinner } from '../components/ui';
+import { WritesTo } from '../projects/WritesTo';
 import { formatAgo } from '../lib/format';
 
 /** The saved workflow version on the canvas. */
@@ -97,6 +98,7 @@ export function SaveForm({ busy, onSave, onCancel }: { busy: boolean; onSave: (n
         onChange={(event) => setNote(event.target.value)}
         className="h-8 w-64 rounded-md border border-line-strong bg-canvas px-2 text-sm"
       />
+      <WritesTo />
       <Button size="sm" variant="primary" type="submit" busy={busy}>
         <Save aria-hidden className="size-4" /> Save version
       </Button>

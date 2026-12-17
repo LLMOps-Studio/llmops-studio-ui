@@ -3,14 +3,19 @@ import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router';
 import { ToastProvider } from '../components/ui';
+import { ProjectContext } from '../projects/ProjectContext';
+import { PROJECTS } from './fixtures';
 
 /** Renders routes with a fresh query cache, as the app does. */
 export function renderRoutes(routes: RouteObject[], path: string) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createMemoryRouter(routes, { initialEntries: [path] });
+  // A page without the app frame sees the project "support" selected.
   const wrap = (children: ReactNode) => (
     <QueryClientProvider client={queryClient}>
-      <ToastProvider>{children}</ToastProvider>
+      <ProjectContext.Provider value={{ selected: 'support', select: () => undefined }}>
+        <ToastProvider>{children}</ToastProvider>
+      </ProjectContext.Provider>
     </QueryClientProvider>
   );
   return { router, ...render(wrap(<RouterProvider router={router} />)) };
@@ -20,6 +25,11 @@ export function renderRoutes(routes: RouteObject[], path: string) {
 export class FetchStub {
   readonly requests: Request[] = [];
   private readonly routes = new Map<string, () => Response>();
+
+  constructor() {
+    // Every signed-in page asks for the projects (the project picker).
+    this.on('GET', '/api/v1/projects', 200, PROJECTS);
+  }
 
   on(method: string, path: string, status: number, body?: unknown): this {
     this.routes.set(`${method} ${path}`, () =>

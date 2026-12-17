@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.0 (Stage 2: one person, more projects and agents)
+
+### Added
+- Project picker in the header (search, All projects, New project). The URL holds `?project=`, so a reload or a shared link opens the same project.
+- Projects page: list with counts, create, rename, archive.
+- The forms show the project that they save to.
+- Agent page: Datasets card (dataset versions of the gates, sha256, last verdict; a new golden set).
+- Datasets page: Import traces (upload, map with a preview, review, accept).
+- Teams page: a team with no lead shows "no lead".
+- Playwright: `e2e/stage2.spec.ts` (N1 to N6) and `e2e/screenshots.spec.ts`.
+
+### Fixed
+- The gate settings, the corpus and the saved prompt of a version list only the items of the agent's project.
+
 ## 0.1.0 (Stage 1: one person, one agent)
 
 ### Added
