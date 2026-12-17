@@ -2,6 +2,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { projectSelection } from '../projects/selection';
 import { api } from './client';
 import type {
+  NightReport,
+  NightSummary,
+  PendingChange,
+  ProjectQuota,
+  QueuedRun,
+  QuotaSettings,
   AcceptResult,
   AuditEntry,
   NoteCreate,
@@ -34,6 +40,7 @@ import type {
   PromptVersionCreated,
   DatasetSample,
   DatasetSummary,
+  AgentType,
   FleetEntry,
   GateComparison,
   GateRun,
@@ -75,6 +82,12 @@ export const keys = {
   traceImport: (id: number) => ['imports', id] as const,
   candidates: (id: number, status: string) => ['imports', id, 'candidates', status] as const,
   fleet: ['fleet'] as const,
+  fleetPage: (filter: FleetQuery) => ['fleet', filter] as const,
+  nights: ['revalidation', 'nights'] as const,
+  night: (id: number) => ['revalidation', 'nights', id] as const,
+  pending: ['revalidation', 'pending'] as const,
+  runQueue: ['runs', 'queue'] as const,
+  quota: (project: string) => ['projects', project, 'quota'] as const,
   providers: ['admin', 'providers'] as const,
   prices: ['admin', 'prices'] as const,
   gates: ['gates'] as const,
@@ -135,6 +148,106 @@ export function useAgents() {
   return useQuery({
     queryKey: keys.agents,
     queryFn: async (): Promise<Agent[]> => (await api.GET('/api/v1/agents')).data ?? [],
+  });
+}
+
+/** Filters and one page of the fleet; the server counts all matches. */
+export interface FleetQuery {
+  agentType: AgentType | '';
+  verdict: string;
+  offset: number;
+  limit: number;
+}
+
+export interface FleetPageData {
+  entries: FleetEntry[];
+  total: number;
+}
+
+export function useFleetPage(filter: FleetQuery) {
+  return useQuery({
+    queryKey: keys.fleetPage(filter),
+    queryFn: async (): Promise<FleetPageData> => {
+      const { data, response } = await api.GET('/api/v1/fleet', {
+        params: {
+          query: {
+            agent_type: filter.agentType || undefined,
+            verdict: filter.verdict || undefined,
+            offset: filter.offset,
+            limit: filter.limit,
+          },
+        },
+      });
+      const entries = data ?? [];
+      return { entries, total: Number(response.headers.get('X-Total-Count') ?? entries.length) };
+    },
+    refetchInterval: (query) => whileRunning(query.state.data?.entries.flatMap((entry) => (entry.gate ? [entry.gate] : []))),
+  });
+}
+
+/** The nightly checks, newest first, counted over the projects the user reads. */
+export function useNights() {
+  return useQuery({
+    queryKey: keys.nights,
+    queryFn: async (): Promise<NightSummary[]> => (await api.GET('/api/v1/revalidation/nights')).data ?? [],
+  });
+}
+
+export function useNight(id: number | null) {
+  return useQuery({
+    queryKey: keys.night(id ?? 0),
+    enabled: id !== null,
+    queryFn: async (): Promise<NightReport> =>
+      (await api.GET('/api/v1/revalidation/nights/{night_id}', { params: { path: { night_id: id! } } })).data!,
+  });
+}
+
+/** Platform admin: run the nightly check now. */
+export function useStartNight() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (): Promise<NightReport> => (await api.POST('/api/v1/revalidation/nights')).data!,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['revalidation'] });
+      void queryClient.invalidateQueries({ queryKey: keys.gates });
+    },
+  });
+}
+
+/** Production versions whose gate inputs changed since their last gate. */
+export function usePendingChanges() {
+  return useQuery({
+    queryKey: keys.pending,
+    queryFn: async (): Promise<PendingChange[]> => (await api.GET('/api/v1/revalidation/pending')).data ?? [],
+  });
+}
+
+const QUEUE_POLL_MS = 3000;
+
+/** Queued runs with their place in the whole queue. */
+export function useRunQueue() {
+  return useQuery({
+    queryKey: keys.runQueue,
+    queryFn: async (): Promise<QueuedRun[]> => (await api.GET('/api/v1/runs/queue')).data ?? [],
+    refetchInterval: (query) => ((query.state.data?.length ?? 0) > 0 ? QUEUE_POLL_MS : false),
+  });
+}
+
+/** The daily limits of a project and its use today. */
+export function useProjectQuota(project: string) {
+  return useQuery({
+    queryKey: keys.quota(project),
+    queryFn: async (): Promise<ProjectQuota> =>
+      (await api.GET('/api/v1/projects/{slug}/quota', { params: { path: { slug: project } } })).data!,
+  });
+}
+
+export function useSetProjectQuota(project: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: QuotaSettings): Promise<ProjectQuota> =>
+      (await api.PUT('/api/v1/admin/projects/{slug}/quota', { params: { path: { slug: project } }, body })).data!,
+    onSuccess: (quota) => queryClient.setQueryData(keys.quota(project), quota),
   });
 }
 

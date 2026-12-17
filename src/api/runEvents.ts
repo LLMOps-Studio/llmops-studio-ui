@@ -42,8 +42,8 @@ export function useRunEvents(runId: string | null | undefined, onFinished?: () =
     source.addEventListener('snapshot', (message) => {
       const run = JSON.parse((message as MessageEvent<string>).data) as Run;
       const nodes = Object.fromEntries(run.nodes.map((node: NodeRun) => [node.node_id, node.status]));
-      setProgress((current) => ({ ...current, nodes: { ...nodes, ...current.nodes }, finished: run.status !== 'running' }));
-      if (run.status !== 'running') source.close();
+      setProgress((current) => ({ ...current, nodes: { ...nodes, ...current.nodes }, finished: run.status !== 'running' && run.status !== 'queued' }));
+      if (run.status !== 'running' && run.status !== 'queued') source.close();
     });
     for (const kind of EVENT_KINDS) {
       source.addEventListener(kind, (message) => {

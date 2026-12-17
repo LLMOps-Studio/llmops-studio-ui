@@ -24,6 +24,7 @@ export const FAILED_GATE: GateRun = {
   created_by: 'lead',
   created_at: '2026-12-05T10:42:36Z',
   reused: false,
+  trigger: 'manual',
   summary: {
     rates: [
       { name: 'json_valid', k: 40, n: 40, proportion: 1, lower: 0.912, upper: 1 },

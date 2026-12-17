@@ -5,7 +5,7 @@ import { keys, useGate, useRun, useStartGate } from '../api/queries';
 import { useRunEvents } from '../api/runEvents';
 import type { GateRun, Run } from '../api/types';
 import { useAccess } from '../auth/session';
-import { CheckTable, ResolvedInputs, UsageCard, metricLabel } from '../components/release';
+import { CheckTable, InputChanges, ResolvedInputs, UsageCard, metricLabel } from '../components/release';
 import { Button, Card, CardHeader, ErrorState, Mono, Spinner, Table, Td, Th, VerdictBadge, useToast } from '../components/ui';
 import { Page } from '../layout/AppShell';
 import { formatDate, formatSeconds, suiteName } from '../lib/format';
@@ -43,6 +43,7 @@ export function GateRunPage() {
           </Card>
         )}
         <UsageCard latency={gate.data.summary?.latency} usage={gate.data.usage} />
+        {gate.data.changes && <InputChanges changes={gate.data.changes} />}
         {gate.data.resolved && <ResolvedInputs resolved={gate.data.resolved} />}
         <NodeTable run={run.data} live={progress.nodes} lost={progress.lost} />
       </div>
@@ -93,7 +94,7 @@ function GateHeader({ gate }: { gate: GateRun }) {
             <Link to={`/suites?name=${suiteName(gate.suite)}`} className="text-ink-soft hover:text-primary-300">
               {gate.suite}
             </Link>{' '}
-            · hash <Mono>{gate.suite_hash.slice(0, 12)}</Mono> · started {formatDate(gate.created_at)} by {gate.created_by ?? 'schedule'}
+            · hash <Mono>{gate.suite_hash.slice(0, 12)}</Mono> · started {formatDate(gate.created_at)} by {gate.created_by ?? 'schedule'} · trigger <Mono>{gate.trigger}</Mono>
           </p>
         </div>
         <div className="flex gap-2">

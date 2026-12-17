@@ -1021,7 +1021,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           },
@@ -1059,7 +1058,6 @@
           },
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           },
@@ -1095,7 +1093,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           },
@@ -1673,6 +1670,20 @@
             ],
             "title": "Baseline"
           },
+          "changes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/InputChange"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changes"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -1737,6 +1748,10 @@
               }
             ]
           },
+          "trigger": {
+            "$ref": "#/components/schemas/GateTrigger",
+            "default": "manual"
+          },
           "usage": {
             "anyOf": [
               {
@@ -1780,6 +1795,18 @@
       "GateSettings": {
         "description": "What an agent changes in the suite of its type. It can only make\nthe gate stricter: a threshold that loosens the suite is refused.",
         "properties": {
+          "dataset": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z0-9][a-z0-9._-]{0,99}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset"
+          },
           "dataset_version_id": {
             "anyOf": [
               {
@@ -1928,6 +1955,16 @@
         ],
         "title": "GateSummary",
         "type": "object"
+      },
+      "GateTrigger": {
+        "description": "Who started a gate.",
+        "enum": [
+          "manual",
+          "ci",
+          "nightly"
+        ],
+        "title": "GateTrigger",
+        "type": "string"
       },
       "GatewayStatus": {
         "properties": {
@@ -2298,6 +2335,44 @@
           "counts"
         ],
         "title": "ImportRecord",
+        "type": "object"
+      },
+      "InputChange": {
+        "description": "One input of a gate that differs from the last gate of the version.",
+        "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "before",
+          "after"
+        ],
+        "title": "InputChange",
         "type": "object"
       },
       "LabStatus": {
@@ -2789,6 +2864,106 @@
         "title": "ModelUsage",
         "type": "object"
       },
+      "NightReport": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/RevalidationEntry"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "errors": {
+            "title": "Errors",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "ran": {
+            "title": "Ran",
+            "type": "integer"
+          },
+          "skipped": {
+            "title": "Skipped",
+            "type": "integer"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "started_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started By"
+          }
+        },
+        "required": [
+          "id",
+          "started_at",
+          "started_by",
+          "ran",
+          "skipped",
+          "errors",
+          "entries"
+        ],
+        "title": "NightReport",
+        "type": "object"
+      },
+      "NightSummary": {
+        "properties": {
+          "errors": {
+            "title": "Errors",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "ran": {
+            "title": "Ran",
+            "type": "integer"
+          },
+          "skipped": {
+            "title": "Skipped",
+            "type": "integer"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "started_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started By"
+          }
+        },
+        "required": [
+          "id",
+          "started_at",
+          "started_by",
+          "ran",
+          "skipped",
+          "errors"
+        ],
+        "title": "NightSummary",
+        "type": "object"
+      },
       "NodeDescription": {
         "description": "A node type as ``GET /api/v1/nodes`` gives it: the spec and the JSON\nSchema of its config, for the palette and the config form.",
         "properties": {
@@ -3155,6 +3330,45 @@
         "title": "PairedSettings",
         "type": "object"
       },
+      "PendingChange": {
+        "description": "A production version whose inputs differ now from its last gate.",
+        "properties": {
+          "changes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/InputChange"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changes"
+          },
+          "project": {
+            "title": "Project",
+            "type": "string"
+          },
+          "suite": {
+            "title": "Suite",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "version",
+          "suite",
+          "changes"
+        ],
+        "title": "PendingChange",
+        "type": "object"
+      },
       "Port": {
         "properties": {
           "description": {
@@ -3338,6 +3552,60 @@
           "role"
         ],
         "title": "ProjectMemberSet",
+        "type": "object"
+      },
+      "ProjectQuota": {
+        "description": "The limits of a project and its use today (UTC).",
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "project": {
+            "title": "Project",
+            "type": "string"
+          },
+          "requests_per_day": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requests Per Day"
+          },
+          "requests_today": {
+            "title": "Requests Today",
+            "type": "integer"
+          },
+          "tokens_per_day": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens Per Day"
+          },
+          "tokens_today": {
+            "title": "Tokens Today",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "project",
+          "day",
+          "requests_today",
+          "tokens_today"
+        ],
+        "title": "ProjectQuota",
         "type": "object"
       },
       "ProjectRecord": {
@@ -4081,6 +4349,72 @@
         "title": "ProviderStatus",
         "type": "object"
       },
+      "QueuedRun": {
+        "description": "A run that waits for a free place; position 1 starts next (the\norder can change: the queue gives each project its turn).",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "project": {
+            "title": "Project",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "workflow": {
+            "title": "Workflow",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "project",
+          "workflow",
+          "position",
+          "created_at"
+        ],
+        "title": "QueuedRun",
+        "type": "object"
+      },
+      "QuotaSettings": {
+        "description": "The daily limits of a project. None: no limit.",
+        "properties": {
+          "requests_per_day": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requests Per Day"
+          },
+          "tokens_per_day": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens Per Day"
+          }
+        },
+        "title": "QuotaSettings",
+        "type": "object"
+      },
       "RagSpec": {
         "description": "Retrieval settings of a RAG agent version.",
         "properties": {
@@ -4303,6 +4637,78 @@
         ],
         "title": "ResolvedModel",
         "type": "object"
+      },
+      "RevalidationEntry": {
+        "properties": {
+          "changes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/InputChange"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changes"
+          },
+          "gate_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gate Id"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/RevalidationOutcome"
+          },
+          "project": {
+            "title": "Project",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "version",
+          "outcome",
+          "reason"
+        ],
+        "title": "RevalidationEntry",
+        "type": "object"
+      },
+      "RevalidationOutcome": {
+        "enum": [
+          "ran",
+          "skipped",
+          "error"
+        ],
+        "title": "RevalidationOutcome",
+        "type": "string"
       },
       "Role": {
         "description": "A role in a team. A team lead is a lead in every project of the team.",
@@ -4607,6 +5013,7 @@
       },
       "RunStatus": {
         "enum": [
+          "queued",
           "running",
           "succeeded",
           "failed"
@@ -5593,14 +6000,14 @@
           "corpus_ref": {
             "anyOf": [
               {
-                "pattern": "^[0-9a-f]{64}$",
+                "pattern": "^([0-9a-f]{64}|[a-z0-9][a-z0-9._-]{0,99})$",
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "sha256 of the corpus version",
+            "description": "sha256 of one corpus version, or the name of a corpus: the gate then reads its official version, else its latest",
             "title": "Corpus Ref"
           },
           "judge": {
@@ -6223,6 +6630,59 @@
         "summary": "Set Prices",
         "tags": [
           "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/projects/{slug}/quota": {
+      "put": {
+        "description": "Set the daily model requests and tokens of a project; null: no\nlimit. Platform admin only (audit: quota.set).",
+        "operationId": "set_quota_api_v1_admin_projects__slug__quota_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuotaSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectQuota"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Quota",
+        "tags": [
+          "quotas"
         ]
       }
     },
@@ -7934,7 +8394,7 @@
     },
     "/api/v1/fleet": {
       "get": {
-        "description": "Production and candidate versions of the agents the user can read,\neach with its latest gate run and its figures. ``?project=`` shows\none project; without it (or ``*``), every project.",
+        "description": "Production and candidate versions of the agents the user can read,\neach with its latest gate run and its figures. ``?project=`` shows\none project; without it (or ``*``), every project. ``agent_type``\nand ``verdict`` (PASS, FAIL, ERROR, ``none``) filter the entries;\n``offset`` and ``limit`` give one page, and the X-Total-Count header\nthe count of all matching entries.",
         "operationId": "fleet_api_v1_fleet_get",
         "parameters": [
           {
@@ -7951,6 +8411,61 @@
                 }
               ],
               "title": "Project"
+            }
+          },
+          {
+            "in": "query",
+            "name": "agent_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AgentType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Agent Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "verdict",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Verdict"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
             }
           }
         ],
@@ -9295,6 +9810,49 @@
         ]
       }
     },
+    "/api/v1/projects/{slug}/quota": {
+      "get": {
+        "description": "The limits of a project and its use today (UTC).",
+        "operationId": "quota_api_v1_projects__slug__quota_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectQuota"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Quota",
+        "tags": [
+          "quotas"
+        ]
+      }
+    },
     "/api/v1/prompts": {
       "get": {
         "description": "The saved prompts of ``?project=`` (without it, of every project)\nwith their newest version.",
@@ -9619,6 +10177,173 @@
         ]
       }
     },
+    "/api/v1/revalidation/nights": {
+      "get": {
+        "description": "The last nightly checks, newest first. The counts include only\nthe projects whose gates the user reads.",
+        "operationId": "nights_api_v1_revalidation_nights_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 365,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NightSummary"
+                  },
+                  "title": "Response Nights Api V1 Revalidation Nights Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Nights",
+        "tags": [
+          "revalidation"
+        ]
+      },
+      "post": {
+        "description": "Run the nightly check now (platform admin). The gates that it\nstarts run in the background; their verdicts appear in the report.",
+        "operationId": "start_api_v1_revalidation_nights_post",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NightReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Start",
+        "tags": [
+          "revalidation"
+        ]
+      }
+    },
+    "/api/v1/revalidation/nights/{night_id}": {
+      "get": {
+        "description": "One check: for each production version the gate that ran and\nwhy, or why the last result stays.",
+        "operationId": "report_api_v1_revalidation_nights__night_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "night_id",
+            "required": true,
+            "schema": {
+              "title": "Night Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NightReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report",
+        "tags": [
+          "revalidation"
+        ]
+      }
+    },
+    "/api/v1/revalidation/pending": {
+      "get": {
+        "description": "Production versions whose inputs differ now from their last\ngate (the next check runs them). ``?project=`` shows one project.",
+        "operationId": "pending_api_v1_revalidation_pending_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "project",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PendingChange"
+                  },
+                  "title": "Response Pending Api V1 Revalidation Pending Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pending",
+        "tags": [
+          "revalidation"
+        ]
+      }
+    },
     "/api/v1/runs": {
       "get": {
         "description": "The newest runs of ``?project=`` (without it, of every project);\nwith ``workflow_id``, only the runs of that saved workflow.",
@@ -9806,6 +10531,60 @@
           }
         },
         "summary": "Compare",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/v1/runs/queue": {
+      "get": {
+        "description": "Queued runs of ``?project=`` (without it, of every project that\nthe user reads) with their place in the whole queue.",
+        "operationId": "queue_api_v1_runs_queue_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "project",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/QueuedRun"
+                  },
+                  "title": "Response Queue Api V1 Runs Queue Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Queue",
         "tags": [
           "runs"
         ]

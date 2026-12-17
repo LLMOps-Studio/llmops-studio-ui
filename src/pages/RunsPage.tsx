@@ -7,8 +7,9 @@ import { useAccess } from '../auth/session';
 import { Page } from '../layout/AppShell';
 import { formatAgo, formatSeconds } from '../lib/format';
 import { cn } from '../lib/utils';
+import { RunQueueCard } from '../runs/RunQueueCard';
 
-const STATUS = { succeeded: 'text-pass', failed: 'text-fail', running: 'text-run' } as const;
+const STATUS = { succeeded: 'text-pass', failed: 'text-fail', running: 'text-run', queued: 'text-ink-muted' } as const;
 
 export function RunsPage() {
   const [params, setParams] = useSearchParams();
@@ -32,6 +33,7 @@ export function RunsPage() {
           </Button>
         }
       />
+      <RunQueueCard />
       <div className="mb-4 max-w-xs">
         <SelectField
           label="Workflow"

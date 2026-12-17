@@ -27,6 +27,8 @@ function GateSettingsForm({ agent, view }: { agent: Agent; view: GateSettingsVie
   const [suite, setSuite] = useState(settings?.suite || view?.suite.split('@')[0] || '');
   const [versionId, setVersionId] = useState<number | null>(settings?.dataset_version_id ?? null);
   const [assetId, setAssetId] = useState<number | null>(null);
+  // A dataset by name: each gate reads its official version, else its latest.
+  const [follow, setFollow] = useState<string | null>(settings?.dataset ?? null);
   const [rates, setRates] = useState<Record<string, string>>(
     Object.fromEntries(Object.entries(settings?.rates ?? {}).map(([name, value]) => [name, String(value)])),
   );
@@ -49,7 +51,8 @@ function GateSettingsForm({ agent, view }: { agent: Agent; view: GateSettingsVie
     save.mutate(
       {
         suite,
-        dataset_version_id: versionId,
+        dataset_version_id: follow ? null : versionId,
+        dataset: follow,
         rates: chosen,
         p95_max_s: p95.trim() ? Number(p95) : null,
         margin: margin.trim() ? Number(margin) : null,
@@ -84,17 +87,18 @@ function GateSettingsForm({ agent, view }: { agent: Agent; view: GateSettingsVie
           </SelectField>
           <SelectField
             label="Dataset"
-            value={assetId ?? (versionId ? 'keep' : 'none')}
+            value={assetId ?? (versionId || follow ? 'keep' : 'none')}
             disabled={!canEdit}
             onChange={(event) => {
               const value = event.target.value;
               if (value === 'keep') return;
               setAssetId(value === 'none' ? null : Number(value));
               setVersionId(null);
+              setFollow(null);
             }}
             hint={view?.required_fields.length ? `Needs the fields ${view.required_fields.join(', ')}.` : undefined}
           >
-            {versionId !== null && assetId === null && <option value="keep">{view?.dataset} (current)</option>}
+            {(versionId !== null || follow !== null) && assetId === null && <option value="keep">{view?.dataset} (current)</option>}
             <option value="none">(the suite&apos;s own file)</option>
             {(datasets.data ?? []).map((item) => (
               <option key={item.id} value={item.id}>
@@ -105,11 +109,17 @@ function GateSettingsForm({ agent, view }: { agent: Agent; view: GateSettingsVie
           {asset.data && (
             <SelectField
               label="Dataset version"
-              value={versionId ?? ''}
+              value={follow ? 'follow' : (versionId ?? '')}
               disabled={!canEdit}
-              onChange={(event) => setVersionId(Number(event.target.value) || null)}
+              onChange={(event) => {
+                const value = event.target.value;
+                setFollow(value === 'follow' ? asset.data!.name : null);
+                setVersionId(value === 'follow' ? null : Number(value) || null);
+              }}
+              hint="The official version follows a new golden set; the nightly check sees the change."
             >
               <option value="">(choose a version)</option>
+              <option value="follow">Official, else latest</option>
               {asset.data.history.map((version) => (
                 <option key={version.id} value={version.id}>
                   v{version.number} · {version.rows} rows
@@ -173,7 +183,7 @@ function GateSettingsForm({ agent, view }: { agent: Agent; view: GateSettingsVie
         )}
         {save.error && <ErrorState error={save.error} />}
         {canEdit ? (
-          <Button type="submit" busy={save.isPending} disabled={!suite || (assetId !== null && versionId === null)}>
+          <Button type="submit" busy={save.isPending} disabled={!suite || (assetId !== null && versionId === null && follow === null)}>
             <Save aria-hidden className="size-4" /> Save gate settings
           </Button>
         ) : (
