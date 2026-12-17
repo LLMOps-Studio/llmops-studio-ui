@@ -23,7 +23,7 @@
 
 | Area | Function |
 |---|---|
-| Fleet | The production and candidate versions of each agent, with the Wilson 95% intervals, the latency and the baseline comparison of their latest gate. Filters for project, agent type and verdict, and pages of 50 for a large fleet. |
+| Fleet | The production and candidate versions of each agent, with the Wilson 95% intervals, the latency and the baseline comparison of their latest gate. Filters for project, agent type and verdict, and pages of 25 for a large fleet. |
 | Nightly check | The versions that the next check will run, with the changed inputs, and a report of each check: which gate ran and why. |
 | Queue and quotas | A waiting run shows its place in the queue. A project shows its model use today against its daily limits; an admin sets the limits. |
 | Release gates | Start a gate, follow its nodes live (SSE), read each check with its interval and threshold, download a Markdown report. |
