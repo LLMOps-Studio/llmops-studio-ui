@@ -13,7 +13,7 @@ const lab = LABS.review;
 
 export const REVIEW_LAB: LabInfo = {
   title: 'Review lab',
-  description: 'Runs security, style and performance checks on a code change, then agents write a summary that must agree with the findings.',
+  description: 'Runs security, style and performance checks on a code change, then one model call writes a summary and adds the issues the tools did not find.',
   node: 'code_review',
   standalone: 'review',
   api: lab,
@@ -45,16 +45,16 @@ export function ReviewLab() {
             <TextAreaField label="Source" rows={10} value={code} onChange={(event) => setCode(event.target.value)} spellCheck={false} />
             <ModelSelect value={model} onChange={setModel} />
             <Button variant="primary" onClick={() => review.mutate()} busy={review.isPending} disabled={!code.trim()}>
-              <Play aria-hidden className="size-4" /> Run multi-agent review
+              <Play aria-hidden className="size-4" /> Run review
             </Button>
             <p className="text-xs text-ink-muted">Also runs on GitHub pull requests through a signed webhook (HMAC).</p>
             {review.error && <ErrorState error={review.error} />}
           </div>
         </Card>
         <Card>
-          <CardHeader title="Agent steps" />
+          <CardHeader title="Steps" />
           {!review.data ? (
-            <EmptyState title={review.isPending ? 'The agents are working. A 3B model takes about 15 s.' : 'No review yet.'} />
+            <EmptyState title={review.isPending ? 'The analyzers and the model are working. A 3B model takes about 15 s.' : 'No review yet.'} />
           ) : (
             <ul className="divide-y divide-line">
               {review.data.steps.map((step) => (
@@ -62,7 +62,7 @@ export function ReviewLab() {
                   {step.error ? <XCircle aria-label="failed" className="size-4 text-fail" /> : <CheckCircle2 aria-label="done" className="size-4 text-pass" />}
                   <span className="font-medium text-ink">{step.agent}</span>
                   <span className="ml-auto text-xs text-ink-muted">
-                    {step.error ?? `${step.agent === 'supervisor' ? 'merged' : `${step.findings} finding${step.findings === 1 ? '' : 's'}`} · ${formatSeconds(step.seconds)}`}
+                    {step.error ?? `${step.findings} finding${step.findings === 1 ? '' : 's'} · ${formatSeconds(step.seconds)}`}
                   </span>
                 </li>
               ))}
@@ -75,13 +75,14 @@ export function ReviewLab() {
           <Card>
             <CardHeader title={`Findings (${review.data.findings.length})`} />
             {review.data.findings.length === 0 ? (
-              <EmptyState title="The tools found nothing." />
+              <EmptyState title="The tools and the model found nothing." />
             ) : (
               <Table>
                 <thead>
                   <tr>
                     <Th>Severity</Th>
-                    <Th>Agent</Th>
+                    <Th>Area</Th>
+                    <Th>Source</Th>
                     <Th>Line</Th>
                     <Th>Finding</Th>
                   </tr>
@@ -93,6 +94,11 @@ export function ReviewLab() {
                         <span className={cn('rounded px-2 py-0.5 text-xs', SEVERITY[finding.severity])}>{finding.severity}</span>
                       </Td>
                       <Td>{finding.agent}</Td>
+                      <Td>
+                        <span className={cn('rounded px-2 py-0.5 text-xs', finding.source === 'llm' ? 'bg-run-bg text-run' : 'bg-raised text-ink-muted')}>
+                          {finding.source === 'llm' ? 'model' : finding.source}
+                        </span>
+                      </Td>
                       <Td>{finding.line ?? '—'}</Td>
                       <Td>
                         {finding.message} <Mono className="text-xs text-ink-muted">{finding.rule}</Mono>
@@ -102,7 +108,7 @@ export function ReviewLab() {
                 </tbody>
               </Table>
             )}
-            <p className="border-t border-line px-4 py-2 text-xs text-ink-muted">Rows come from bandit, pylint and an AST check, not from the model.</p>
+            <p className="border-t border-line px-4 py-2 text-xs text-ink-muted">Source "model": an issue that the model found and the tools did not. Check these rows before you act on them.</p>
           </Card>
           <Card>
             <CardHeader title="Summary" actions={<Mono className="text-xs text-ink-muted">{review.data.model}</Mono>} />

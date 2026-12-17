@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { Card, CardHeader, GLOSSARY, Mono, PageHeader, type TermKey } from '../components/ui';
+import { useInstalledLabs } from '../labs/installed';
 import { Page } from '../layout/AppShell';
 
 const FLOW: { title: string; text: string; to: string }[] = [
@@ -10,12 +11,12 @@ const FLOW: { title: string; text: string; to: string }[] = [
   { title: 'Promotion', text: 'A lead promotes a version with a PASS gate. A FAIL or NOT_ENOUGH_DATA gate blocks it.', to: '/fleet' },
 ];
 
-const LABS: { title: string; text: string; to: string }[] = [
-  { title: 'RAG lab', text: 'Upload a document, try chunk sizes and models, and find the best quality for the latency.', to: '/labs/rag' },
-  { title: 'Prompt lab', text: 'Edit a prompt, run it five times to see if it is stable, diff two versions, score them.', to: '/labs/prompt' },
-  { title: 'Schema lab', text: 'Build a JSON schema, extract fields from text, and check if the model invents data for empty input.', to: '/labs/schema' },
-  { title: 'Memory lab', text: 'Chat over several turns and measure how often the agent recalls facts you told it.', to: '/labs/memory' },
-  { title: 'Review lab', text: 'Paste code: tools find issues by line, agents write a summary for the pull request.', to: '/labs/review' },
+const LABS: { title: string; text: string; to: string; lab: string }[] = [
+  { title: 'RAG lab', text: 'Upload a document, try chunk sizes and models, and find the best quality for the latency.', to: '/labs/rag', lab: 'rag' },
+  { title: 'Prompt lab', text: 'Edit a prompt, run it five times to see if it is stable, diff two versions, score them.', to: '/labs/prompt', lab: 'prompt' },
+  { title: 'Schema lab', text: 'Build a JSON schema, extract fields from text, and check if the model invents data for empty input.', to: '/labs/schema', lab: 'schema' },
+  { title: 'Memory lab', text: 'Chat over several turns and measure how often the agent recalls facts you told it.', to: '/labs/memory', lab: 'memory' },
+  { title: 'Review lab', text: 'Paste code: tools find issues by line, agents write a summary for the pull request.', to: '/labs/review', lab: 'review' },
 ];
 
 const TERMS: [TermKey, string][] = [
@@ -25,13 +26,17 @@ const TERMS: [TermKey, string][] = [
   ['verdict', 'Verdict'],
   ['p95', 'p95'],
   ['determinism', 'Determinism'],
+  ['noninferiority', 'Non-inferiority'],
   ['mcnemar', 'McNemar test'],
   ['holm', 'Holm correction'],
   ['faithfulness', 'Faithfulness'],
+  ['judge', 'Judge'],
+  ['digest', 'Digest'],
   ['hallucination', 'Hallucination rate'],
 ];
 
 export function HelpPage() {
+  const installed = useInstalledLabs();
   return (
     <Page>
       <PageHeader title="How to use" description="LLMOps Studio decides if an agent version is ready for production, with numbers you can check." />
@@ -53,7 +58,7 @@ export function HelpPage() {
           <Card>
             <CardHeader title="Labs: try one part" />
             <ul className="divide-y divide-line">
-              {LABS.map((lab) => (
+              {LABS.filter((lab) => installed.isInstalled(lab.lab)).map((lab) => (
                 <li key={lab.title} className="px-4 py-3">
                   <Link to={lab.to} className="text-sm font-medium text-primary-300 hover:underline">
                     {lab.title}

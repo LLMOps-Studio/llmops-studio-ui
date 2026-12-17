@@ -1,19 +1,23 @@
 import { Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { NodeDescription } from '../api/types';
+import { useInstalledLabs } from '../labs/installed';
 
 export const DRAG_TYPE = 'application/x-studio-node';
 
 /** Node types from GET /nodes, by category. Click or drag to add. */
 export function Palette({ specs, onAdd }: { specs: NodeDescription[]; onAdd: (type: string) => void }) {
   const [query, setQuery] = useState('');
+  const labs = useInstalledLabs();
   const groups = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    const shown = specs.filter((spec) => !needle || `${spec.title} ${spec.type} ${spec.description}`.toLowerCase().includes(needle));
+    const shown = specs.filter(
+      (spec) => labs.isInstalled(spec.lab) && (!needle || `${spec.title} ${spec.type} ${spec.description}`.toLowerCase().includes(needle)),
+    );
     const map = new Map<string, NodeDescription[]>();
     for (const spec of shown) map.set(spec.category, [...(map.get(spec.category) ?? []), spec]);
     return [...map.entries()];
-  }, [specs, query]);
+  }, [specs, query, labs]);
 
   return (
     <aside className="flex w-64 shrink-0 flex-col border-r border-line bg-surface">

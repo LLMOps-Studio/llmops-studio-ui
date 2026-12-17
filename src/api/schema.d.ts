@@ -4,6 +4,205 @@
  */
 
 export interface paths {
+    "/api/v1/admin/egress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Egress
+         * @description Replace the egress allowlist of the gateway (audit: gateway.egress).
+         */
+        put: operations["set_egress_api_v1_admin_egress_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Prices */
+        get: operations["prices_api_v1_admin_prices_get"];
+        /**
+         * Set Prices
+         * @description Set the price per 1M tokens of providers (audit: provider.prices).
+         */
+        put: operations["set_prices_api_v1_admin_prices_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Providers
+         * @description Providers of the gateway: key set or not (never the key), egress.
+         */
+        get: operations["providers_api_v1_admin_providers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Assets */
+        get: operations["list_assets_api_v1_assets_get"];
+        put?: never;
+        /**
+         * Create
+         * @description Upload a JSONL dataset or a PDF/TXT corpus as version 1. With
+         *     ``suite``, every row must have the fields of that suite.
+         */
+        post: operations["create_api_v1_assets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{asset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Asset */
+        get: operations["get_asset_api_v1_assets__asset_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{asset_id}/rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Rows
+         * @description A new dataset version from rows: a golden set edited in the UI.
+         */
+        post: operations["add_rows_api_v1_assets__asset_id__rows_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{asset_id}/rows:append": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Append Rows
+         * @description A new dataset version with ``rows`` after the rows of the latest
+         *     version, e.g. bad turns of a memory chat for the golden set.
+         */
+        post: operations["append_rows_api_v1_assets__asset_id__rows_append_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{asset_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add File
+         * @description A new version from a file. The same content returns the existing
+         *     version with ``created: false``.
+         */
+        post: operations["add_file_api_v1_assets__asset_id__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{asset_id}/versions/{number}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * File
+         * @description The stored file of one version, e.g. a corpus for the RAG lab.
+         */
+        get: operations["file_api_v1_assets__asset_id__versions__number__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{asset_id}/versions/{number}/rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rows */
+        get: operations["rows_api_v1_assets__asset_id__versions__number__rows_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit": {
         parameters: {
             query?: never;
@@ -126,6 +325,27 @@ export interface paths {
         };
         /** Recent Gates */
         get: operations["recent_gates_api_v1_gates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gates/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare
+         * @description Two gate runs: the version spec fields that differ, and the results
+         *     of the nodes with the same id (rates, latency, verdict).
+         */
+        get: operations["compare_api_v1_gates_compare_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -273,12 +493,94 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Prompts
-         * @description The prompts of the agent versions the user can read.
+         * List Prompts
+         * @description The saved prompts with their newest version.
          */
-        get: operations["prompts_api_v1_prompts_get"];
+        get: operations["list_prompts_api_v1_prompts_get"];
+        put?: never;
+        /**
+         * Create
+         * @description A new prompt with its first version.
+         */
+        post: operations["create_api_v1_prompts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prompts/in-use": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * In Use
+         * @description The prompts in the specs of the agent versions the user can read.
+         */
+        get: operations["in_use_api_v1_prompts_in_use_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prompts/{prompt_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Prompt */
+        get: operations["get_prompt_api_v1_prompts__prompt_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prompts/{prompt_id}/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Diff
+         * @description Line diff of the system text and the template of two versions.
+         */
+        get: operations["diff_api_v1_prompts__prompt_id__diff_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prompts/{prompt_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Version
+         * @description A new version; the same text returns the existing one with
+         *     ``created: false``.
+         */
+        post: operations["add_version_api_v1_prompts__prompt_id__versions_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -292,7 +594,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Runs */
+        /**
+         * List Runs
+         * @description The newest runs; with ``workflow_id``, only the runs of that saved
+         *     workflow.
+         */
         get: operations["list_runs_api_v1_runs_get"];
         put?: never;
         /**
@@ -300,6 +606,27 @@ export interface paths {
          * @description Validate and start a run. The run continues after the response.
          */
         post: operations["start_run_api_v1_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare
+         * @description Two runs side by side: config differences of the nodes with the
+         *     same id, and the rates, latency and lab numbers of their outputs.
+         */
+        get: operations["compare_api_v1_runs_compare_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -336,6 +663,27 @@ export interface paths {
          *     run_finished).
          */
         get: operations["stream_events_api_v1_runs__run_id__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/{run_id}/version-spec": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Version Spec
+         * @description An agent version spec from the model, prompt and RAG nodes of a run;
+         *     ``missing`` names what the run does not have.
+         */
+        get: operations["version_spec_api_v1_runs__run_id__version_spec_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -447,6 +795,31 @@ export interface paths {
         /** Get Agent */
         get: operations["get_agent_api_v1_teams__team__agents__agent__get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team}/agents/{agent}/gate-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Settings
+         * @description The dataset and thresholds that the agent's gates use.
+         */
+        get: operations["get_settings_api_v1_teams__team__agents__agent__gate_settings_get"];
+        /**
+         * Put Settings
+         * @description Set the dataset and tighten thresholds. A value that loosens the
+         *     suite is refused with 422.
+         */
+        put: operations["put_settings_api_v1_teams__team__agents__agent__gate_settings_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -567,6 +940,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workflows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Workflows
+         * @description The saved workflows with their newest version.
+         */
+        get: operations["list_workflows_api_v1_workflows_get"];
+        put?: never;
+        /**
+         * Create
+         * @description A new saved workflow, named after the workflow, as version 1.
+         */
+        post: operations["create_api_v1_workflows_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workflows/validate": {
         parameters: {
             query?: never;
@@ -578,6 +975,64 @@ export interface paths {
         put?: never;
         /** Validate Workflow */
         post: operations["validate_workflow_api_v1_workflows_validate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflows/{workflow_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Workflow */
+        get: operations["get_workflow_api_v1_workflows__workflow_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflows/{workflow_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Version
+         * @description A new version; the same workflow returns the existing one with
+         *     ``created: false``. The layout alone does not make a version.
+         */
+        post: operations["add_version_api_v1_workflows__workflow_id__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflows/{workflow_id}/versions/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Version
+         * @description One version: the workflow, its YAML and the node positions.
+         */
+        get: operations["version_api_v1_workflows__workflow_id__versions__number__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -695,6 +1150,138 @@ export interface components {
             /** Revoked At */
             revoked_at: string | null;
         };
+        /**
+         * AppendRows
+         * @description Rows to add at the end of the latest version, e.g. bad turns of a
+         *     memory chat that go into the golden set.
+         */
+        AppendRows: {
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Rows */
+            rows: {
+                [key: string]: unknown;
+            }[];
+        };
+        /** AssetDetail */
+        AssetDetail: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string;
+            /** History */
+            history: components["schemas"]["AssetVersionRecord"][];
+            /** Id */
+            id: number;
+            kind: components["schemas"]["AssetKind"];
+            latest: components["schemas"]["AssetVersionRecord"] | null;
+            /** Name */
+            name: string;
+            /** Project */
+            project: string;
+            /** Versions */
+            versions: number;
+        };
+        /**
+         * AssetKind
+         * @enum {string}
+         */
+        AssetKind: "dataset" | "corpus";
+        /** AssetRecord */
+        AssetRecord: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string;
+            /** Id */
+            id: number;
+            kind: components["schemas"]["AssetKind"];
+            latest: components["schemas"]["AssetVersionRecord"] | null;
+            /** Name */
+            name: string;
+            /** Project */
+            project: string;
+            /** Versions */
+            versions: number;
+        };
+        /** AssetRows */
+        AssetRows: {
+            /** Number */
+            number: number;
+            /** Offset */
+            offset: number;
+            /** Rows */
+            rows: {
+                [key: string]: unknown;
+            }[];
+            /** Total */
+            total: number;
+        };
+        /** AssetVersionCreated */
+        AssetVersionCreated: {
+            /** Created */
+            created: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Fields */
+            fields: string[];
+            /** Id */
+            id: number;
+            media_type: components["schemas"]["MediaType"];
+            /** Note */
+            note: string;
+            /** Number */
+            number: number;
+            /** Rows */
+            rows: number | null;
+            /** Sha256 */
+            sha256: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Used By */
+            used_by?: string[];
+        };
+        /** AssetVersionRecord */
+        AssetVersionRecord: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Fields */
+            fields: string[];
+            /** Id */
+            id: number;
+            media_type: components["schemas"]["MediaType"];
+            /** Note */
+            note: string;
+            /** Number */
+            number: number;
+            /** Rows */
+            rows: number | null;
+            /** Sha256 */
+            sha256: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Used By */
+            used_by?: string[];
+        };
         /** AuditEntry */
         AuditEntry: {
             /** Action */
@@ -717,12 +1304,49 @@ export interface components {
             /** Target */
             target: string;
         };
+        /** Body_add_file_api_v1_assets__asset_id__versions_post */
+        Body_add_file_api_v1_assets__asset_id__versions_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Suite */
+            suite?: string | null;
+        };
+        /** Body_create_api_v1_assets_post */
+        Body_create_api_v1_assets_post: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            kind: components["schemas"]["AssetKind"];
+            /** Name */
+            name: string;
+            /** Suite */
+            suite?: string | null;
+        };
         /** CheckSummary */
         CheckSummary: {
+            /** Difference */
+            difference?: number | null;
             /** Kind */
             kind: string;
             /** N */
             n: number;
+            /** N Needed */
+            n_needed?: number | null;
             /** Name */
             name: string;
             /** Observed */
@@ -760,6 +1384,48 @@ export interface components {
             /** Suites */
             suites: string[];
         };
+        /**
+         * Decision
+         * @description The latest stage change of a version, from the audit log.
+         */
+        Decision: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** By */
+            by: string | null;
+            /** Override */
+            override: boolean;
+            /** Reason */
+            reason: string;
+            stage: components["schemas"]["Stage"];
+        };
+        /** DiffLine */
+        DiffLine: {
+            /**
+             * Op
+             * @enum {string}
+             */
+            op: " " | "-" | "+";
+            /** Text */
+            text: string;
+        };
+        /**
+         * EgressChange
+         * @description The hosts of remote providers that the gateway may reach. In
+         *     local-only mode no remote host is reachable, whatever the list.
+         */
+        EgressChange: {
+            /** Allowlist */
+            allowlist: string[];
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
         /** FleetEntry */
         FleetEntry: {
             /** Agent */
@@ -775,6 +1441,20 @@ export interface components {
             stage: components["schemas"]["Stage"];
             /** Team */
             team: string;
+        };
+        /**
+         * GateComparison
+         * @description Two gate runs side by side: their version specs and their results.
+         */
+        GateComparison: {
+            a: components["schemas"]["GateRunRecord"];
+            b: components["schemas"]["GateRunRecord"];
+            /** Metrics */
+            metrics: components["schemas"]["MetricPair"][];
+            /** Spec */
+            spec: components["schemas"]["SpecDiff"][];
+            /** Warning */
+            warning?: string | null;
         };
         /** GateRequest */
         GateRequest: {
@@ -807,6 +1487,7 @@ export interface components {
             created_by: string | null;
             /** Id */
             id: number;
+            resolved?: components["schemas"]["ResolvedInputs"] | null;
             /**
              * Reused
              * @default false
@@ -819,10 +1500,47 @@ export interface components {
             /** Suite Hash */
             suite_hash: string;
             summary?: components["schemas"]["GateSummary"] | null;
+            usage?: components["schemas"]["RunUsage"] | null;
             /** Verdict */
             verdict: string | null;
             /** Version */
             version: string;
+        };
+        /**
+         * GateSettings
+         * @description What an agent changes in the suite of its type. It can only make
+         *     the gate stricter: a threshold that loosens the suite is refused.
+         */
+        GateSettings: {
+            /** Dataset Version Id */
+            dataset_version_id?: number | null;
+            /** P95 Max S */
+            p95_max_s?: number | null;
+            /** Rates */
+            rates?: {
+                [key: string]: number;
+            };
+            /**
+             * Suite
+             * @default
+             */
+            suite: string;
+        };
+        /** GateSettingsView */
+        GateSettingsView: {
+            /** Dataset */
+            dataset: string;
+            /** Required Fields */
+            required_fields: string[];
+            settings: components["schemas"]["GateSettings"];
+            /** Suite */
+            suite: string;
+            /** Suite P95 Max S */
+            suite_p95_max_s: number | null;
+            /** Suite Rates */
+            suite_rates: {
+                [key: string]: number;
+            };
         };
         /**
          * GateSummary
@@ -867,6 +1585,17 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** LabStatus */
+        LabStatus: {
+            /** Healthy */
+            healthy: boolean;
+            /** Installed */
+            installed: boolean;
+            /** Name */
+            name: string;
+            /** Profile */
+            profile: string;
+        };
         /** LatencyRow */
         LatencyRow: {
             /** Key */
@@ -894,6 +1623,17 @@ export interface components {
             p50: number;
             /** P95 */
             p95: number;
+            /** Tokens Per S */
+            tokens_per_s?: number | null;
+            /**
+             * Ttft N
+             * @default 0
+             */
+            ttft_n: number;
+            /** Ttft P50 */
+            ttft_p50?: number | null;
+            /** Ttft P95 */
+            ttft_p95?: number | null;
         };
         /** LatencyThreshold */
         LatencyThreshold: {
@@ -928,9 +1668,40 @@ export interface components {
             /** Username */
             username: string;
         };
+        /**
+         * MediaType
+         * @enum {string}
+         */
+        MediaType: "jsonl" | "pdf" | "txt";
         /** MemberSet */
         MemberSet: {
             role: components["schemas"]["Role"];
+        };
+        /** MetricPair */
+        MetricPair: {
+            a: components["schemas"]["MetricValue"] | null;
+            b: components["schemas"]["MetricValue"] | null;
+            /** Metric */
+            metric: string;
+            /** Node Id */
+            node_id: string;
+        };
+        /**
+         * MetricValue
+         * @description One number of a node output, with its interval and sample size when
+         *     the output has them; ``text`` for a value that is not a number.
+         */
+        MetricValue: {
+            /** Lower */
+            lower?: number | null;
+            /** N */
+            n?: number | null;
+            /** Text */
+            text?: string | null;
+            /** Upper */
+            upper?: number | null;
+            /** Value */
+            value?: number | null;
         };
         /** MinimumSamples */
         MinimumSamples: {
@@ -958,6 +1729,27 @@ export interface components {
             reachable: boolean;
         };
         /**
+         * ModelUsage
+         * @description The tokens of one model in a run, and their cost.
+         */
+        ModelUsage: {
+            /** Calls */
+            calls: number;
+            /** Completion Tokens */
+            completion_tokens: number;
+            /** Cost */
+            cost?: number | null;
+            /** Model */
+            model: string;
+            /** Prompt Tokens */
+            prompt_tokens: number;
+            /**
+             * Provider
+             * @default
+             */
+            provider: string;
+        };
+        /**
          * NodeDescription
          * @description A node type as ``GET /api/v1/nodes`` gives it: the spec and the JSON
          *     Schema of its config, for the palette and the config form.
@@ -979,6 +1771,8 @@ export interface components {
              * @default []
              */
             inputs: components["schemas"]["Port"][];
+            /** Lab */
+            lab?: string | null;
             /**
              * Outputs
              * @default []
@@ -1044,13 +1838,22 @@ export interface components {
              */
             window: string;
         };
-        /** PairedSettings */
+        /**
+         * PairedSettings
+         * @description Non-inferiority against the baseline: the candidate may be at most
+         *     ``margin`` worse (one-sided lower bound at level 1 - alpha).
+         */
         PairedSettings: {
             /**
              * Alpha
              * @default 0.05
              */
             alpha: number;
+            /**
+             * Margin
+             * @default 0.05
+             */
+            margin: number;
         };
         /** Port */
         Port: {
@@ -1082,6 +1885,68 @@ export interface components {
          * @enum {string}
          */
         PortType: "dataset" | "model" | "prompt" | "predictions" | "rate" | "latency" | "scores" | "comparison" | "verdict" | "report" | "lab_result";
+        /** PriceList */
+        PriceList: {
+            /** Prices */
+            prices: components["schemas"]["ProviderPrice"][];
+        };
+        /** PromptCreate */
+        PromptCreate: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Name */
+            name: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * System
+             * @default
+             */
+            system: string;
+            /** Template */
+            template: string;
+        };
+        /** PromptDetail */
+        PromptDetail: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string;
+            /** History */
+            history: components["schemas"]["PromptVersionRecord"][];
+            /** Id */
+            id: number;
+            latest: components["schemas"]["PromptVersionRecord"];
+            /** Name */
+            name: string;
+            /** Project */
+            project: string;
+            /** Versions */
+            versions: number;
+        };
+        /**
+         * PromptDiff
+         * @description Line diff of two versions of one prompt: base → head.
+         */
+        PromptDiff: {
+            /** Base */
+            base: number;
+            /** Head */
+            head: number;
+            /** System */
+            system: components["schemas"]["DiffLine"][];
+            /** Template */
+            template: components["schemas"]["DiffLine"][];
+        };
         /** PromptEntry */
         PromptEntry: {
             /**
@@ -1104,6 +1969,25 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** PromptRecord */
+        PromptRecord: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string;
+            /** Id */
+            id: number;
+            latest: components["schemas"]["PromptVersionRecord"];
+            /** Name */
+            name: string;
+            /** Project */
+            project: string;
+            /** Versions */
+            versions: number;
+        };
         /** PromptSpec */
         PromptSpec: {
             /** Name */
@@ -1120,6 +2004,147 @@ export interface components {
              * @default 1
              */
             version: string;
+        };
+        /** PromptText */
+        PromptText: {
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * System
+             * @default
+             */
+            system: string;
+            /** Template */
+            template: string;
+        };
+        /** PromptVersionCreated */
+        PromptVersionCreated: {
+            /** Content Hash */
+            content_hash: string;
+            /** Created */
+            created: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Id */
+            id: number;
+            /** Note */
+            note: string;
+            /** Number */
+            number: number;
+            /** System */
+            system: string;
+            /** Template */
+            template: string;
+            /** Used By */
+            used_by?: string[];
+            /** Variables */
+            variables: string[];
+        };
+        /** PromptVersionRecord */
+        PromptVersionRecord: {
+            /** Content Hash */
+            content_hash: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Id */
+            id: number;
+            /** Note */
+            note: string;
+            /** Number */
+            number: number;
+            /** System */
+            system: string;
+            /** Template */
+            template: string;
+            /** Used By */
+            used_by?: string[];
+            /** Variables */
+            variables: string[];
+        };
+        /**
+         * ProviderPrice
+         * @description Price per 1M tokens, in the currency the admin uses. 0: free.
+         */
+        ProviderPrice: {
+            /**
+             * Input Per Million
+             * @default 0
+             */
+            input_per_million: number;
+            /**
+             * Output Per Million
+             * @default 0
+             */
+            output_per_million: number;
+            /** Provider */
+            provider: string;
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /** ProviderReport */
+        ProviderReport: {
+            /** Allowlist */
+            allowlist: string[];
+            /** Egress Mode */
+            egress_mode: string;
+            /** Providers */
+            providers: components["schemas"]["ProviderStatus"][];
+        };
+        /**
+         * ProviderStatus
+         * @description One provider of the gateway. The value of a key is never shown.
+         */
+        ProviderStatus: {
+            /** Allowed */
+            allowed: boolean;
+            /** Host */
+            host: string;
+            /** Key Env */
+            key_env: string;
+            /** Key Set */
+            key_set: boolean;
+            /** Kind */
+            kind: string;
+            /** Local */
+            local: boolean;
+            /** Name */
+            name: string;
+        };
+        /**
+         * RagSpec
+         * @description Retrieval settings of a RAG agent version.
+         */
+        RagSpec: {
+            /**
+             * Chunk Overlap
+             * @default 0
+             */
+            chunk_overlap: number;
+            /** Chunk Size */
+            chunk_size: number;
+            /**
+             * Embedder
+             * @default chroma-default
+             */
+            embedder: string;
+            /**
+             * Top K
+             * @default 2
+             */
+            top_k: number;
         };
         /**
          * RateSummary
@@ -1154,15 +2179,83 @@ export interface components {
             reason: string;
         };
         /**
+         * ResolvedInputs
+         * @description The inputs of a gate as they were when it ran.
+         *
+         *     Two gates with the same version, suite and resolved inputs give the same
+         *     result, so the later one may reuse the earlier one. A new digest of the
+         *     same model name is a new input.
+         */
+        ResolvedInputs: {
+            baseline?: components["schemas"]["ResolvedModel"] | null;
+            candidate: components["schemas"]["ResolvedModel"];
+            /** Corpus Sha256 */
+            corpus_sha256?: string | null;
+            /** Dataset Sha256 */
+            dataset_sha256?: string | null;
+            judge?: components["schemas"]["ResolvedModel"] | null;
+            /** Prompt Ref */
+            prompt_ref?: number | null;
+        };
+        /**
+         * ResolvedModel
+         * @description What a model name meant when a gate ran.
+         */
+        ResolvedModel: {
+            /** Digest */
+            digest?: string | null;
+            /** Name */
+            name: string;
+            /** Provider */
+            provider?: string | null;
+            /** Upstream */
+            upstream?: string | null;
+        };
+        /**
          * Role
          * @enum {string}
          */
         Role: "viewer" | "engineer" | "lead";
+        /**
+         * RowsVersion
+         * @description A new dataset version from rows, e.g. a golden set edited in the UI.
+         */
+        RowsVersion: {
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Rows */
+            rows: {
+                [key: string]: unknown;
+            }[];
+            /** Suite */
+            suite?: string | null;
+        };
         /** RunAccepted */
         RunAccepted: {
             /** Run Id */
             run_id: string;
             status: components["schemas"]["RunStatus"];
+        };
+        /** RunComparison */
+        RunComparison: {
+            a: components["schemas"]["RunSummary"];
+            b: components["schemas"]["RunSummary"];
+            /** Duration S */
+            duration_s: [
+                number | null,
+                number | null
+            ];
+            /** Metrics */
+            metrics: components["schemas"]["MetricPair"][];
+            /** Only A */
+            only_a: string[];
+            /** Only B */
+            only_b: string[];
+            /** Settings */
+            settings: components["schemas"]["SettingDiff"][];
         };
         /** RunCounts */
         RunCounts: {
@@ -1191,9 +2284,14 @@ export interface components {
                 [key: string]: unknown;
             };
             status: components["schemas"]["RunStatus"];
+            usage?: components["schemas"]["RunUsage"] | null;
             workflow: components["schemas"]["Workflow"];
+            /** Workflow Id */
+            workflow_id?: number | null;
             /** Workflow Name */
             workflow_name: string;
+            /** Workflow Version */
+            workflow_version?: string | null;
         };
         /** RunRequest */
         RunRequest: {
@@ -1205,6 +2303,8 @@ export interface components {
                 [key: string]: unknown;
             };
             workflow: components["schemas"]["Workflow"];
+            /** Workflow Version Id */
+            workflow_version_id?: number | null;
         };
         /**
          * RunStatus
@@ -1223,8 +2323,27 @@ export interface components {
             /** Id */
             id: string;
             status: components["schemas"]["RunStatus"];
+            /** Workflow Id */
+            workflow_id?: number | null;
             /** Workflow Name */
             workflow_name: string;
+            /** Workflow Version */
+            workflow_version?: string | null;
+        };
+        /**
+         * RunUsage
+         * @description Tokens of the model calls of a run: the generate nodes and the judge
+         *     of the RAG lab. Calls that report no tokens are not counted.
+         */
+        RunUsage: {
+            /** Completion Tokens */
+            completion_tokens: number;
+            /** Cost */
+            cost?: number | null;
+            /** Models */
+            models: components["schemas"]["ModelUsage"][];
+            /** Prompt Tokens */
+            prompt_tokens: number;
         };
         /**
          * ScorerConfig
@@ -1262,6 +2381,32 @@ export interface components {
              * @default
              */
             pattern: string;
+        };
+        /**
+         * SettingDiff
+         * @description A config field of a node with other values in the two runs.
+         */
+        SettingDiff: {
+            /** A */
+            a?: unknown;
+            /** B */
+            b?: unknown;
+            /** Field */
+            field: string;
+            /** Node Id */
+            node_id: string;
+        };
+        /**
+         * SpecDiff
+         * @description A field of the version spec that differs between two gates.
+         */
+        SpecDiff: {
+            /** A */
+            a?: unknown;
+            /** B */
+            b?: unknown;
+            /** Field */
+            field: string;
         };
         /**
          * Stage
@@ -1313,6 +2458,11 @@ export interface components {
              * @default 1
              */
             reruns: number;
+            /**
+             * Review
+             * @default false
+             */
+            review: boolean;
             scorer?: components["schemas"]["ScorerConfig"] | null;
             /**
              * Version
@@ -1327,10 +2477,12 @@ export interface components {
         SuiteChecks: {
             determinism?: components["schemas"]["RateThreshold"] | null;
             enum_valid?: components["schemas"]["RateThreshold"] | null;
+            finding_precision?: components["schemas"]["RateThreshold"] | null;
             json_valid?: components["schemas"]["RateThreshold"] | null;
             latency?: components["schemas"]["LatencyThreshold"] | null;
             match?: components["schemas"]["RateThreshold"] | null;
             schema_valid?: components["schemas"]["RateThreshold"] | null;
+            security_recall?: components["schemas"]["RateThreshold"] | null;
             vs_baseline?: components["schemas"]["PairedSettings"] | null;
         };
         /** SuiteDataset */
@@ -1341,6 +2493,8 @@ export interface components {
             fields?: string[];
             /** Path */
             path: string;
+            /** Sha256 */
+            sha256?: string | null;
         };
         /** SuiteDetail */
         SuiteDetail: {
@@ -1358,6 +2512,11 @@ export interface components {
              */
             executor: "inline" | "celery";
             gateway: components["schemas"]["GatewayStatus"];
+            /**
+             * Labs
+             * @default []
+             */
+            labs: components["schemas"]["LabStatus"][];
             runs: components["schemas"]["RunCounts"];
         };
         /** TeamCreate */
@@ -1455,6 +2614,7 @@ export interface components {
             created_at: string;
             /** Created By */
             created_by: string | null;
+            decision?: components["schemas"]["Decision"] | null;
             /** Last Gate */
             last_gate: string | null;
             /** Number */
@@ -1475,6 +2635,7 @@ export interface components {
             created_at: string;
             /** Created By */
             created_by: string | null;
+            decision?: components["schemas"]["Decision"] | null;
             /** Last Gate */
             last_gate: string | null;
             /** Number */
@@ -1493,6 +2654,16 @@ export interface components {
          */
         VersionSpec: {
             /**
+             * Corpus Ref
+             * @description sha256 of the corpus version
+             */
+            corpus_ref?: string | null;
+            /**
+             * Judge
+             * @description Gateway model name of the judge
+             */
+            judge?: string | null;
+            /**
              * Model
              * @description Gateway model name or alias
              */
@@ -1502,10 +2673,38 @@ export interface components {
                 [key: string]: unknown;
             };
             prompt: components["schemas"]["PromptSpec"];
+            /**
+             * Prompt Ref
+             * @description Id of the saved prompt version of the prompt
+             */
+            prompt_ref?: number | null;
+            rag?: components["schemas"]["RagSpec"] | null;
             /** Tools */
             tools?: {
                 [key: string]: unknown;
             }[];
+        };
+        /**
+         * VersionSpecDraft
+         * @description An agent version spec filled from the nodes of a run.
+         *
+         *     ``spec`` may lack parts: ``missing`` names them. ``choices`` lists the
+         *     values of a field when the run tried several (e.g. a RAG grid); ``spec``
+         *     then holds the first one.
+         */
+        VersionSpecDraft: {
+            /** Choices */
+            choices: {
+                [key: string]: unknown[];
+            };
+            /** Missing */
+            missing: string[];
+            /** Run Id */
+            run_id: string;
+            /** Spec */
+            spec: {
+                [key: string]: unknown;
+            };
         };
         /** Workflow */
         Workflow: {
@@ -1518,6 +2717,48 @@ export interface components {
             name: string;
             /** Nodes */
             nodes: components["schemas"]["WorkflowNode"][];
+        };
+        /**
+         * WorkflowCreate
+         * @description A new saved workflow; its name is the name of the workflow.
+         */
+        WorkflowCreate: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Layout */
+            layout?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            workflow: components["schemas"]["Workflow"];
+        };
+        /** WorkflowDetail */
+        WorkflowDetail: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string;
+            /** History */
+            history: components["schemas"]["WorkflowVersionRecord"][];
+            /** Id */
+            id: number;
+            latest: components["schemas"]["WorkflowVersionRecord"];
+            /** Name */
+            name: string;
+            /** Project */
+            project: string;
+            /** Versions */
+            versions: number;
         };
         /**
          * WorkflowEdge
@@ -1547,6 +2788,110 @@ export interface components {
             /** Type */
             type: string;
         };
+        /** WorkflowRecord */
+        WorkflowRecord: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string;
+            /** Id */
+            id: number;
+            latest: components["schemas"]["WorkflowVersionRecord"];
+            /** Name */
+            name: string;
+            /** Project */
+            project: string;
+            /** Versions */
+            versions: number;
+        };
+        /**
+         * WorkflowSave
+         * @description A workflow to save as a version.
+         */
+        WorkflowSave: {
+            /** Layout */
+            layout?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            workflow: components["schemas"]["Workflow"];
+        };
+        /** WorkflowVersionCreated */
+        WorkflowVersionCreated: {
+            /** Content Hash */
+            content_hash: string;
+            /** Created */
+            created: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Id */
+            id: number;
+            /** Nodes */
+            nodes: number;
+            /** Note */
+            note: string;
+            /** Number */
+            number: number;
+        };
+        /** WorkflowVersionDetail */
+        WorkflowVersionDetail: {
+            /** Content Hash */
+            content_hash: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Id */
+            id: number;
+            /** Layout */
+            layout: {
+                [key: string]: unknown;
+            };
+            /** Nodes */
+            nodes: number;
+            /** Note */
+            note: string;
+            /** Number */
+            number: number;
+            workflow: components["schemas"]["Workflow"];
+            /** Yaml */
+            yaml: string;
+        };
+        /** WorkflowVersionRecord */
+        WorkflowVersionRecord: {
+            /** Content Hash */
+            content_hash: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Id */
+            id: number;
+            /** Nodes */
+            nodes: number;
+            /** Note */
+            note: string;
+            /** Number */
+            number: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -1556,6 +2901,379 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    set_egress_api_v1_admin_egress_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EgressChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    prices_api_v1_admin_prices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceList"];
+                };
+            };
+        };
+    };
+    set_prices_api_v1_admin_prices_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceList"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    providers_api_v1_admin_providers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderReport"];
+                };
+            };
+        };
+    };
+    list_assets_api_v1_assets_get: {
+        parameters: {
+            query?: {
+                kind?: components["schemas"]["AssetKind"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetRecord"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_api_v1_assets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_create_api_v1_assets_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_asset_api_v1_assets__asset_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_rows_api_v1_assets__asset_id__rows_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RowsVersion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetVersionCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    append_rows_api_v1_assets__asset_id__rows_append_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppendRows"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetVersionCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_file_api_v1_assets__asset_id__versions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_add_file_api_v1_assets__asset_id__versions_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetVersionCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    file_api_v1_assets__asset_id__versions__number__file_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: number;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rows_api_v1_assets__asset_id__versions__number__rows_get: {
+        parameters: {
+            query?: {
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                asset_id: number;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetRows"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_audit_api_v1_audit_get: {
         parameters: {
             query?: {
@@ -1730,6 +3448,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GateRunRecord"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_api_v1_gates_compare_get: {
+        parameters: {
+            query: {
+                a: number;
+                b: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateComparison"];
                 };
             };
             /** @description Validation Error */
@@ -1936,7 +3686,60 @@ export interface operations {
             };
         };
     };
-    prompts_api_v1_prompts_get: {
+    list_prompts_api_v1_prompts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromptRecord"][];
+                };
+            };
+        };
+    };
+    create_api_v1_prompts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromptCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromptDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    in_use_api_v1_prompts_in_use_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -1956,10 +3759,111 @@ export interface operations {
             };
         };
     };
+    get_prompt_api_v1_prompts__prompt_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prompt_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromptDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    diff_api_v1_prompts__prompt_id__diff_get: {
+        parameters: {
+            query: {
+                base: number;
+                head: number;
+            };
+            header?: never;
+            path: {
+                prompt_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromptDiff"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_version_api_v1_prompts__prompt_id__versions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prompt_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromptText"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromptVersionCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_runs_api_v1_runs_get: {
         parameters: {
             query?: {
                 limit?: number;
+                workflow_id?: number | null;
             };
             header?: never;
             path?: never;
@@ -2007,6 +3911,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunAccepted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_api_v1_runs_compare_get: {
+        parameters: {
+            query: {
+                a: string;
+                b: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunComparison"];
                 };
             };
             /** @description Validation Error */
@@ -2068,6 +4004,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    version_spec_api_v1_runs__run_id__version_spec_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionSpecDraft"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -2289,6 +4256,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgentRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_api_v1_teams__team__agents__agent__gate_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team: string;
+                agent: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateSettingsView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_settings_api_v1_teams__team__agents__agent__gate_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team: string;
+                agent: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GateSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateSettingsView"];
                 };
             };
             /** @description Validation Error */
@@ -2629,6 +4664,59 @@ export interface operations {
             };
         };
     };
+    list_workflows_api_v1_workflows_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRecord"][];
+                };
+            };
+        };
+    };
+    create_api_v1_workflows_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     validate_workflow_api_v1_workflows_validate_post: {
         parameters: {
             query?: never;
@@ -2649,6 +4737,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ValidationResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_workflow_api_v1_workflows__workflow_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workflow_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_version_api_v1_workflows__workflow_id__versions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workflow_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowVersionCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    version_api_v1_workflows__workflow_id__versions__number__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workflow_id: number;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowVersionDetail"];
                 };
             };
             /** @description Validation Error */

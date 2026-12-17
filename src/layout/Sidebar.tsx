@@ -1,10 +1,12 @@
 import { NavLink } from 'react-router';
 import { useAccess } from '../auth/session';
+import { useInstalledLabs } from '../labs/installed';
 import { cn } from '../lib/utils';
 import { BRAND_ICON, NAVIGATION } from './navigation';
 
 export function Sidebar() {
   const access = useAccess();
+  const labs = useInstalledLabs();
   const Brand = BRAND_ICON;
   return (
     <aside className="flex w-60 shrink-0 flex-col border-r border-line bg-canvas">
@@ -14,7 +16,7 @@ export function Sidebar() {
       </div>
       <nav aria-label="Main" className="flex-1 space-y-5 overflow-y-auto px-3 py-2">
         {NAVIGATION.map((group) => {
-          const items = group.items.filter((item) => !item.visible || (access && item.visible(access)));
+          const items = group.items.filter((item) => (!item.visible || (access && item.visible(access))) && labs.isInstalled(item.lab));
           if (items.length === 0) return null;
           return (
             <div key={group.label}>

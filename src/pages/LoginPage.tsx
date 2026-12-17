@@ -1,6 +1,6 @@
 import { Activity } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router';
+import { useRef, useState, type FormEvent } from 'react';
+import { Navigate, useLocation } from 'react-router';
 import { ApiError } from '../api/errors';
 import { useLogin, useMe } from '../auth/session';
 import { Button, TextField } from '../components/ui';
@@ -9,17 +9,24 @@ import { HOME_PATH } from '../layout/navigation';
 export function LoginPage() {
   const { data: me } = useMe();
   const login = useLogin();
-  const navigate = useNavigate();
   const location = useLocation();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const firstSignIn = useRef<boolean | null>(null);
 
   const target = (location.state as { from?: string } | null)?.from ?? HOME_PATH;
-  if (me) return <Navigate to={target} replace />;
+  // The first sign-in of a user in this browser opens How to use once.
+  if (me && login.isSuccess && firstSignIn.current === null) {
+    const seen = `llmops.help.seen.${me.username}`;
+    firstSignIn.current = window.localStorage.getItem(seen) === null;
+    window.localStorage.setItem(seen, '1');
+  }
+  if (me) return <Navigate to={firstSignIn.current ? '/help' : target} replace />;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    login.mutate({ username, password }, { onSuccess: () => navigate(target, { replace: true }) });
+    // After the sign-in, the session query has the user: <Navigate> below leaves.
+    login.mutate({ username, password });
   };
 
   const error = login.error instanceof ApiError ? login.error : null;

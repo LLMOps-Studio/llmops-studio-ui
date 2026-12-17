@@ -5,6 +5,9 @@ import { PromptLab } from '../labs/PromptLab';
 import { RagLab } from '../labs/RagLab';
 import { ReviewLab } from '../labs/ReviewLab';
 import { SchemaLab } from '../labs/SchemaLab';
+import { EmptyState } from '../components/ui';
+import { useInstalledLabs } from '../labs/installed';
+import { Page } from '../layout/AppShell';
 import { NotFoundPage } from './NotFoundPage';
 
 const LABS: Record<string, ComponentType> = {
@@ -17,6 +20,17 @@ const LABS: Record<string, ComponentType> = {
 
 export function LabPage() {
   const { lab = '' } = useParams();
+  const installed = useInstalledLabs();
   const Lab = LABS[lab];
-  return Lab ? <Lab /> : <NotFoundPage />;
+  if (!Lab) return <NotFoundPage />;
+  if (!installed.isInstalled(lab)) {
+    return (
+      <Page>
+        <EmptyState title={`The ${lab} lab does not run in this deployment.`}>
+          Start it with <code>make up STACK="… {installed.profileOf(lab)}"</code> or choose it in <code>make configure</code>.
+        </EmptyState>
+      </Page>
+    );
+  }
+  return <Lab />;
 }

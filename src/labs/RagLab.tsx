@@ -6,6 +6,7 @@ import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, Table, Td, Term
 import { Kpi } from '../components/release';
 import { formatSeconds } from '../lib/format';
 import { cn } from '../lib/utils';
+import { CorpusPicker } from './CorpusPicker';
 import { parseNumbers, score } from './format';
 import { LABS } from './labApi';
 import { LabShell, type LabInfo } from './LabShell';
@@ -32,6 +33,7 @@ export function RagLab() {
   const [source, setSource] = useState('sample policy text');
   const [queries, setQueries] = useState('How long is the refund window?\nWhere does the refund money go?');
   const [model, setModel] = useState('');
+  const [judge, setJudge] = useState('');
   const [sizes, setSizes] = useState('200, 400');
   const [overlaps, setOverlaps] = useState('20');
 
@@ -41,13 +43,13 @@ export function RagLab() {
   const configs = chunkSizes.length * chunkOverlaps.length;
 
   const upload = useMutation({
-    mutationFn: (picked: File) => {
+    mutationFn: ({ picked }: { picked: File; label?: string }) => {
       if (picked.size > MAX_BYTES) throw new Error('The file is larger than 10 MB.');
       return lab.upload<ExtractedDocument>('/extract-document', picked);
     },
-    onSuccess: (document) => {
+    onSuccess: (document, { label }) => {
       setKnowledge(document.text);
-      setSource(`${document.filename} · ${document.characters.toLocaleString()} characters`);
+      setSource(`${label ?? document.filename} · ${document.characters.toLocaleString()} characters`);
     },
   });
   const benchmark = useMutation({
@@ -58,6 +60,7 @@ export function RagLab() {
         chunk_sizes: chunkSizes,
         chunk_overlaps: chunkOverlaps,
         models: [model],
+        judge_model: judge || null,
       }),
   });
   const best = benchmark.data?.results.find((row) => row.run_name === benchmark.data?.best_run);
@@ -70,10 +73,11 @@ export function RagLab() {
           <div className="space-y-4">
             <div className="space-y-1.5">
               <p className="text-sm font-medium text-ink-soft">Knowledge base</p>
-              <input ref={file} type="file" accept=".pdf,.txt" hidden onChange={(event) => event.target.files?.[0] && upload.mutate(event.target.files[0])} />
+              <input ref={file} type="file" accept=".pdf,.txt" hidden onChange={(event) => event.target.files?.[0] && upload.mutate({ picked: event.target.files[0] })} />
               <Button size="sm" onClick={() => file.current?.click()} busy={upload.isPending}>
                 <Upload aria-hidden className="size-4" /> Choose a file · PDF, TXT · max 10 MB
               </Button>
+              <CorpusPicker onPick={(picked, label) => upload.mutate({ picked, label })} />
               <p className="text-xs text-ink-muted">Loaded: {source}</p>
               {upload.error && <ErrorState error={upload.error} />}
             </div>
@@ -83,6 +87,7 @@ export function RagLab() {
             <TextAreaField label="Test questions (one per line)" rows={4} value={queries} onChange={(event) => setQueries(event.target.value)} hint={`${questions.length} questions`} />
             <ModelSelect value={model} onChange={setModel} />
             {!model && <p className="text-xs text-ink-muted">Choose a model: the grid runs each configuration on it.</p>}
+            <ModelSelect value={judge} onChange={setJudge} label="Judge model" />
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField label="Chunk sizes" value={sizes} onChange={(event) => setSizes(event.target.value)} />
               <TextField label="Overlaps" value={overlaps} onChange={(event) => setOverlaps(event.target.value)} />
@@ -134,6 +139,9 @@ function RagLeaderboard({ rows, best }: { rows: RagRow[]; best: string | null })
               <Term name="p95">p50 / p95</Term>
             </Th>
             <Th>
+              <Term name="judge">Judge p50 / p95 · tokens</Term>
+            </Th>
+            <Th>
               <Term name="pareto">Pareto</Term>
             </Th>
           </tr>
@@ -153,6 +161,16 @@ function RagLeaderboard({ rows, best }: { rows: RagRow[]; best: string | null })
                 <Td>{score(row.avg_relevance)}</Td>
                 <Td>
                   {formatSeconds(row.latency_p50)} / {formatSeconds(row.latency_p95)}
+                </Td>
+                <Td>
+                  {row.judge_calls ? (
+                    <span title={`${row.judge_model} · ${row.judge_calls} calls`}>
+                      {formatSeconds(row.judge_latency_p50 ?? 0)} / {formatSeconds(row.judge_latency_p95 ?? 0)} ·{' '}
+                      {((row.judge_prompt_tokens ?? 0) + (row.judge_completion_tokens ?? 0)).toLocaleString()}
+                    </span>
+                  ) : (
+                    '—'
+                  )}
                 </Td>
                 <Td>{row.pareto ? 'yes' : '—'}</Td>
               </tr>

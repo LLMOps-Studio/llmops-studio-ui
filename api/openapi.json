@@ -283,6 +283,357 @@
         "title": "ApiKeyRecord",
         "type": "object"
       },
+      "AppendRows": {
+        "description": "Rows to add at the end of the latest version, e.g. bad turns of a\nmemory chat that go into the golden set.",
+        "properties": {
+          "note": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Note",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "title": "AppendRows",
+        "type": "object"
+      },
+      "AssetDetail": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/AssetVersionRecord"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AssetKind"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetVersionRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "project": {
+            "title": "Project",
+            "type": "string"
+          },
+          "versions": {
+            "title": "Versions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "project",
+          "kind",
+          "name",
+          "description",
+          "created_at",
+          "latest",
+          "versions",
+          "history"
+        ],
+        "title": "AssetDetail",
+        "type": "object"
+      },
+      "AssetKind": {
+        "enum": [
+          "dataset",
+          "corpus"
+        ],
+        "title": "AssetKind",
+        "type": "string"
+      },
+      "AssetRecord": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AssetKind"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetVersionRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "project": {
+            "title": "Project",
+            "type": "string"
+          },
+          "versions": {
+            "title": "Versions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "project",
+          "kind",
+          "name",
+          "description",
+          "created_at",
+          "latest",
+          "versions"
+        ],
+        "title": "AssetRecord",
+        "type": "object"
+      },
+      "AssetRows": {
+        "properties": {
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "number",
+          "total",
+          "offset",
+          "rows"
+        ],
+        "title": "AssetRows",
+        "type": "object"
+      },
+      "AssetVersionCreated": {
+        "properties": {
+          "created": {
+            "title": "Created",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "media_type": {
+            "$ref": "#/components/schemas/MediaType"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "used_by": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Used By",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "sha256",
+          "media_type",
+          "size_bytes",
+          "rows",
+          "fields",
+          "note",
+          "created_by",
+          "created_at",
+          "created"
+        ],
+        "title": "AssetVersionCreated",
+        "type": "object"
+      },
+      "AssetVersionRecord": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "media_type": {
+            "$ref": "#/components/schemas/MediaType"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "used_by": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Used By",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "sha256",
+          "media_type",
+          "size_bytes",
+          "rows",
+          "fields",
+          "note",
+          "created_by",
+          "created_at"
+        ],
+        "title": "AssetVersionRecord",
+        "type": "object"
+      },
       "AuditEntry": {
         "properties": {
           "action": {
@@ -335,8 +686,93 @@
         "title": "AuditEntry",
         "type": "object"
       },
+      "Body_add_file_api_v1_assets__asset_id__versions_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Note",
+            "type": "string"
+          },
+          "suite": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suite"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_add_file_api_v1_assets__asset_id__versions_post",
+        "type": "object"
+      },
+      "Body_create_api_v1_assets_post": {
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Description",
+            "type": "string"
+          },
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AssetKind"
+          },
+          "name": {
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,99}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "suite": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suite"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "file"
+        ],
+        "title": "Body_create_api_v1_assets_post",
+        "type": "object"
+      },
       "CheckSummary": {
         "properties": {
+          "difference": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difference"
+          },
           "kind": {
             "title": "Kind",
             "type": "string"
@@ -344,6 +780,17 @@
           "n": {
             "title": "N",
             "type": "integer"
+          },
+          "n_needed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Needed"
           },
           "name": {
             "title": "Name",
@@ -468,6 +915,94 @@
         "title": "DatasetSummary",
         "type": "object"
       },
+      "Decision": {
+        "description": "The latest stage change of a version, from the audit log.",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By"
+          },
+          "override": {
+            "title": "Override",
+            "type": "boolean"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/Stage"
+          }
+        },
+        "required": [
+          "stage",
+          "by",
+          "at",
+          "reason",
+          "override"
+        ],
+        "title": "Decision",
+        "type": "object"
+      },
+      "DiffLine": {
+        "properties": {
+          "op": {
+            "enum": [
+              " ",
+              "-",
+              "+"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "text"
+        ],
+        "title": "DiffLine",
+        "type": "object"
+      },
+      "EgressChange": {
+        "description": "The hosts of remote providers that the gateway may reach. In\nlocal-only mode no remote host is reachable, whatever the list.",
+        "properties": {
+          "allowlist": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Allowlist",
+            "type": "array"
+          },
+          "reason": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "allowlist"
+        ],
+        "title": "EgressChange",
+        "type": "object"
+      },
       "FleetEntry": {
         "properties": {
           "agent": {
@@ -518,6 +1053,50 @@
           "gate"
         ],
         "title": "FleetEntry",
+        "type": "object"
+      },
+      "GateComparison": {
+        "description": "Two gate runs side by side: their version specs and their results.",
+        "properties": {
+          "a": {
+            "$ref": "#/components/schemas/GateRunRecord"
+          },
+          "b": {
+            "$ref": "#/components/schemas/GateRunRecord"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/MetricPair"
+            },
+            "title": "Metrics",
+            "type": "array"
+          },
+          "spec": {
+            "items": {
+              "$ref": "#/components/schemas/SpecDiff"
+            },
+            "title": "Spec",
+            "type": "array"
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warning"
+          }
+        },
+        "required": [
+          "a",
+          "b",
+          "spec",
+          "metrics"
+        ],
+        "title": "GateComparison",
         "type": "object"
       },
       "GateRequest": {
@@ -584,6 +1163,16 @@
             "title": "Id",
             "type": "integer"
           },
+          "resolved": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResolvedInputs"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "reused": {
             "default": false,
             "title": "Reused",
@@ -618,6 +1207,16 @@
               }
             ]
           },
+          "usage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunUsage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "verdict": {
             "anyOf": [
               {
@@ -646,6 +1245,98 @@
           "created_at"
         ],
         "title": "GateRunRecord",
+        "type": "object"
+      },
+      "GateSettings": {
+        "description": "What an agent changes in the suite of its type. It can only make\nthe gate stricter: a threshold that loosens the suite is refused.",
+        "properties": {
+          "dataset_version_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Version Id"
+          },
+          "p95_max_s": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P95 Max S"
+          },
+          "rates": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Rates",
+            "type": "object"
+          },
+          "suite": {
+            "default": "",
+            "title": "Suite",
+            "type": "string"
+          }
+        },
+        "title": "GateSettings",
+        "type": "object"
+      },
+      "GateSettingsView": {
+        "properties": {
+          "dataset": {
+            "title": "Dataset",
+            "type": "string"
+          },
+          "required_fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Required Fields",
+            "type": "array"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/GateSettings"
+          },
+          "suite": {
+            "title": "Suite",
+            "type": "string"
+          },
+          "suite_p95_max_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suite P95 Max S"
+          },
+          "suite_rates": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Suite Rates",
+            "type": "object"
+          }
+        },
+        "required": [
+          "suite",
+          "settings",
+          "suite_rates",
+          "suite_p95_max_s",
+          "required_fields",
+          "dataset"
+        ],
+        "title": "GateSettingsView",
         "type": "object"
       },
       "GateSummary": {
@@ -795,6 +1486,34 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "LabStatus": {
+        "properties": {
+          "healthy": {
+            "title": "Healthy",
+            "type": "boolean"
+          },
+          "installed": {
+            "title": "Installed",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "profile": {
+            "title": "Profile",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "profile",
+          "installed",
+          "healthy"
+        ],
+        "title": "LabStatus",
+        "type": "object"
+      },
       "LatencyRow": {
         "properties": {
           "key": {
@@ -884,6 +1603,44 @@
           "p95": {
             "title": "P95",
             "type": "number"
+          },
+          "tokens_per_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens Per S"
+          },
+          "ttft_n": {
+            "default": 0,
+            "title": "Ttft N",
+            "type": "integer"
+          },
+          "ttft_p50": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ttft P50"
+          },
+          "ttft_p95": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ttft P95"
           }
         },
         "required": [
@@ -985,6 +1742,15 @@
         "title": "MeResponse",
         "type": "object"
       },
+      "MediaType": {
+        "enum": [
+          "jsonl",
+          "pdf",
+          "txt"
+        ],
+        "title": "MediaType",
+        "type": "string"
+      },
       "MemberSet": {
         "properties": {
           "role": {
@@ -995,6 +1761,108 @@
           "role"
         ],
         "title": "MemberSet",
+        "type": "object"
+      },
+      "MetricPair": {
+        "properties": {
+          "a": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MetricValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "b": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MetricValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "node_id",
+          "metric",
+          "a",
+          "b"
+        ],
+        "title": "MetricPair",
+        "type": "object"
+      },
+      "MetricValue": {
+        "description": "One number of a node output, with its interval and sample size when\nthe output has them; ``text`` for a value that is not a number.",
+        "properties": {
+          "lower": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lower"
+          },
+          "n": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "upper": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upper"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "title": "MetricValue",
         "type": "object"
       },
       "MinimumSamples": {
@@ -1042,6 +1910,51 @@
         "title": "ModelList",
         "type": "object"
       },
+      "ModelUsage": {
+        "description": "The tokens of one model in a run, and their cost.",
+        "properties": {
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "completion_tokens": {
+            "title": "Completion Tokens",
+            "type": "integer"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "prompt_tokens": {
+            "title": "Prompt Tokens",
+            "type": "integer"
+          },
+          "provider": {
+            "default": "",
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model",
+          "calls",
+          "prompt_tokens",
+          "completion_tokens"
+        ],
+        "title": "ModelUsage",
+        "type": "object"
+      },
       "NodeDescription": {
         "description": "A node type as ``GET /api/v1/nodes`` gives it: the spec and the JSON\nSchema of its config, for the palette and the config form.",
         "properties": {
@@ -1066,6 +1979,17 @@
             },
             "title": "Inputs",
             "type": "array"
+          },
+          "lab": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lab"
           },
           "outputs": {
             "default": [],
@@ -1266,12 +2190,20 @@
         "type": "object"
       },
       "PairedSettings": {
+        "description": "Non-inferiority against the baseline: the candidate may be at most\n``margin`` worse (one-sided lower bound at level 1 - alpha).",
         "properties": {
           "alpha": {
             "default": 0.05,
-            "exclusiveMaximum": 1.0,
+            "exclusiveMaximum": 0.5,
             "exclusiveMinimum": 0.0,
             "title": "Alpha",
+            "type": "number"
+          },
+          "margin": {
+            "default": 0.05,
+            "exclusiveMaximum": 1.0,
+            "minimum": 0.0,
+            "title": "Margin",
             "type": "number"
           }
         },
@@ -1328,6 +2260,148 @@
         "title": "PortType",
         "type": "string"
       },
+      "PriceList": {
+        "properties": {
+          "prices": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderPrice"
+            },
+            "maxItems": 100,
+            "title": "Prices",
+            "type": "array"
+          }
+        },
+        "required": [
+          "prices"
+        ],
+        "title": "PriceList",
+        "type": "object"
+      },
+      "PromptCreate": {
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,99}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Note",
+            "type": "string"
+          },
+          "system": {
+            "default": "",
+            "maxLength": 20000,
+            "title": "System",
+            "type": "string"
+          },
+          "template": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Template",
+            "type": "string"
+          }
+        },
+        "required": [
+          "template",
+          "name"
+        ],
+        "title": "PromptCreate",
+        "type": "object"
+      },
+      "PromptDetail": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/PromptVersionRecord"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "latest": {
+            "$ref": "#/components/schemas/PromptVersionRecord"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "project": {
+            "title": "Project",
+            "type": "string"
+          },
+          "versions": {
+            "title": "Versions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "project",
+          "name",
+          "description",
+          "created_at",
+          "latest",
+          "versions",
+          "history"
+        ],
+        "title": "PromptDetail",
+        "type": "object"
+      },
+      "PromptDiff": {
+        "description": "Line diff of two versions of one prompt: base \u2192 head.",
+        "properties": {
+          "base": {
+            "title": "Base",
+            "type": "integer"
+          },
+          "head": {
+            "title": "Head",
+            "type": "integer"
+          },
+          "system": {
+            "items": {
+              "$ref": "#/components/schemas/DiffLine"
+            },
+            "title": "System",
+            "type": "array"
+          },
+          "template": {
+            "items": {
+              "$ref": "#/components/schemas/DiffLine"
+            },
+            "title": "Template",
+            "type": "array"
+          }
+        },
+        "required": [
+          "base",
+          "head",
+          "system",
+          "template"
+        ],
+        "title": "PromptDiff",
+        "type": "object"
+      },
       "PromptEntry": {
         "properties": {
           "created_at": {
@@ -1383,6 +2457,49 @@
         "title": "PromptEntry",
         "type": "object"
       },
+      "PromptRecord": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "latest": {
+            "$ref": "#/components/schemas/PromptVersionRecord"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "project": {
+            "title": "Project",
+            "type": "string"
+          },
+          "versions": {
+            "title": "Versions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "project",
+          "name",
+          "description",
+          "created_at",
+          "latest",
+          "versions"
+        ],
+        "title": "PromptRecord",
+        "type": "object"
+      },
       "PromptSpec": {
         "properties": {
           "name": {
@@ -1409,6 +2526,326 @@
           "template"
         ],
         "title": "PromptSpec",
+        "type": "object"
+      },
+      "PromptText": {
+        "properties": {
+          "note": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Note",
+            "type": "string"
+          },
+          "system": {
+            "default": "",
+            "maxLength": 20000,
+            "title": "System",
+            "type": "string"
+          },
+          "template": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Template",
+            "type": "string"
+          }
+        },
+        "required": [
+          "template"
+        ],
+        "title": "PromptText",
+        "type": "object"
+      },
+      "PromptVersionCreated": {
+        "properties": {
+          "content_hash": {
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "created": {
+            "title": "Created",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "system": {
+            "title": "System",
+            "type": "string"
+          },
+          "template": {
+            "title": "Template",
+            "type": "string"
+          },
+          "used_by": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Used By",
+            "type": "array"
+          },
+          "variables": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Variables",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "system",
+          "template",
+          "variables",
+          "content_hash",
+          "note",
+          "created_by",
+          "created_at",
+          "created"
+        ],
+        "title": "PromptVersionCreated",
+        "type": "object"
+      },
+      "PromptVersionRecord": {
+        "properties": {
+          "content_hash": {
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "system": {
+            "title": "System",
+            "type": "string"
+          },
+          "template": {
+            "title": "Template",
+            "type": "string"
+          },
+          "used_by": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Used By",
+            "type": "array"
+          },
+          "variables": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Variables",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "system",
+          "template",
+          "variables",
+          "content_hash",
+          "note",
+          "created_by",
+          "created_at"
+        ],
+        "title": "PromptVersionRecord",
+        "type": "object"
+      },
+      "ProviderPrice": {
+        "description": "Price per 1M tokens, in the currency the admin uses. 0: free.",
+        "properties": {
+          "input_per_million": {
+            "default": 0.0,
+            "minimum": 0.0,
+            "title": "Input Per Million",
+            "type": "number"
+          },
+          "output_per_million": {
+            "default": 0.0,
+            "minimum": 0.0,
+            "title": "Output Per Million",
+            "type": "number"
+          },
+          "provider": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Provider",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "provider"
+        ],
+        "title": "ProviderPrice",
+        "type": "object"
+      },
+      "ProviderReport": {
+        "properties": {
+          "allowlist": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Allowlist",
+            "type": "array"
+          },
+          "egress_mode": {
+            "title": "Egress Mode",
+            "type": "string"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderStatus"
+            },
+            "title": "Providers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "egress_mode",
+          "allowlist",
+          "providers"
+        ],
+        "title": "ProviderReport",
+        "type": "object"
+      },
+      "ProviderStatus": {
+        "description": "One provider of the gateway. The value of a key is never shown.",
+        "properties": {
+          "allowed": {
+            "title": "Allowed",
+            "type": "boolean"
+          },
+          "host": {
+            "title": "Host",
+            "type": "string"
+          },
+          "key_env": {
+            "title": "Key Env",
+            "type": "string"
+          },
+          "key_set": {
+            "title": "Key Set",
+            "type": "boolean"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "local": {
+            "title": "Local",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "local",
+          "host",
+          "key_env",
+          "key_set",
+          "allowed"
+        ],
+        "title": "ProviderStatus",
+        "type": "object"
+      },
+      "RagSpec": {
+        "description": "Retrieval settings of a RAG agent version.",
+        "properties": {
+          "chunk_overlap": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Chunk Overlap",
+            "type": "integer"
+          },
+          "chunk_size": {
+            "minimum": 1.0,
+            "title": "Chunk Size",
+            "type": "integer"
+          },
+          "embedder": {
+            "default": "chroma-default",
+            "minLength": 1,
+            "title": "Embedder",
+            "type": "string"
+          },
+          "top_k": {
+            "default": 2,
+            "minimum": 1.0,
+            "title": "Top K",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "chunk_size"
+        ],
+        "title": "RagSpec",
         "type": "object"
       },
       "RateSummary": {
@@ -1488,6 +2925,119 @@
         "title": "Rejection",
         "type": "object"
       },
+      "ResolvedInputs": {
+        "description": "The inputs of a gate as they were when it ran.\n\nTwo gates with the same version, suite and resolved inputs give the same\nresult, so the later one may reuse the earlier one. A new digest of the\nsame model name is a new input.",
+        "properties": {
+          "baseline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResolvedModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "candidate": {
+            "$ref": "#/components/schemas/ResolvedModel"
+          },
+          "corpus_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corpus Sha256"
+          },
+          "dataset_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Sha256"
+          },
+          "judge": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResolvedModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "prompt_ref": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Ref"
+          }
+        },
+        "required": [
+          "candidate"
+        ],
+        "title": "ResolvedInputs",
+        "type": "object"
+      },
+      "ResolvedModel": {
+        "description": "What a model name meant when a gate ran.",
+        "properties": {
+          "digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Digest"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "upstream": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upstream"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ResolvedModel",
+        "type": "object"
+      },
       "Role": {
         "enum": [
           "viewer",
@@ -1496,6 +3046,42 @@
         ],
         "title": "Role",
         "type": "string"
+      },
+      "RowsVersion": {
+        "description": "A new dataset version from rows, e.g. a golden set edited in the UI.",
+        "properties": {
+          "note": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Note",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "minItems": 1,
+            "title": "Rows",
+            "type": "array"
+          },
+          "suite": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suite"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "title": "RowsVersion",
+        "type": "object"
       },
       "RunAccepted": {
         "properties": {
@@ -1512,6 +3098,83 @@
           "status"
         ],
         "title": "RunAccepted",
+        "type": "object"
+      },
+      "RunComparison": {
+        "properties": {
+          "a": {
+            "$ref": "#/components/schemas/RunSummary"
+          },
+          "b": {
+            "$ref": "#/components/schemas/RunSummary"
+          },
+          "duration_s": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            ],
+            "title": "Duration S",
+            "type": "array"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/MetricPair"
+            },
+            "title": "Metrics",
+            "type": "array"
+          },
+          "only_a": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Only A",
+            "type": "array"
+          },
+          "only_b": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Only B",
+            "type": "array"
+          },
+          "settings": {
+            "items": {
+              "$ref": "#/components/schemas/SettingDiff"
+            },
+            "title": "Settings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "a",
+          "b",
+          "duration_s",
+          "settings",
+          "only_a",
+          "only_b",
+          "metrics"
+        ],
+        "title": "RunComparison",
         "type": "object"
       },
       "RunCounts": {
@@ -1581,12 +3244,44 @@
           "status": {
             "$ref": "#/components/schemas/RunStatus"
           },
+          "usage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunUsage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "workflow": {
             "$ref": "#/components/schemas/Workflow"
+          },
+          "workflow_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Id"
           },
           "workflow_name": {
             "title": "Workflow Name",
             "type": "string"
+          },
+          "workflow_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Version"
           }
         },
         "required": [
@@ -1613,6 +3308,17 @@
           },
           "workflow": {
             "$ref": "#/components/schemas/Workflow"
+          },
+          "workflow_version_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Version Id"
           }
         },
         "required": [
@@ -1656,9 +3362,31 @@
           "status": {
             "$ref": "#/components/schemas/RunStatus"
           },
+          "workflow_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Id"
+          },
           "workflow_name": {
             "title": "Workflow Name",
             "type": "string"
+          },
+          "workflow_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Version"
           }
         },
         "required": [
@@ -1669,6 +3397,44 @@
           "finished_at"
         ],
         "title": "RunSummary",
+        "type": "object"
+      },
+      "RunUsage": {
+        "description": "Tokens of the model calls of a run: the generate nodes and the judge\nof the RAG lab. Calls that report no tokens are not counted.",
+        "properties": {
+          "completion_tokens": {
+            "title": "Completion Tokens",
+            "type": "integer"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/ModelUsage"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "prompt_tokens": {
+            "title": "Prompt Tokens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "models",
+          "prompt_tokens",
+          "completion_tokens"
+        ],
+        "title": "RunUsage",
         "type": "object"
       },
       "ScorerConfig": {
@@ -1706,6 +3472,51 @@
           }
         },
         "title": "ScorerConfig",
+        "type": "object"
+      },
+      "SettingDiff": {
+        "description": "A config field of a node with other values in the two runs.",
+        "properties": {
+          "a": {
+            "title": "A"
+          },
+          "b": {
+            "title": "B"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "node_id",
+          "field"
+        ],
+        "title": "SettingDiff",
+        "type": "object"
+      },
+      "SpecDiff": {
+        "description": "A field of the version spec that differs between two gates.",
+        "properties": {
+          "a": {
+            "title": "A"
+          },
+          "b": {
+            "title": "B"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field"
+        ],
+        "title": "SpecDiff",
         "type": "object"
       },
       "Stage": {
@@ -1788,6 +3599,11 @@
             "title": "Reruns",
             "type": "integer"
           },
+          "review": {
+            "default": false,
+            "title": "Review",
+            "type": "boolean"
+          },
           "scorer": {
             "anyOf": [
               {
@@ -1826,6 +3642,16 @@
             ]
           },
           "enum_valid": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateThreshold"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "finding_precision": {
             "anyOf": [
               {
                 "$ref": "#/components/schemas/RateThreshold"
@@ -1875,6 +3701,16 @@
               }
             ]
           },
+          "security_recall": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateThreshold"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "vs_baseline": {
             "anyOf": [
               {
@@ -1912,6 +3748,17 @@
           "path": {
             "title": "Path",
             "type": "string"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
           }
         },
         "required": [
@@ -1954,6 +3801,14 @@
           },
           "gateway": {
             "$ref": "#/components/schemas/GatewayStatus"
+          },
+          "labs": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/LabStatus"
+            },
+            "title": "Labs",
+            "type": "array"
           },
           "runs": {
             "$ref": "#/components/schemas/RunCounts"
@@ -2213,6 +4068,16 @@
             ],
             "title": "Created By"
           },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "last_gate": {
             "anyOf": [
               {
@@ -2275,6 +4140,16 @@
             ],
             "title": "Created By"
           },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "last_gate": {
             "anyOf": [
               {
@@ -2317,6 +4192,32 @@
       "VersionSpec": {
         "description": "Everything that defines the behaviour of an agent version.\n\nAny change here gives a new content hash and so a new version: a gate\nresult always belongs to exactly one behaviour.",
         "properties": {
+          "corpus_ref": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "sha256 of the corpus version",
+            "title": "Corpus Ref"
+          },
+          "judge": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Gateway model name of the judge",
+            "title": "Judge"
+          },
           "model": {
             "description": "Gateway model name or alias",
             "title": "Model",
@@ -2329,6 +4230,28 @@
           },
           "prompt": {
             "$ref": "#/components/schemas/PromptSpec"
+          },
+          "prompt_ref": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Id of the saved prompt version of the prompt",
+            "title": "Prompt Ref"
+          },
+          "rag": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RagSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "tools": {
             "items": {
@@ -2344,6 +4267,43 @@
           "prompt"
         ],
         "title": "VersionSpec",
+        "type": "object"
+      },
+      "VersionSpecDraft": {
+        "description": "An agent version spec filled from the nodes of a run.\n\n``spec`` may lack parts: ``missing`` names them. ``choices`` lists the\nvalues of a field when the run tried several (e.g. a RAG grid); ``spec``\nthen holds the first one.",
+        "properties": {
+          "choices": {
+            "additionalProperties": {
+              "items": {},
+              "type": "array"
+            },
+            "title": "Choices",
+            "type": "object"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "spec": {
+            "additionalProperties": true,
+            "title": "Spec",
+            "type": "object"
+          }
+        },
+        "required": [
+          "run_id",
+          "spec",
+          "missing",
+          "choices"
+        ],
+        "title": "VersionSpecDraft",
         "type": "object"
       },
       "Workflow": {
@@ -2373,6 +4333,87 @@
           "nodes"
         ],
         "title": "Workflow",
+        "type": "object"
+      },
+      "WorkflowCreate": {
+        "description": "A new saved workflow; its name is the name of the workflow.",
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Description",
+            "type": "string"
+          },
+          "layout": {
+            "additionalProperties": true,
+            "title": "Layout",
+            "type": "object"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Note",
+            "type": "string"
+          },
+          "workflow": {
+            "$ref": "#/components/schemas/Workflow"
+          }
+        },
+        "required": [
+          "workflow"
+        ],
+        "title": "WorkflowCreate",
+        "type": "object"
+      },
+      "WorkflowDetail": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowVersionRecord"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "latest": {
+            "$ref": "#/components/schemas/WorkflowVersionRecord"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "project": {
+            "title": "Project",
+            "type": "string"
+          },
+          "versions": {
+            "title": "Versions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "project",
+          "name",
+          "description",
+          "created_at",
+          "latest",
+          "versions",
+          "history"
+        ],
+        "title": "WorkflowDetail",
         "type": "object"
       },
       "WorkflowEdge": {
@@ -2427,6 +4468,246 @@
         ],
         "title": "WorkflowNode",
         "type": "object"
+      },
+      "WorkflowRecord": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "latest": {
+            "$ref": "#/components/schemas/WorkflowVersionRecord"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "project": {
+            "title": "Project",
+            "type": "string"
+          },
+          "versions": {
+            "title": "Versions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "project",
+          "name",
+          "description",
+          "created_at",
+          "latest",
+          "versions"
+        ],
+        "title": "WorkflowRecord",
+        "type": "object"
+      },
+      "WorkflowSave": {
+        "description": "A workflow to save as a version.",
+        "properties": {
+          "layout": {
+            "additionalProperties": true,
+            "title": "Layout",
+            "type": "object"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Note",
+            "type": "string"
+          },
+          "workflow": {
+            "$ref": "#/components/schemas/Workflow"
+          }
+        },
+        "required": [
+          "workflow"
+        ],
+        "title": "WorkflowSave",
+        "type": "object"
+      },
+      "WorkflowVersionCreated": {
+        "properties": {
+          "content_hash": {
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "created": {
+            "title": "Created",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "nodes": {
+            "title": "Nodes",
+            "type": "integer"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "content_hash",
+          "nodes",
+          "note",
+          "created_by",
+          "created_at",
+          "created"
+        ],
+        "title": "WorkflowVersionCreated",
+        "type": "object"
+      },
+      "WorkflowVersionDetail": {
+        "properties": {
+          "content_hash": {
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "layout": {
+            "additionalProperties": true,
+            "title": "Layout",
+            "type": "object"
+          },
+          "nodes": {
+            "title": "Nodes",
+            "type": "integer"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "workflow": {
+            "$ref": "#/components/schemas/Workflow"
+          },
+          "yaml": {
+            "title": "Yaml",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "content_hash",
+          "nodes",
+          "note",
+          "created_by",
+          "created_at",
+          "workflow",
+          "yaml",
+          "layout"
+        ],
+        "title": "WorkflowVersionDetail",
+        "type": "object"
+      },
+      "WorkflowVersionRecord": {
+        "properties": {
+          "content_hash": {
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "nodes": {
+            "title": "Nodes",
+            "type": "integer"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "content_hash",
+          "nodes",
+          "note",
+          "created_by",
+          "created_at"
+        ],
+        "title": "WorkflowVersionRecord",
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -2444,6 +4725,547 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/admin/egress": {
+      "put": {
+        "description": "Replace the egress allowlist of the gateway (audit: gateway.egress).",
+        "operationId": "set_egress_api_v1_admin_egress_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EgressChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Egress",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/prices": {
+      "get": {
+        "operationId": "prices_api_v1_admin_prices_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Prices",
+        "tags": [
+          "admin"
+        ]
+      },
+      "put": {
+        "description": "Set the price per 1M tokens of providers (audit: provider.prices).",
+        "operationId": "set_prices_api_v1_admin_prices_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceList"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Prices",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/providers": {
+      "get": {
+        "description": "Providers of the gateway: key set or not (never the key), egress.",
+        "operationId": "providers_api_v1_admin_providers_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Providers",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/assets": {
+      "get": {
+        "operationId": "list_assets_api_v1_assets_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AssetKind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AssetRecord"
+                  },
+                  "title": "Response List Assets Api V1 Assets Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Assets",
+        "tags": [
+          "assets"
+        ]
+      },
+      "post": {
+        "description": "Upload a JSONL dataset or a PDF/TXT corpus as version 1. With\n``suite``, every row must have the fields of that suite.",
+        "operationId": "create_api_v1_assets_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_create_api_v1_assets_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create",
+        "tags": [
+          "assets"
+        ]
+      }
+    },
+    "/api/v1/assets/{asset_id}": {
+      "get": {
+        "operationId": "get_asset_api_v1_assets__asset_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "asset_id",
+            "required": true,
+            "schema": {
+              "title": "Asset Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Asset",
+        "tags": [
+          "assets"
+        ]
+      }
+    },
+    "/api/v1/assets/{asset_id}/rows": {
+      "post": {
+        "description": "A new dataset version from rows: a golden set edited in the UI.",
+        "operationId": "add_rows_api_v1_assets__asset_id__rows_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "asset_id",
+            "required": true,
+            "schema": {
+              "title": "Asset Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RowsVersion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetVersionCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Rows",
+        "tags": [
+          "assets"
+        ]
+      }
+    },
+    "/api/v1/assets/{asset_id}/rows:append": {
+      "post": {
+        "description": "A new dataset version with ``rows`` after the rows of the latest\nversion, e.g. bad turns of a memory chat for the golden set.",
+        "operationId": "append_rows_api_v1_assets__asset_id__rows_append_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "asset_id",
+            "required": true,
+            "schema": {
+              "title": "Asset Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppendRows"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetVersionCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Append Rows",
+        "tags": [
+          "assets"
+        ]
+      }
+    },
+    "/api/v1/assets/{asset_id}/versions": {
+      "post": {
+        "description": "A new version from a file. The same content returns the existing\nversion with ``created: false``.",
+        "operationId": "add_file_api_v1_assets__asset_id__versions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "asset_id",
+            "required": true,
+            "schema": {
+              "title": "Asset Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_add_file_api_v1_assets__asset_id__versions_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetVersionCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add File",
+        "tags": [
+          "assets"
+        ]
+      }
+    },
+    "/api/v1/assets/{asset_id}/versions/{number}/file": {
+      "get": {
+        "description": "The stored file of one version, e.g. a corpus for the RAG lab.",
+        "operationId": "file_api_v1_assets__asset_id__versions__number__file_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "asset_id",
+            "required": true,
+            "schema": {
+              "title": "Asset Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "title": "Number",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "File",
+        "tags": [
+          "assets"
+        ]
+      }
+    },
+    "/api/v1/assets/{asset_id}/versions/{number}/rows": {
+      "get": {
+        "operationId": "rows_api_v1_assets__asset_id__versions__number__rows_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "asset_id",
+            "required": true,
+            "schema": {
+              "title": "Asset Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "title": "Number",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 1000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetRows"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rows",
+        "tags": [
+          "assets"
+        ]
+      }
+    },
     "/api/v1/audit": {
       "get": {
         "operationId": "list_audit_api_v1_audit_get",
@@ -2722,6 +5544,58 @@
         ]
       }
     },
+    "/api/v1/gates/compare": {
+      "get": {
+        "description": "Two gate runs: the version spec fields that differ, and the results\nof the nodes with the same id (rates, latency, verdict).",
+        "operationId": "compare_api_v1_gates_compare_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "a",
+            "required": true,
+            "schema": {
+              "title": "A",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "b",
+            "required": true,
+            "schema": {
+              "title": "B",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateComparison"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compare",
+        "tags": [
+          "gates"
+        ]
+      }
+    },
     "/api/v1/gates/{gate_id}": {
       "get": {
         "operationId": "get_gate_api_v1_gates__gate_id__get",
@@ -2956,8 +5830,74 @@
     },
     "/api/v1/prompts": {
       "get": {
-        "description": "The prompts of the agent versions the user can read.",
-        "operationId": "prompts_api_v1_prompts_get",
+        "description": "The saved prompts with their newest version.",
+        "operationId": "list_prompts_api_v1_prompts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PromptRecord"
+                  },
+                  "title": "Response List Prompts Api V1 Prompts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Prompts",
+        "tags": [
+          "prompts"
+        ]
+      },
+      "post": {
+        "description": "A new prompt with its first version.",
+        "operationId": "create_api_v1_prompts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromptCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromptDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create",
+        "tags": [
+          "prompts"
+        ]
+      }
+    },
+    "/api/v1/prompts/in-use": {
+      "get": {
+        "description": "The prompts in the specs of the agent versions the user can read.",
+        "operationId": "in_use_api_v1_prompts_in_use_get",
         "responses": {
           "200": {
             "content": {
@@ -2966,7 +5906,7 @@
                   "items": {
                     "$ref": "#/components/schemas/PromptEntry"
                   },
-                  "title": "Response Prompts Api V1 Prompts Get",
+                  "title": "Response In Use Api V1 Prompts In Use Get",
                   "type": "array"
                 }
               }
@@ -2974,14 +5914,173 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Prompts",
+        "summary": "In Use",
         "tags": [
-          "catalog"
+          "prompts"
+        ]
+      }
+    },
+    "/api/v1/prompts/{prompt_id}": {
+      "get": {
+        "operationId": "get_prompt_api_v1_prompts__prompt_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "prompt_id",
+            "required": true,
+            "schema": {
+              "title": "Prompt Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromptDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Prompt",
+        "tags": [
+          "prompts"
+        ]
+      }
+    },
+    "/api/v1/prompts/{prompt_id}/diff": {
+      "get": {
+        "description": "Line diff of the system text and the template of two versions.",
+        "operationId": "diff_api_v1_prompts__prompt_id__diff_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "prompt_id",
+            "required": true,
+            "schema": {
+              "title": "Prompt Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "base",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "title": "Base",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "head",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "title": "Head",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromptDiff"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Diff",
+        "tags": [
+          "prompts"
+        ]
+      }
+    },
+    "/api/v1/prompts/{prompt_id}/versions": {
+      "post": {
+        "description": "A new version; the same text returns the existing one with\n``created: false``.",
+        "operationId": "add_version_api_v1_prompts__prompt_id__versions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "prompt_id",
+            "required": true,
+            "schema": {
+              "title": "Prompt Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromptText"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromptVersionCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Version",
+        "tags": [
+          "prompts"
         ]
       }
     },
     "/api/v1/runs": {
       "get": {
+        "description": "The newest runs; with ``workflow_id``, only the runs of that saved\nworkflow.",
         "operationId": "list_runs_api_v1_runs_get",
         "parameters": [
           {
@@ -2994,6 +6093,22 @@
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workflow_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Workflow Id"
             }
           }
         ],
@@ -3064,6 +6179,58 @@
           }
         },
         "summary": "Start Run",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/v1/runs/compare": {
+      "get": {
+        "description": "Two runs side by side: config differences of the nodes with the\nsame id, and the rates, latency and lab numbers of their outputs.",
+        "operationId": "compare_api_v1_runs_compare_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "a",
+            "required": true,
+            "schema": {
+              "title": "A",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "b",
+            "required": true,
+            "schema": {
+              "title": "B",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunComparison"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compare",
         "tags": [
           "runs"
         ]
@@ -3142,6 +6309,49 @@
           }
         },
         "summary": "Stream Events",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/version-spec": {
+      "get": {
+        "description": "An agent version spec from the model, prompt and RAG nodes of a run;\n``missing`` names what the run does not have.",
+        "operationId": "version_spec_api_v1_runs__run_id__version_spec_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionSpecDraft"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Version Spec",
         "tags": [
           "runs"
         ]
@@ -3445,6 +6655,118 @@
         "summary": "Get Agent",
         "tags": [
           "agents"
+        ]
+      }
+    },
+    "/api/v1/teams/{team}/agents/{agent}/gate-settings": {
+      "get": {
+        "description": "The dataset and thresholds that the agent's gates use.",
+        "operationId": "get_settings_api_v1_teams__team__agents__agent__gate_settings_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agent",
+            "required": true,
+            "schema": {
+              "title": "Agent",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateSettingsView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Settings",
+        "tags": [
+          "gates"
+        ]
+      },
+      "put": {
+        "description": "Set the dataset and tighten thresholds. A value that loosens the\nsuite is refused with 422.",
+        "operationId": "put_settings_api_v1_teams__team__agents__agent__gate_settings_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "title": "Team",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agent",
+            "required": true,
+            "schema": {
+              "title": "Agent",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GateSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateSettingsView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Settings",
+        "tags": [
+          "gates"
         ]
       }
     },
@@ -3993,6 +7315,72 @@
         ]
       }
     },
+    "/api/v1/workflows": {
+      "get": {
+        "description": "The saved workflows with their newest version.",
+        "operationId": "list_workflows_api_v1_workflows_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WorkflowRecord"
+                  },
+                  "title": "Response List Workflows Api V1 Workflows Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Workflows",
+        "tags": [
+          "workflows"
+        ]
+      },
+      "post": {
+        "description": "A new saved workflow, named after the workflow, as version 1.",
+        "operationId": "create_api_v1_workflows_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create",
+        "tags": [
+          "workflows"
+        ]
+      }
+    },
     "/api/v1/workflows/validate": {
       "post": {
         "operationId": "validate_workflow_api_v1_workflows_validate_post",
@@ -4031,6 +7419,153 @@
         "summary": "Validate Workflow",
         "tags": [
           "nodes"
+        ]
+      }
+    },
+    "/api/v1/workflows/{workflow_id}": {
+      "get": {
+        "operationId": "get_workflow_api_v1_workflows__workflow_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Workflow",
+        "tags": [
+          "workflows"
+        ]
+      }
+    },
+    "/api/v1/workflows/{workflow_id}/versions": {
+      "post": {
+        "description": "A new version; the same workflow returns the existing one with\n``created: false``. The layout alone does not make a version.",
+        "operationId": "add_version_api_v1_workflows__workflow_id__versions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowSave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowVersionCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Version",
+        "tags": [
+          "workflows"
+        ]
+      }
+    },
+    "/api/v1/workflows/{workflow_id}/versions/{number}": {
+      "get": {
+        "description": "One version: the workflow, its YAML and the node positions.",
+        "operationId": "version_api_v1_workflows__workflow_id__versions__number__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "title": "Number",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowVersionDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Version",
+        "tags": [
+          "workflows"
         ]
       }
     },

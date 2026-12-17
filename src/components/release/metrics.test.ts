@@ -26,5 +26,7 @@ describe('gate metrics', () => {
     expect(checkRule(summary.checks[2])).toBe('p95 ≤ 10 s');
     expect(thresholdRule({ min_ci_lower: 0.85 })).toBe('95% lower bound ≥ 85%');
     expect(thresholdRule({ alpha: 0.05 })).toContain('α = 0.05');
+    expect(thresholdRule({ margin: 0.05, alpha: 0.05 })).toBe('at most 5 points worse than the baseline at α = 0.05');
+    expect(checkRule(summary.checks[3])).toBe('difference ≥ 5 points (one-sided lower bound)');
   });
 });

@@ -14,6 +14,16 @@ const REAL = process.env.E2E_REAL === '1';
 const GATE_TIMEOUT_MS = Number(process.env.E2E_GATE_TIMEOUT_S ?? 600) * 1000;
 const LAB_TIMEOUT_MS = Number(process.env.E2E_LAB_TIMEOUT_S ?? 300) * 1000;
 const TEAM = 'support';
+// A small chat golden set: fewer rows than the suite needs for a verdict.
+const GOLDEN = [
+  { id: 'g1', question: 'Can I get a refund on day 3 with 20 API calls?', label: 'no' },
+  { id: 'g2', question: 'Can I get a refund on day 30 with 10 API calls?', label: 'no' },
+  { id: 'g3', question: 'Can I get a refund on day 10 with 900 API calls?', label: 'no' },
+  { id: 'g4', question: 'Can I get a refund on day 1 with no API calls?', label: 'yes' },
+  { id: 'g5', question: 'Can I get a refund on day 20 with 5 API calls?', label: 'no' },
+]
+  .map((row) => JSON.stringify(row))
+  .join('\n');
 const BOT = 'refund-bot';
 
 test.describe.configure({ mode: 'serial' });
@@ -27,6 +37,8 @@ test.describe('demo script', () => {
 
     await test.step('2. sign in and how to use', async () => {
       await session.signIn(ADMIN, ADMIN_PASSWORD);
+      // A new browser context: the first sign-in opened How to use.
+      expect(session.firstSignInShowedHelp).toBe(true);
       // The checklist hides when all five steps are done (a stack used before).
       const fleet: { stage: string }[] = await (await page.request.get('/api/v1/fleet')).json();
       if (!fleet.some((entry) => entry.stage === 'production')) {
@@ -66,11 +78,18 @@ test.describe('demo script', () => {
       await session.selectModel(MODEL);
       await page.getByRole('button', { name: 'Send' }).click();
       await expect(page.getByRole('button', { name: /Accurate/ })).toBeVisible({ timeout: LAB_TIMEOUT_MS });
+      // A bad turn goes into a golden set: version 1 of a new dataset.
+      await page.getByRole('button', { name: /Wrong/ }).click();
+      await page.getByLabel('Dataset name').fill(`${agent}-memory`);
+      await page.getByRole('button', { name: /Add to golden set/ }).click();
+      await expect(page.getByText(`Dataset ${agent}-memory v1 saved with 1 row.`)).toBeVisible();
 
       await session.open('Review', 'Review lab');
       await session.selectModel(MODEL);
-      await page.getByRole('button', { name: /Run multi-agent review/ }).click();
-      await expect(page.getByText('B608', { exact: true })).toBeVisible({ timeout: LAB_TIMEOUT_MS });
+      await page.getByRole('button', { name: /Run review/ }).click();
+      // The analyzer row names its source. The model may repeat the rule in a row of its own.
+      const banditRow = page.getByRole('row').filter({ hasText: 'B608' }).filter({ hasText: 'bandit' });
+      await expect(banditRow.first()).toBeVisible({ timeout: LAB_TIMEOUT_MS });
 
       await session.open('RAG', 'RAG lab');
       await session.selectModel(MODEL);
@@ -79,19 +98,86 @@ test.describe('demo script', () => {
       await expect(page.getByText('Best config')).toBeVisible({ timeout: LAB_TIMEOUT_MS });
     });
 
-    await test.step('4b. a lab runs as a studio node', async () => {
+    await test.step('4b. a lab as a studio node: save, run, undo, save v2, run, compare', async () => {
+      const flow = `${agent}-flow`;
+      const runAndWait = async () => {
+        await page.getByRole('button', { name: 'Run', exact: true }).click();
+        await expect(page.getByLabel('status succeeded')).toHaveCount(0);
+        await expect(page.getByLabel('status succeeded')).toBeVisible({ timeout: LAB_TIMEOUT_MS });
+      };
       await page.goto('/studio?add=memory_chat');
+      await page.getByLabel('Workflow name').fill(flow);
       await page.getByLabel(/^Message/).fill('My name is Elif and I live in Izmir.');
       await page.getByLabel(/^Model/).fill(MODEL);
-      await page.getByRole('button', { name: 'Run', exact: true }).click();
-      await expect(page.getByLabel('status succeeded')).toBeVisible({ timeout: LAB_TIMEOUT_MS });
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
+      await page.getByLabel('Version note').fill('first');
+      await page.getByRole('button', { name: 'Save version' }).click();
+      await expect(page.getByText(`${flow} v1 saved.`)).toBeVisible();
+      await runAndWait();
+
+      // An edit marks the workflow unsaved; Ctrl+Z takes it back, Ctrl+Shift+Z again.
+      await page.getByLabel(/^Message/).fill('Where do I live?');
+      await expect(page.getByText('Unsaved changes')).toBeVisible();
+      await page.waitForTimeout(600);
+      await page.getByRole('button', { name: 'Undo' }).focus();
+      await page.keyboard.press('ControlOrMeta+z');
+      await expect(page.getByText('Unsaved changes')).toHaveCount(0);
+      await page.keyboard.press('ControlOrMeta+Shift+z');
+      await expect(page.getByText('Unsaved changes')).toBeVisible();
+
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
+      await page.getByLabel('Version note').fill('ask for the fact');
+      await page.getByRole('button', { name: 'Save version' }).click();
+      await expect(page.getByText(`${flow} v2 saved.`)).toBeVisible();
+      await runAndWait();
+
+      await page.locator('a[href^="/runs?workflow="]').click();
+      await expect(page.getByText(`${flow}@v2`)).toBeVisible();
+      await page.getByRole('checkbox').nth(0).check();
+      await page.getByRole('checkbox').nth(1).check();
+      await page.getByRole('button', { name: /Compare/ }).click();
+      const setting = page.getByRole('row').filter({ hasText: 'message' });
+      await expect(setting).toContainText('Where do I live?');
+      await expect(setting).toContainText('My name is Elif');
     });
 
     await test.step('5. datasets and prompts', async () => {
       await session.open('Datasets', 'Datasets');
+      await page.getByRole('tab', { name: 'Built-in' }).click();
       await expect(page.getByRole('cell', { name: 'chat@1' })).toBeVisible();
       await session.open('Prompts', 'Prompts');
       await expect(page.getByRole('cell', { name: 'refund-answer' }).first()).toBeVisible();
+    });
+
+    await test.step('5b. a golden set: upload, fix a row, gate on the new version', async () => {
+      const golden = `${agent}-golden`;
+      await session.open('Datasets', 'Datasets');
+      await page.getByLabel('Name').fill(golden);
+      await page.getByLabel('File').setInputFiles({ name: 'golden.jsonl', mimeType: 'application/jsonl', buffer: Buffer.from(GOLDEN) });
+      await page.getByLabel('Check for suite').selectOption('chat');
+      await page.getByRole('button', { name: 'Upload' }).click();
+      await expect(page.getByText(`${golden} v1 uploaded.`)).toBeVisible();
+
+      await page.getByRole('button', { name: 'Edit row 1' }).click();
+      await page.getByLabel('Row 1 JSON').fill('{"id": "g1", "question": "Can I get a refund on day 3 with 20 API calls?", "label": "yes"}');
+      await page.getByRole('button', { name: 'Apply' }).click();
+      await page.getByLabel('Note').fill('row 1 had the wrong label');
+      await page.getByRole('button', { name: 'Save as new version' }).click();
+      await expect(page.getByText('Version 2 saved.')).toBeVisible();
+
+      await session.openVersion(TEAM, agent, 1);
+      await page.getByLabel('Agent suite').selectOption('chat');
+      await page.getByLabel('Dataset', { exact: true }).selectOption({ label: golden });
+      await page.getByLabel('Dataset version').selectOption({ label: 'v2 · 5 rows · row 1 had the wrong label' });
+      await page.getByRole('button', { name: 'Save gate settings' }).click();
+      await expect(page.getByText('Gate settings saved. The next gate uses them.')).toBeVisible();
+      await expect(page.getByText(`Dataset ${golden}@2 and the agent's gate settings.`)).toBeVisible();
+
+      // Five rows are fewer than the suite's minimum: the verdict shows that
+      // the gate read the uploaded version, not the 40 rows of the suite file.
+      await page.getByRole('button', { name: 'Run gate' }).click();
+      await expect(page).toHaveURL(/\/gates\/\d+$/);
+      await expect(page.getByText('NOT ENOUGH DATA').first()).toBeVisible({ timeout: GATE_TIMEOUT_MS });
     });
   });
 
@@ -103,12 +189,13 @@ test.describe('demo script', () => {
     for (const number of [1, 2]) {
       await test.step(`6. gate of v${number}`, async () => {
         await session.openVersion(TEAM, BOT, number);
-        await page.getByLabel('Suite').selectOption('chat');
+        await page.getByLabel('Suite', { exact: true }).selectOption('chat');
         await page.getByRole('button', { name: 'Run gate' }).click();
         await expect(page).toHaveURL(/\/gates\/\d+$/);
         const banner = page.getByText(/checks passed|checks did not pass|stopped with an error/);
         await expect(banner).toBeVisible({ timeout: GATE_TIMEOUT_MS });
-        verdicts[number] = (await banner.textContent())?.includes('did not pass') ? 'FAIL' : 'PASS';
+        const text = (await banner.textContent()) ?? '';
+        verdicts[number] = text.includes('did not pass') ? 'FAIL' : text.includes('error') ? 'ERROR' : 'PASS';
       });
     }
     if (REAL) expect(verdicts).toEqual({ 1: 'FAIL', 2: 'PASS' });
@@ -122,13 +209,32 @@ test.describe('demo script', () => {
       for (const number of [1, 2]) {
         await session.openVersion(TEAM, BOT, number);
         const candidate = page.getByRole('button', { name: 'Make candidate' });
-        if (await candidate.isVisible()) await candidate.click();
+        if (await candidate.isVisible()) {
+          await candidate.click();
+          await page.getByRole('button', { name: 'Confirm' }).click();
+          await expect(page.getByText(`v${number} is now candidate.`)).toBeVisible();
+        }
         const promote = page.getByRole('button', { name: 'Promote to production' });
         if (!(await promote.isVisible())) continue; // already in production
         await promote.click();
-        if (verdicts[number] === 'PASS') await expect(page.getByText(`v${number} is now production.`)).toBeVisible();
-        else await expect(page.getByText(/production needs PASS/)).toBeVisible();
+        await page.getByLabel('Decision note for production').fill(`gate of v${number}: ${verdicts[number]}`);
+        await page.getByRole('button', { name: 'Confirm' }).click();
+        if (verdicts[number] === 'PASS') {
+          await expect(page.getByText(`v${number} is now production.`)).toBeVisible();
+          await expect(page.getByText(`“gate of v${number}: PASS”`)).toBeVisible();
+          await expect(page.getByLabel('Export text')).toContainText('chat.completions.create');
+        } else await expect(page.getByText(/production needs PASS/)).toBeVisible();
       }
+    });
+
+    await test.step('7b. compare the gates of v1 and v2', async () => {
+      await session.openVersion(TEAM, BOT, 2);
+      await page.getByLabel('Version A').selectOption('1');
+      await page.getByLabel('Version B').selectOption('2');
+      await page.getByRole('button', { name: 'Compare versions' }).click();
+      await expect(page.getByRole('heading', { name: 'Compare gates' })).toBeVisible();
+      await expect(page.getByText(/Spec fields that differ \(\d+\)/)).toBeVisible();
+      await expect(page.getByRole('cell', { name: 'verdict' })).toBeVisible();
     });
     await session.signOut();
   });

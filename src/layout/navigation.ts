@@ -4,9 +4,11 @@ import {
   BookOpen,
   Database,
   BrainCircuit,
+  Cloud,
   FileSearch,
   Gauge,
   GitPullRequestArrow,
+  History,
   KeyRound,
   ListChecks,
   ListTodo,
@@ -27,6 +29,8 @@ export interface NavItem {
   icon: LucideIcon;
   /** Hide the item from users who cannot use the page. */
   visible?: (access: Access) => boolean;
+  /** The lab of the page: hidden when the deployment does not run it. */
+  lab?: string;
 }
 
 export interface NavGroup {
@@ -48,16 +52,19 @@ export const NAVIGATION: NavGroup[] = [
   },
   {
     label: 'Build',
-    items: [{ label: 'Workflow Studio', to: '/studio', icon: Workflow }],
+    items: [
+      { label: 'Workflow Studio', to: '/studio', icon: Workflow },
+      { label: 'Runs', to: '/runs', icon: History },
+    ],
   },
   {
     label: 'Labs',
     items: [
-      { label: 'RAG', to: '/labs/rag', icon: FileSearch },
-      { label: 'Prompt', to: '/labs/prompt', icon: MessageSquareText },
-      { label: 'Schema', to: '/labs/schema', icon: ListChecks },
-      { label: 'Memory', to: '/labs/memory', icon: BrainCircuit },
-      { label: 'Review', to: '/labs/review', icon: ShieldCheck },
+      { label: 'RAG', to: '/labs/rag', icon: FileSearch, lab: 'rag' },
+      { label: 'Prompt', to: '/labs/prompt', icon: MessageSquareText, lab: 'prompt' },
+      { label: 'Schema', to: '/labs/schema', icon: ListChecks, lab: 'schema' },
+      { label: 'Memory', to: '/labs/memory', icon: BrainCircuit, lab: 'memory' },
+      { label: 'Review', to: '/labs/review', icon: ShieldCheck, lab: 'review' },
     ],
   },
   {
@@ -67,6 +74,7 @@ export const NAVIGATION: NavGroup[] = [
       { label: 'Access', to: '/access', icon: KeyRound },
       { label: 'Teams', to: '/teams', icon: Users },
       { label: 'Audit log', to: '/audit', icon: ScrollText, visible: (access) => access.canAdmin('audit.read') },
+      { label: 'Providers', to: '/providers', icon: Cloud, visible: (access) => access.canAdmin('platform.admin') },
     ],
   },
   {

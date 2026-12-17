@@ -28,6 +28,12 @@ export function CheckTable({ summary }: { summary: GateSummary }) {
               <Td>
                 <p className="text-ink">{metricLabel(check.name)}</p>
                 <p className="text-xs text-ink-muted">{checkRule(check)}</p>
+                {check.kind === 'paired' && check.difference !== null && check.difference !== undefined && (
+                  <p className="text-xs text-ink-muted">
+                    Observed difference {(check.difference * 100).toFixed(1)} points
+                    {check.n_needed ? ` · about ${check.n_needed} items would decide` : ''}
+                  </p>
+                )}
               </Td>
               <Td>
                 {check.kind === 'latency' && summary.latency ? (
