@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { AppShell } from '../layout/AppShell';
 import { ME } from '../test/fixtures';
 import { FetchStub, renderRoutes } from '../test/render';
-import { NightlyPage } from './NightlyPage';
+import { GateRunsPage } from './GateRunsPage';
 import { ProjectsPage } from './ProjectsPage';
 import { RunsPage } from './RunsPage';
 
@@ -16,7 +16,7 @@ const routes = [
   {
     element: <AppShell />,
     children: [
-      { path: '/nightly', element: <NightlyPage /> },
+      { path: '/gates', element: <GateRunsPage /> },
       { path: '/runs', element: <RunsPage /> },
       { path: '/projects', element: <ProjectsPage /> },
     ],
@@ -32,7 +32,7 @@ function stub(me = ME): FetchStub {
 describe('nightly checks', () => {
   it('shows the affected versions and the report of the last check', async () => {
     stub()
-      .on('GET', '/api/v1/revalidation/pending', 200, [
+      .on('GET', '/api/v1/revalidation/preview', 200, [
         { project: 'support', version: 'support/triage@v1', suite: 'extraction@2', changes: [{ field: 'suite', before: 'extraction@1', after: 'extraction@2' }] },
       ])
       .on('GET', '/api/v1/revalidation/nights', 200, [NIGHT])
@@ -44,7 +44,7 @@ describe('nightly checks', () => {
         ],
       })
       .install();
-    renderRoutes(routes, '/nightly');
+    renderRoutes(routes, '/gates?tab=nightly');
 
     expect(await screen.findByText('Check #3')).toBeInTheDocument();
     const pending = (await screen.findByText('support/triage@v1', { selector: 'td > span' })).closest('tr')!;

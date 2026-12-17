@@ -19,7 +19,7 @@ export class ProjectSelection {
     '/api/v1/runs',
     '/api/v1/gates',
     '/api/v1/fleet',
-    '/api/v1/revalidation/pending',
+    '/api/v1/revalidation/preview',
     '/api/v1/imports',
     '/api/v1/notes',
     // The model pickers list only the providers that the project may use.

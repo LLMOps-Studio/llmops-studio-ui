@@ -1171,7 +1171,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/revalidation/pending": {
+    "/api/v1/revalidation/preview": {
         parameters: {
             query?: never;
             header?: never;
@@ -1179,11 +1179,11 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Pending
+         * Preview
          * @description Production versions whose inputs differ now from their last
          *     gate (the next check runs them). ``?project=`` shows one project.
          */
-        get: operations["pending_api_v1_revalidation_pending_get"];
+        get: operations["preview_api_v1_revalidation_preview_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6469,7 +6469,7 @@ export interface operations {
             };
         };
     };
-    pending_api_v1_revalidation_pending_get: {
+    preview_api_v1_revalidation_preview_get: {
         parameters: {
             query?: {
                 project?: string | null;

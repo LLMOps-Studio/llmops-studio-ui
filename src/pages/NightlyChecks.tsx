@@ -4,19 +4,19 @@ import { Link } from 'react-router';
 import { useNight, useNights, usePendingChanges, useStartNight } from '../api/queries';
 import type { InputChange, NightSummary, RevalidationEntry } from '../api/types';
 import { useAccess } from '../auth/session';
-import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, PageHeader, Spinner, Table, Td, Th, VerdictBadge, useToast } from '../components/ui';
-import { Page } from '../layout/AppShell';
+import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, Spinner, Table, Td, Th, VerdictBadge, useToast } from '../components/ui';
 import { formatDate } from '../lib/format';
 import { cn } from '../lib/utils';
 
 const OUTCOME = { ran: 'text-run', skipped: 'text-ink-muted', error: 'text-fail' } as const;
 
 /**
- * The nightly check: each night the production versions whose gate inputs
- * changed (or whose last gate is old) get a new gate; the others keep
- * their result. Affected versions show what the next night will run.
+ * The Nightly tab of the Gate runs page. Each night the production
+ * versions whose gate inputs changed (or whose last gate is old) get a new
+ * gate; the others keep their result. Affected versions show what the
+ * next night will run.
  */
-export function NightlyPage() {
+export function NightlyChecks() {
   const nights = useNights();
   const canStart = useAccess()?.canAdmin('platform.admin') ?? false;
   const start = useStartNight();
@@ -34,19 +34,17 @@ export function NightlyPage() {
     });
 
   return (
-    <Page>
-      <PageHeader
-        title="Nightly checks"
-        description="Each night the production versions are checked again. A gate runs only when an input changed (model, suite, dataset, corpus) or the last gate is old; otherwise the last result stays."
-        actions={
-          canStart && (
-            <Button variant="primary" busy={start.isPending} onClick={runNow}>
-              <MoonStar aria-hidden className="size-4" /> Check now
-            </Button>
-          )
-        }
-      />
-      <div className="space-y-6">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <p className="max-w-3xl text-sm text-ink-muted">
+          Each night the production versions are checked again. A gate runs only when an input changed (model, suite, dataset, corpus) or the last gate is old; otherwise the last result stays.
+        </p>
+        {canStart && (
+          <Button variant="primary" busy={start.isPending} onClick={runNow}>
+            <MoonStar aria-hidden className="size-4" /> Check now
+          </Button>
+        )}
+      </div>
         <PendingCard />
         <Card>
           <CardHeader title="Past checks" />
@@ -61,8 +59,7 @@ export function NightlyPage() {
           )}
         </Card>
         {shown !== null && <NightReportCard id={shown} />}
-      </div>
-    </Page>
+    </div>
   );
 }
 

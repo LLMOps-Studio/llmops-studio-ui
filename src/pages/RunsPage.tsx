@@ -7,6 +7,7 @@ import { useAccess } from '../auth/session';
 import { Page } from '../layout/AppShell';
 import { formatAgo, formatSeconds } from '../lib/format';
 import { cn } from '../lib/utils';
+import { QueuePlace } from '../runs/QueuePlace';
 import { RunQueueCard } from '../runs/RunQueueCard';
 
 const STATUS = { succeeded: 'text-pass', failed: 'text-fail', running: 'text-run', queued: 'text-ink-muted' } as const;
@@ -94,7 +95,9 @@ export function RunsPage() {
                     <Mono>{run.workflow_version ?? run.workflow_name}</Mono>
                     {!run.workflow_version && <span className="ml-2 text-xs text-ink-muted">not saved</span>}
                   </Td>
-                  <Td className={STATUS[run.status]}>{run.status}</Td>
+                  <Td className={STATUS[run.status]}>
+                    {run.status} {run.status === 'queued' && <QueuePlace runId={run.id} />}
+                  </Td>
                   <Td>{run.finished_at ? formatSeconds((Date.parse(run.finished_at) - Date.parse(run.created_at)) / 1000) : '—'}</Td>
                   <Td>{formatAgo(run.created_at)}</Td>
                   {canVersion && (

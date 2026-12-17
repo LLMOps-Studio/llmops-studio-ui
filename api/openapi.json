@@ -10290,10 +10290,10 @@
         ]
       }
     },
-    "/api/v1/revalidation/pending": {
+    "/api/v1/revalidation/preview": {
       "get": {
         "description": "Production versions whose inputs differ now from their last\ngate (the next check runs them). ``?project=`` shows one project.",
-        "operationId": "pending_api_v1_revalidation_pending_get",
+        "operationId": "preview_api_v1_revalidation_preview_get",
         "parameters": [
           {
             "in": "query",
@@ -10320,7 +10320,7 @@
                   "items": {
                     "$ref": "#/components/schemas/PendingChange"
                   },
-                  "title": "Response Pending Api V1 Revalidation Pending Get",
+                  "title": "Response Preview Api V1 Revalidation Preview Get",
                   "type": "array"
                 }
               }
@@ -10338,7 +10338,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Pending",
+        "summary": "Preview",
         "tags": [
           "revalidation"
         ]

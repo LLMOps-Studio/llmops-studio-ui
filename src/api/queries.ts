@@ -85,7 +85,7 @@ export const keys = {
   fleetPage: (filter: FleetQuery) => ['fleet', filter] as const,
   nights: ['revalidation', 'nights'] as const,
   night: (id: number) => ['revalidation', 'nights', id] as const,
-  pending: ['revalidation', 'pending'] as const,
+  preview: ['revalidation', 'preview'] as const,
   runQueue: ['runs', 'queue'] as const,
   quota: (project: string) => ['projects', project, 'quota'] as const,
   providers: ['admin', 'providers'] as const,
@@ -153,6 +153,8 @@ export function useAgents() {
 
 /** Filters and one page of the fleet; the server counts all matches. */
 export interface FleetQuery {
+  /** Empty: the selected project (or every project for "All projects"). */
+  project: string;
   agentType: AgentType | '';
   verdict: string;
   offset: number;
@@ -171,6 +173,7 @@ export function useFleetPage(filter: FleetQuery) {
       const { data, response } = await api.GET('/api/v1/fleet', {
         params: {
           query: {
+            project: filter.project || undefined,
             agent_type: filter.agentType || undefined,
             verdict: filter.verdict || undefined,
             offset: filter.offset,
@@ -217,8 +220,8 @@ export function useStartNight() {
 /** Production versions whose gate inputs changed since their last gate. */
 export function usePendingChanges() {
   return useQuery({
-    queryKey: keys.pending,
-    queryFn: async (): Promise<PendingChange[]> => (await api.GET('/api/v1/revalidation/pending')).data ?? [],
+    queryKey: keys.preview,
+    queryFn: async (): Promise<PendingChange[]> => (await api.GET('/api/v1/revalidation/preview')).data ?? [],
   });
 }
 

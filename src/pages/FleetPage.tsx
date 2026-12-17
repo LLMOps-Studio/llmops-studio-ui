@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { useFleet, useFleetPage, useRecentGates, useSystemStatus, type FleetQuery } from '../api/queries';
+import { useFleet, useFleetPage, useProjects, useRecentGates, useSystemStatus, type FleetQuery } from '../api/queries';
 import type { AgentType, FleetEntry, GateRun } from '../api/types';
 import { GateLink, headlineRate, Kpi, RateCell } from '../components/release';
 import { Button, Card, EmptyState, ErrorState, Mono, PageHeader, SelectField, Spinner, StageBadge, Table, Td, Th, VerdictBadge } from '../components/ui';
@@ -19,8 +19,9 @@ export function FleetPage() {
   const gates = useRecentGates(200);
   const system = useSystemStatus();
   const allProjects = useSelectedProject() === null;
-  const [query, setQuery] = useState<FleetQuery>({ agentType: '', verdict: '', offset: 0, limit: PAGE_SIZE });
+  const [query, setQuery] = useState<FleetQuery>({ project: '', agentType: '', verdict: '', offset: 0, limit: PAGE_SIZE });
   const page = useFleetPage(query);
+  const projects = useProjects();
   // A new filter starts at the first page.
   const filter = (change: Partial<FleetQuery>) => setQuery((current) => ({ ...current, ...change, offset: 0 }));
 
@@ -46,6 +47,18 @@ export function FleetPage() {
       ) : (
         <Card>
           <div className="flex flex-wrap items-end gap-4 border-b border-line p-4">
+            {allProjects && (
+              <SelectField label="Project" value={query.project} onChange={(event) => filter({ project: event.target.value })}>
+                <option value="">All projects</option>
+                {(projects.data ?? [])
+                  .filter((project) => project.member)
+                  .map((project) => (
+                    <option key={project.slug} value={project.slug}>
+                      {project.name}
+                    </option>
+                  ))}
+              </SelectField>
+            )}
             <SelectField label="Agent type" value={query.agentType} onChange={(event) => filter({ agentType: event.target.value as AgentType | '' })}>
               <option value="">All types</option>
               {AGENT_TYPES.map((type) => (

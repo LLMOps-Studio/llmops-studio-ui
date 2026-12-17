@@ -11,6 +11,7 @@ import { Page } from '../layout/AppShell';
 import { formatDate, formatSeconds, suiteName } from '../lib/format';
 import { GateReport } from '../lib/gateReport';
 import { cn } from '../lib/utils';
+import { QueuePlace } from '../runs/QueuePlace';
 
 export function GateRunPage() {
   const id = Number(useParams().id);
@@ -140,6 +141,7 @@ function VerdictBanner({ gate }: { gate: GateRun }) {
         {text}
         {gate.reused && ' This result was reused: the version and the suite did not change.'}
       </p>
+      {gate.verdict === null && <QueuePlace runId={gate.run_id} />}
     </div>
   );
 }
