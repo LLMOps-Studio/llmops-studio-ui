@@ -23,7 +23,9 @@
 
 | Area | Function |
 |---|---|
-| Fleet | The production and candidate versions of each agent, with the Wilson 95% intervals, the latency and the baseline comparison of their latest gate. |
+| Fleet | The production and candidate versions of each agent, with the Wilson 95% intervals, the latency and the baseline comparison of their latest gate. Filters for project, agent type and verdict, and pages of 50 for a large fleet. |
+| Nightly check | The versions that the next check will run, with the changed inputs, and a report of each check: which gate ran and why. |
+| Queue and quotas | A waiting run shows its place in the queue. A project shows its model use today against its daily limits; an admin sets the limits. |
 | Release gates | Start a gate, follow its nodes live (SSE), read each check with its interval and threshold, download a Markdown report. |
 | Promotion | Stage changes in the limits of the team role. The API refuses a promotion without a `PASS` gate. |
 | Workflow Studio | A canvas with a palette from the node catalog, typed ports, config forms from JSON Schema, live validation, runs with live status, and YAML import and export. |
@@ -36,14 +38,14 @@
 
 | Path | Page | Function |
 |---|---|---|
-| `/fleet` | Fleet | Agent versions with the figures of their latest gate. The home page. |
+| `/fleet` | Fleet | Agent versions with the figures of their latest gate. The home page. With "All projects", a project filter. |
 | `/agents`, `/agents/{team}/{agent}` | Agents | The agent list and a form to register an agent. An agent page has a form for a new version and shows the versions, the spec next to the production spec, the gate history, and the gate and stage actions. |
-| `/gates`, `/gates/{id}` | Gate runs | The newest gate runs. A gate page shows the verdict in words, the checks, the workflow nodes, the report and a re-run. |
+| `/gates`, `/gates/{id}` | Gate runs | The newest gate runs. The **Nightly** tab (`/gates?tab=nightly`) shows the affected versions and the reports of the nightly checks; an admin can start a check. A gate page shows the verdict in words, the trigger, the changed inputs, the checks, the workflow nodes, the report and a re-run. A gate that waits shows its place in the queue. |
 | `/suites` | Suites | Each suite file with its dataset, scorer and thresholds. |
 | `/datasets` | Datasets | The dataset files with item count, content hash and the suites that read them, and sample rows. |
 | `/prompts` | Prompts | The prompts of the agent versions, with variables and the versions that use them. |
 | `/studio` | Workflow Studio | The canvas. `/studio?run={id}` shows the graph of a run with its node status. `/studio?add={node type}` adds a node. |
-| `/projects` | Projects | The projects that you see, with your role. A team project has a members panel (the lead adds and removes members and changes roles) and an activity panel (who did what, with filters for user and kind). A project with no role for you shows its name only. |
+| `/projects` | Projects | The projects that you see, with your role. The model-use panel shows the requests and tokens of today against the daily limits. A team project has a members panel (the lead adds and removes members and changes roles) and an activity panel (who did what, with filters for user and kind). A project with no role for you shows its name only. |
 | `/labs/{lab}` | Labs | The lab calls go through the studio (`/api/v1/labs/{lab}`), which checks your role in the selected project. RAG (upload, grid, trade-off), Prompt (sandbox, diff, leaderboard), Schema (schema builder, empty-input probe), Memory (chat, feedback, consistency), Review (findings by line, agent steps). |
 | `/observability` | Observability | Gateway latency percentiles with n, overhead, rejections and queue wait, per key and model. |
 | `/access`, `/teams`, `/audit`, `/providers` | Operate | API keys (for all your projects, or for one project with a role), users, teams, the audit log. The Providers page also sets the projects that can use each provider. |
@@ -129,6 +131,8 @@ The tests use jsdom and a fetch stub (`src/test/render.tsx`). They need no backe
 6. As the viewer: the Observability page, and no action buttons.
 
 `e2e/stage3.spec.ts` checks the team scenarios S3, S5, S8, S11, S12, S17, S19 and S20: project roles, a member with no project role, a viewer and the labs, a project of the same team, an admin override with a reason, a user who changes team, and provider access per project. Run it after `demo.spec.ts`. S5 needs a real model.
+
+`e2e/stage4.spec.ts` checks the nightly check (S10, S15-3, S16), the run queue and the project quota: a new corpus version of one project runs the gate of that project only, a version with no changed input is skipped, the Nightly tab shows why a gate ran, and a project over its daily limit gets HTTP 429. Run it after `demo.spec.ts`. A new Ollama digest (S16 step 1) needs a new model download, so the unit tests of studio-core check it.
 
 The test needs the full stack with the demo data:
 
