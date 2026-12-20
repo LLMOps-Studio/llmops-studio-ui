@@ -1,5 +1,6 @@
 import { expect, request as playwright, test, type APIRequestContext, type APIResponse } from '@playwright/test';
 import { DemoSession } from './DemoSession';
+import { GateRows } from './GateRows';
 
 /**
  * Stage 3 acceptance: teams with projects and project roles (S3, S5, S8,
@@ -250,7 +251,10 @@ test.describe('stage 3: teams, projects and project roles', () => {
     });
 
     await test.step('v2 is gated; the lead may not override, the admin may', async () => {
-      if (REAL) {
+      // Any model but mock: the gate runs end to end. A small set
+      // (E2E_GATE_ROWS) ends with NOT_ENOUGH_DATA, which does not pass too.
+      if (MODEL !== 'mock') {
+        await GateRows.apply(['ayse', DEMO_PASSWORD], HR, agent, 'chat');
         const gate = await ayse.ok('POST', `${base}/versions/${v2.number}/gates?project=${HR}`, { baseline: 'production' });
         await page.goto(`/gates/${gate.id}?project=${HR}`);
         const session = new DemoSession(page);
@@ -331,7 +335,7 @@ test.describe('stage 3: teams, projects and project roles', () => {
   });
 
   test('S5: a small regression does not pass the gate', async () => {
-    test.skip(!REAL, 'The verdicts need a real model.');
+    test.skip(!REAL || GateRows.active, 'The verdicts need a real model and the full suite.');
     // refund-bot v1 is weaker than v2 in production (demo.spec). Against
     // production as the baseline, its gate is FAIL or NOT_ENOUGH_DATA.
     const gate = await admin.ok('POST', `/api/v1/agents/refund-bot/versions/1/gates?project=${TEAM}`, { baseline: 'production' });

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { DemoSession } from './DemoSession';
+import { GateRows } from './GateRows';
 
 /**
  * The demo script of llmops-platform/docs/demo.md, on a running stack with
@@ -193,6 +194,7 @@ test.describe('demo script', () => {
   test('6-8: gate v1 and v2, promotion, studio', async ({ page }) => {
     const session = new DemoSession(page);
     await session.signIn('lena', DEMO_PASSWORD);
+    await GateRows.apply(['lena', DEMO_PASSWORD], TEAM, BOT, 'chat');
 
     const verdicts: Record<number, string> = {};
     for (const number of [1, 2]) {
