@@ -472,9 +472,10 @@ test.describe('stage 2 acceptance', () => {
     await session.signIn(ADMIN, ADMIN_PASSWORD);
 
     await test.step('old API address of an agent: the team project', async () => {
-      const agent = await api.get('/api/v1/teams/support/agents/refund-bot');
+      // A team with more than one project: the old address names the project.
+      const agent = await api.get('/api/v1/teams/support/agents/refund-bot?project=support');
       expect(agent.project).toBe('support');
-      const versions: unknown[] = await api.get('/api/v1/teams/support/agents/refund-bot/versions');
+      const versions: unknown[] = await api.get('/api/v1/teams/support/agents/refund-bot/versions?project=support');
       expect(versions.length).toBeGreaterThanOrEqual(2);
     });
 
