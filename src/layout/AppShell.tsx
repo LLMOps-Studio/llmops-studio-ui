@@ -1,6 +1,8 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { useMe } from '../auth/session';
 import { ErrorState, Spinner } from '../components/ui';
+import { ProjectContext } from '../projects/ProjectContext';
+import { useProjectFrame } from '../projects/useProjectFrame';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
 
@@ -8,6 +10,7 @@ import { Sidebar } from './Sidebar';
 export function AppShell() {
   const { data: me, isPending, error } = useMe();
   const location = useLocation();
+  const choice = useProjectFrame(me);
 
   if (isPending) return <Spinner label="Checking your session" />;
   if (error) {
@@ -20,15 +23,18 @@ export function AppShell() {
   if (!me) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
 
   return (
-    <div className="flex h-screen overflow-hidden">
-      <Sidebar />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Header />
-        <main className="flex-1 overflow-y-auto">
-          <Outlet />
-        </main>
+    <ProjectContext.Provider value={choice}>
+      <div className="flex h-screen overflow-hidden">
+        <Sidebar />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Header />
+          {/* A new project mounts the page again: no data of the last one stays. */}
+          <main key={choice.selected ?? ''} className="flex-1 overflow-y-auto">
+            <Outlet />
+          </main>
+        </div>
       </div>
-    </div>
+    </ProjectContext.Provider>
   );
 }
 

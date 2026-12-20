@@ -1,4 +1,4 @@
-import type { FleetEntry, GateRun, Me, Run } from '../api/types';
+import type { FleetEntry, GateRun, Me, Project, Run } from '../api/types';
 
 /** API records as the studio sends them, for page tests. */
 export const ME: Me = {
@@ -65,6 +65,7 @@ export const RUN: Run = {
 export const FLEET: FleetEntry[] = [
   {
     ref: 'support/triage@v1',
+    project: 'support',
     team: 'support',
     agent: 'triage',
     agent_type: 'extraction',
@@ -75,6 +76,7 @@ export const FLEET: FleetEntry[] = [
   },
   {
     ref: 'support/triage@v2',
+    project: 'support',
     team: 'support',
     agent: 'triage',
     agent_type: 'extraction',
@@ -82,5 +84,20 @@ export const FLEET: FleetEntry[] = [
     stage: 'candidate',
     model: 'qwen2.5:7b',
     gate: FAILED_GATE,
+  },
+];
+
+/** The project list of every page test: the team project "support". */
+export const PROJECTS: Project[] = [
+  {
+    slug: 'support',
+    name: 'Support',
+    description: '',
+    kind: 'team',
+    team: 'support',
+    owner: null,
+    archived: false,
+    created_at: '2026-12-15T10:00:00Z',
+    counts: { agents: 1, datasets: 0, corpora: 0, prompts: 0, workflows: 0 },
   },
 ];

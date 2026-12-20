@@ -18,6 +18,7 @@ import { useNodeSpecs, useRun, useSavedWorkflows, useSavedWorkflowVersion, useSa
 import { useRunEvents } from '../api/runEvents';
 import type { NodeDescription, ValidationResult } from '../api/types';
 import { useAccess } from '../auth/session';
+import { useCanWrite } from '../projects/ProjectContext';
 import { Button, ErrorState, Spinner, useToast } from '../components/ui';
 import { cn } from '../lib/utils';
 import { Inspector } from '../studio/Inspector';
@@ -347,7 +348,7 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
 
   const selectedNode = nodes.find((node) => node.id === selected);
   const running = Boolean(runId) && !progress.finished && nodeRuns.data?.status !== 'succeeded' && nodeRuns.data?.status !== 'failed';
-  const canRun = access?.can('run.create') ?? false;
+  const canRun = useCanWrite('run.create');
 
   return (
     <div className="flex h-full flex-col">

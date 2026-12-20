@@ -1,28 +1,26 @@
 import { Link } from 'react-router';
-import { useAllAgents, useTeams } from '../api/queries';
-import { useAccess } from '../auth/session';
+import { useAgents } from '../api/queries';
+import { useWritableProjects } from '../projects/ProjectContext';
 import { Card, EmptyState, ErrorState, Mono, PageHeader, Spinner, Table, Td, Th } from '../components/ui';
 import { Page } from '../layout/AppShell';
 import { RegisterAgent } from './AgentForms';
 
 export function AgentsPage() {
-  const teams = useTeams();
-  const { agents, isPending, error } = useAllAgents(teams.data ?? []);
-  const access = useAccess();
-  const writable = (teams.data ?? []).filter((team) => access?.can('agent.create', team.slug));
+  const { data: agents = [], isPending, error } = useAgents();
+  const writable = useWritableProjects('agent.create');
 
   return (
     <Page>
-      <PageHeader title="Agents" description="Every agent of your teams, with its production and latest version." />
-      {writable.length > 0 && <RegisterAgent teams={writable} />}
-      {teams.error || error ? (
-        <ErrorState error={teams.error ?? error} />
-      ) : teams.isPending || isPending ? (
+      <PageHeader title="Agents" description="The agents of the selected project, with their production and latest version." />
+      {writable.length > 0 && <RegisterAgent key={writable[0].slug} projects={writable} />}
+      {error ? (
+        <ErrorState error={error} />
+      ) : isPending ? (
         <Spinner />
       ) : agents.length === 0 ? (
         <Card>
           <EmptyState title="No agents yet.">
-            {writable.length ? 'Next step: register an agent with the form above.' : 'Ask a lead of your team to register an agent, or an admin to add you to a team.'}
+            {writable.length ? 'Next step: register an agent with the form above.' : 'Ask a lead of the team to register an agent.'}
           </EmptyState>
         </Card>
       ) : (
@@ -40,11 +38,11 @@ export function AgentsPage() {
             </thead>
             <tbody>
               {agents.map((agent) => (
-                <tr key={`${agent.team}/${agent.slug}`} className="hover:bg-raised/50">
+                <tr key={`${agent.project}/${agent.slug}`} className="hover:bg-raised/50">
                   <Td>
-                    <Link to={`/agents/${agent.team}/${agent.slug}`} className="text-ink hover:text-primary-300">
+                    <Link to={`/agents/${agent.project}/${agent.slug}`} className="text-ink hover:text-primary-300">
                       <Mono>
-                        {agent.team}/{agent.slug}
+                        {agent.project}/{agent.slug}
                       </Mono>
                     </Link>
                     {agent.description && <p className="mt-0.5 text-xs text-ink-muted">{agent.description}</p>}

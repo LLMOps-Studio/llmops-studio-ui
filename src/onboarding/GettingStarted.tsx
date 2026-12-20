@@ -1,7 +1,7 @@
 import { CheckCircle2, Circle, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { useAllAgents, useFleet, useRecentGates, useTeams } from '../api/queries';
+import { useAgents, useFleet, useProjects, useRecentGates } from '../api/queries';
 import { Card, CardHeader } from '../components/ui';
 import { cn } from '../lib/utils';
 
@@ -19,22 +19,27 @@ const HIDDEN_KEY = 'llmops.getting-started.hidden';
  * on the Fleet page until every step is done or the user hides it.
  */
 export function GettingStarted() {
-  const teams = useTeams();
-  const agents = useAllAgents(teams.data ?? []);
+  const projects = useProjects();
+  const agents = useAgents();
   const fleet = useFleet();
   const gates = useRecentGates(50);
   const [hidden, setHidden] = useState(() => window.localStorage.getItem(HIDDEN_KEY) === '1');
 
-  if (hidden || teams.isPending || agents.isPending || fleet.isPending || gates.isPending) return null;
+  if (hidden || projects.isPending || agents.isPending || fleet.isPending || gates.isPending) return null;
 
-  const firstAgent = agents.agents[0];
+  const firstAgent = agents.data?.[0];
   const steps: Step[] = [
-    { title: 'Create a team', detail: 'Teams own agents. Members get viewer, engineer or lead roles.', to: '/teams', done: (teams.data?.length ?? 0) > 0 },
+    {
+      title: 'Choose a project',
+      detail: 'Your personal project is ready. A team project is open to the members of its team.',
+      to: '/projects',
+      done: (projects.data?.length ?? 0) > 0,
+    },
     { title: 'Register an agent', detail: 'An agent has a type (chat, extraction, rag) that picks its gate suite.', to: '/agents', done: Boolean(firstAgent) },
     {
       title: 'Push a version',
       detail: 'A version is a model plus a prompt. The same spec gives the same version hash.',
-      to: firstAgent ? `/agents/${firstAgent.team}/${firstAgent.slug}` : '/agents',
+      to: firstAgent ? `/agents/${firstAgent.project}/${firstAgent.slug}` : '/agents',
       done: (fleet.data?.length ?? 0) > 0,
     },
     { title: 'Run a release gate', detail: 'The gate scores the version on the suite and gives PASS, FAIL or NOT_ENOUGH_DATA.', to: '/gates', done: (gates.data?.length ?? 0) > 0 },

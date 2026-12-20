@@ -1,0 +1,105 @@
+import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
+import { useAgentDatasets, useNewGoldenSet } from '../api/queries';
+import type { Agent } from '../api/types';
+import { useAccess } from '../auth/session';
+import { Button, Card, CardHeader, ErrorState, Mono, Spinner, Table, Td, TextField, Th, useToast, VerdictBadge } from '../components/ui';
+import { formatDate } from '../lib/format';
+
+/**
+ * The dataset versions that the agent's gates read: which sha256 each gate
+ * ran with, how many gates and the last verdict. The current one is first.
+ */
+export function AgentDatasetsCard({ agent }: { agent: Agent }) {
+  const datasets = useAgentDatasets(agent.project, agent.slug);
+  const canEdit = useAccess()?.canIn('agent.update', agent.team ?? null) ?? false;
+
+  return (
+    <Card>
+      <CardHeader title="Datasets" actions={datasets.data && <span className="text-xs text-ink-muted">suite {datasets.data.suite}</span>} />
+      {datasets.error ? (
+        <div className="p-4">
+          <ErrorState error={datasets.error} />
+        </div>
+      ) : datasets.isPending ? (
+        <Spinner />
+      ) : (
+        <Table>
+          <thead>
+            <tr>
+              <Th>Dataset version</Th>
+              <Th>sha256</Th>
+              <Th>Rows</Th>
+              <Th>Gates</Th>
+              <Th>Last verdict</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {datasets.data.versions.map((use) => (
+              <tr key={use.sha256} className="hover:bg-raised/50">
+                <Td>
+                  {use.asset_id !== null && use.asset_id !== undefined ? (
+                    <Link to={`/datasets?tab=dataset&id=${use.asset_id}&v=${use.number}`} className="text-ink hover:text-primary-300">
+                      <Mono>{use.label}</Mono>
+                    </Link>
+                  ) : (
+                    <Mono>{use.label}</Mono>
+                  )}
+                  <p className="mt-0.5 text-xs text-ink-muted">
+                    {use.source === 'suite' ? 'the suite file' : 'uploaded'}
+                    {use.current && ' · current: the next gate reads it'}
+                  </p>
+                </Td>
+                <Td>
+                  <Mono title={use.sha256}>{use.sha256.slice(0, 12)}</Mono>
+                </Td>
+                <Td>{use.rows ?? <span className="text-ink-muted">-</span>}</Td>
+                <Td>{use.gates}</Td>
+                <Td>
+                  {use.last_gate_id ? (
+                    <Link to={`/gates/${use.last_gate_id}`} className="inline-flex items-center gap-2">
+                      <VerdictBadge verdict={use.last_verdict} />
+                      {use.last_at && <span className="text-xs text-ink-muted">{formatDate(use.last_at)}</span>}
+                    </Link>
+                  ) : (
+                    <span className="text-ink-muted">no gate yet</span>
+                  )}
+                </Td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      )}
+      {canEdit && <NewGoldenSet agent={agent} />}
+    </Card>
+  );
+}
+
+/** A copy of the suite's dataset in the agent's project; the gates read it from now on. */
+function NewGoldenSet({ agent }: { agent: Agent }) {
+  const create = useNewGoldenSet(agent.project, agent.slug);
+  const toast = useToast();
+  const [name, setName] = useState(`${agent.slug}-golden`);
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    create.mutate(name, {
+      onSuccess: () => toast(`${name}@1 created. The next gate of ${agent.slug} reads it.`, 'success'),
+      onError: (error) => toast(error.message, 'error'),
+    });
+  };
+  return (
+    <form onSubmit={submit} className="flex flex-wrap items-end gap-3 border-t border-line p-4">
+      <TextField
+        label="New golden set for this agent"
+        required
+        pattern="[a-z0-9][a-z0-9._-]*"
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        hint="A copy of the suite's dataset in this project. Edit its rows on the Datasets page."
+      />
+      <Button type="submit" variant="primary" busy={create.isPending}>
+        Create and use
+      </Button>
+    </form>
+  );
+}

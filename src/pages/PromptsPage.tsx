@@ -3,7 +3,8 @@ import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { usePrompt, usePrompts, usePromptsInUse, useSavePrompt } from '../api/queries';
 import type { PromptDetail } from '../api/types';
-import { useAccess } from '../auth/session';
+import { useCanWrite } from '../projects/ProjectContext';
+import { WritesTo } from '../projects/WritesTo';
 import { PromptDiffCard } from './PromptDiffCard';
 import {
   Button,
@@ -34,7 +35,7 @@ export function PromptsPage() {
   const prompts = usePrompts();
   const selectedId = Number(params.get('id')) || prompts.data?.[0]?.id || null;
   const detail = usePrompt(selectedId);
-  const canWrite = useAccess()?.can('asset.write') ?? false;
+  const canWrite = useCanWrite('asset.write');
 
   return (
     <Page>
@@ -179,7 +180,7 @@ function NewPrompt({ onSaved }: { onSaved: (id: number) => void }) {
   };
   return (
     <Card>
-      <CardHeader title="New prompt" />
+      <CardHeader title="New prompt" actions={<WritesTo />} />
       <form onSubmit={submit} className="space-y-3 p-4">
         <TextField
           label="Name"

@@ -10,6 +10,7 @@ import {
   GitPullRequestArrow,
   History,
   KeyRound,
+  Layers,
   ListChecks,
   ListTodo,
   LineChart,
@@ -42,6 +43,7 @@ export const NAVIGATION: NavGroup[] = [
   {
     label: 'Release',
     items: [
+      { label: 'Projects', to: '/projects', icon: Layers },
       { label: 'Fleet', to: '/fleet', icon: Gauge },
       { label: 'Agents', to: '/agents', icon: Boxes },
       { label: 'Gate runs', to: '/gates', icon: GitPullRequestArrow },

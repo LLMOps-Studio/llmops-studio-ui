@@ -9,14 +9,14 @@ import { AgentsPage } from './AgentsPage';
 
 const STATUS = { executor: 'inline', gateway: { reachable: true, egress_mode: 'local-only', providers: [] }, runs: { waiting: 0, running: 0 } };
 const ENGINEER: Me = { ...ME, permissions: { support: ['agent.read', 'agent.create', 'version.create'] } };
-const AGENT = { team: 'support', slug: 'refund-bot', type: 'chat', description: '', owner: null, on_call: '', production: null, latest: null };
+const AGENT = { project: 'support', team: 'support', slug: 'refund-bot', type: 'chat', description: '', owner: null, on_call: '', production: null, latest: null };
 
 const routes = [
   {
     element: <AppShell />,
     children: [
       { path: '/agents', element: <AgentsPage /> },
-      { path: '/agents/:team/:agent', element: <AgentDetailPage /> },
+      { path: '/agents/:project/:agent', element: <AgentDetailPage /> },
     ],
   },
 ];
@@ -32,10 +32,10 @@ function stub(me: Me = ENGINEER): FetchStub {
 describe('register an agent', () => {
   it('posts the agent and opens its page', async () => {
     const fetch = stub()
-      .on('GET', '/api/v1/teams/support/agents', 200, [])
-      .on('POST', '/api/v1/teams/support/agents', 201, AGENT)
-      .on('GET', '/api/v1/teams/support/agents/refund-bot', 200, AGENT)
-      .on('GET', '/api/v1/teams/support/agents/refund-bot/versions', 200, []);
+      .on('GET', '/api/v1/agents', 200, [])
+      .on('POST', '/api/v1/agents', 201, AGENT)
+      .on('GET', '/api/v1/agents/refund-bot', 200, AGENT)
+      .on('GET', '/api/v1/agents/refund-bot/versions', 200, []);
     fetch.install();
     renderRoutes(routes, '/agents');
 
@@ -48,9 +48,9 @@ describe('register an agent', () => {
   });
 
   it('is hidden from a viewer', async () => {
-    stub(ME).on('GET', '/api/v1/teams/support/agents', 200, []).install();
+    stub(ME).on('GET', '/api/v1/agents', 200, []).install();
     renderRoutes(routes, '/agents');
-    expect(await screen.findByText(/Ask a lead of your team/)).toBeInTheDocument();
+    expect(await screen.findByText(/Ask a lead of the team/)).toBeInTheDocument();
     expect(screen.queryByText('Register an agent')).not.toBeInTheDocument();
   });
 });
@@ -58,9 +58,9 @@ describe('register an agent', () => {
 describe('new version', () => {
   it('needs a model and posts the prompt', async () => {
     const fetch = stub()
-      .on('GET', '/api/v1/teams/support/agents/refund-bot', 200, AGENT)
-      .on('GET', '/api/v1/teams/support/agents/refund-bot/versions', 200, [])
-      .on('POST', '/api/v1/teams/support/agents/refund-bot/versions', 201, { ref: 'support/refund-bot@v1', number: 1, created: true });
+      .on('GET', '/api/v1/agents/refund-bot', 200, AGENT)
+      .on('GET', '/api/v1/agents/refund-bot/versions', 200, [])
+      .on('POST', '/api/v1/agents/refund-bot/versions', 201, { ref: 'support/refund-bot@v1', number: 1, created: true });
     fetch.install();
     renderRoutes(routes, '/agents/support/refund-bot');
 

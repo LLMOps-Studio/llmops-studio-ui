@@ -5,8 +5,8 @@ import { ME } from '../test/fixtures';
 import { FetchStub, renderRoutes } from '../test/render';
 import { GateSettingsCard } from './GateSettingsCard';
 
-const AGENT: Agent = { team: 'support', slug: 'refund-bot', type: 'chat', description: '', owner: null, on_call: '', production: null, latest: 1 };
-const SETTINGS = '/api/v1/teams/support/agents/refund-bot/gate-settings';
+const AGENT: Agent = { project: 'support', team: 'support', slug: 'refund-bot', type: 'chat', description: '', owner: null, on_call: '', production: null, latest: 1 };
+const SETTINGS = '/api/v1/agents/refund-bot/gate-settings';
 const VIEW = {
   suite: 'chat@1',
   settings: { suite: '', dataset_version_id: null, rates: {}, p95_max_s: null },

@@ -6,8 +6,9 @@ import { defineConfig, devices } from '@playwright/test';
  */
 export default defineConfig({
   testDir: './e2e',
-  timeout: 10 * 60 * 1000,
-  expect: { timeout: 15_000 },
+  // A real model on a small machine is slow: scripts/e2e.sh sets longer times.
+  timeout: Number(process.env.E2E_TEST_TIMEOUT_S ?? 600) * 1000,
+  expect: { timeout: Number(process.env.E2E_EXPECT_TIMEOUT_S ?? 15) * 1000 },
   retries: 0,
   reporter: [['list']],
   use: {

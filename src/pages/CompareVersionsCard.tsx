@@ -20,8 +20,8 @@ export function CompareVersionsCard({ agent, versions }: { agent: Agent; version
   const navigate = useNavigate();
   const [a, setA] = useState(versions[1]?.number ?? 0);
   const [b, setB] = useState(versions[0]?.number ?? 0);
-  const gatesA = useVersionGates(agent.team, agent.slug, a);
-  const gatesB = useVersionGates(agent.team, agent.slug, b);
+  const gatesA = useVersionGates(agent.project, agent.slug, a);
+  const gatesB = useVersionGates(agent.project, agent.slug, b);
   const pair = gatesA.data && gatesB.data ? latestPair(gatesA.data, gatesB.data) : null;
 
   const select = (label: string, value: number, onChange: (number: number) => void) => (

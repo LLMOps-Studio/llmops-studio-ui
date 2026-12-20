@@ -24,6 +24,18 @@ export class DemoSession {
   /** True when the last sign-in opened How to use (a first sign-in). */
   firstSignInShowedHelp = false;
 
+  /**
+   * Selects a project in the header picker. The pages then show only its
+   * records, and the URL carries it (`?project=`).
+   */
+  async chooseProject(slug: string): Promise<void> {
+    await this.page.getByRole('button', { name: /^Project: / }).click();
+    // The search also matches the slug; the URL check below catches a wrong pick.
+    await this.page.getByLabel('Search projects').fill(slug);
+    await this.page.getByRole('listbox', { name: 'Projects' }).getByRole('option').first().click();
+    await expect(this.page).toHaveURL(new RegExp(`[?&]project=${slug}(&|$)`));
+  }
+
   async signOut(): Promise<void> {
     await this.page.getByRole('button', { name: 'Sign out' }).click();
     await expect(this.page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
@@ -31,13 +43,14 @@ export class DemoSession {
 
   async open(link: string, heading: string): Promise<void> {
     await this.page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: link, exact: true }).click();
-    await expect(this.page.getByRole('heading', { level: 1, name: heading, exact: true })).toBeVisible();
+    // A real model on the same machine slows every request; give a page a minute.
+    await expect(this.page.getByRole('heading', { level: 1, name: heading, exact: true })).toBeVisible({ timeout: 60_000 });
   }
 
   /** Opens a version of an agent; returns when its panel shows. */
-  async openVersion(team: string, agent: string, number: number): Promise<void> {
-    await this.page.goto(`/agents/${team}/${agent}?v=${number}`);
-    await expect(this.page.getByText(`${team}/${agent}@v${number}`).first()).toBeVisible();
+  async openVersion(project: string, agent: string, number: number): Promise<void> {
+    await this.page.goto(`/agents/${project}/${agent}?v=${number}`);
+    await expect(this.page.getByText(`${project}/${agent}@v${number}`).first()).toBeVisible();
   }
 
   /**
