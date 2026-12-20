@@ -72,6 +72,23 @@ describe('project frame', () => {
     expect(window.localStorage.getItem('llmops.project.lead')).toBe('support');
   });
 
+  it('a page that loads while the project is put in the URL still opens', async () => {
+    stub().install();
+    let load: () => void = () => undefined;
+    const loaded = new Promise<void>((resolve) => (load = resolve));
+    const slow = { path: '/slow', lazy: async () => (await loaded, { Component: () => <h1>Slow page</h1> }) };
+    const { router } = renderRoutes([{ ...routes[0], children: [...routes[0].children, slow] }], '/projects');
+
+    void router.navigate('/slow');
+    // The project list comes while the page loads.
+    expect(await screen.findByRole('heading', { name: 'Projects' })).toBeInTheDocument();
+    load();
+
+    expect(await screen.findByRole('heading', { name: 'Slow page' })).toBeInTheDocument();
+    await vi.waitFor(() => expect(router.state.location.search).toBe('?project=lead-personal'));
+    expect(router.state.location.pathname).toBe('/slow');
+  });
+
   it('a link with a project opens that project', async () => {
     stub().install();
     renderRoutes(routes, '/projects?project=support');
