@@ -231,6 +231,9 @@ export function useModels() {
     queryKey: [...keys.models, projectSelection.concrete],
     queryFn: async (): Promise<ModelList> => (await api.GET('/api/v1/models')).data!,
     staleTime: 60_000,
+    // A gateway that did not answer gets asked again, so a model picker
+    // that shows a text box comes back when the gateway does.
+    refetchInterval: (query) => (query.state.data?.reachable === false ? 10_000 : false),
   });
 }
 
