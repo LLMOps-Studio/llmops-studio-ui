@@ -1,5 +1,6 @@
 import { expect, request as playwright, test, type APIRequestContext, type APIResponse } from '@playwright/test';
 import { DemoSession } from './DemoSession';
+import { GateRows } from './GateRows';
 
 /**
  * Stage 4 acceptance: the nightly check (S10, S15-3, S16), the run queue
@@ -112,6 +113,8 @@ class ProductionAgent {
 
   static async create(engineer: Client, admin: Client, project: string, slug: string, corpus: string): Promise<ProductionAgent> {
     await engineer.ok('POST', `/api/v1/agents?project=${project}`, { slug, type: 'chat' });
+    // Groq runs: the nightly gates read a small set (E2E_GATE_ROWS).
+    await GateRows.apply([ADMIN, ADMIN_PASSWORD], project, slug, 'chat');
     const version = await engineer.ok('POST', `/api/v1/agents/${slug}/versions?project=${project}`, {
       model: MODEL,
       prompt: { name: slug, system: 'Answer from the policy with yes or no.', template: '{question}' },
