@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { DemoSession } from './DemoSession';
+import { GateRows } from './GateRows';
 
 /**
  * Stage 2 acceptance (N1-N6): one person with two projects, agent
@@ -334,6 +335,7 @@ test.describe('stage 2 acceptance', () => {
       await page.goto(`/agents/${DOCS}/${BOT_B}`);
       await expect(page.getByText('the suite file · current: the next gate reads it')).toBeVisible();
       await expect(page.getByText('no gate yet')).toBeVisible();
+      await GateRows.apply([ELIF, ELIF_PASSWORD], DOCS, BOT_B, 'chat');
     });
 
     let gateId = 0;
