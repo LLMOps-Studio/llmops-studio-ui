@@ -43,9 +43,10 @@
 | `/datasets` | Datasets | The dataset files with item count, content hash and the suites that read them, and sample rows. |
 | `/prompts` | Prompts | The prompts of the agent versions, with variables and the versions that use them. |
 | `/studio` | Workflow Studio | The canvas. `/studio?run={id}` shows the graph of a run with its node status. `/studio?add={node type}` adds a node. |
-| `/labs/{lab}` | Labs | RAG (upload, grid, trade-off), Prompt (sandbox, diff, leaderboard), Schema (schema builder, empty-input probe), Memory (chat, feedback, consistency), Review (findings by line, agent steps). |
+| `/projects` | Projects | The projects that you see, with your role. A team project has a members panel (the lead adds and removes members and changes roles) and an activity panel (who did what, with filters for user and kind). A project with no role for you shows its name only. |
+| `/labs/{lab}` | Labs | The lab calls go through the studio (`/api/v1/labs/{lab}`), which checks your role in the selected project. RAG (upload, grid, trade-off), Prompt (sandbox, diff, leaderboard), Schema (schema builder, empty-input probe), Memory (chat, feedback, consistency), Review (findings by line, agent steps). |
 | `/observability` | Observability | Gateway latency percentiles with n, overhead, rejections and queue wait, per key and model. |
-| `/access`, `/teams`, `/audit` | Operate | API keys, users, teams, the audit log. |
+| `/access`, `/teams`, `/audit`, `/providers` | Operate | API keys (for all your projects, or for one project with a role), users, teams, the audit log. The Providers page also sets the projects that can use each provider. |
 | `/help` | How to use | The release flow, the labs and the terms. |
 
 The header shows the gateway status, the egress mode and the run queue.
@@ -127,6 +128,8 @@ The tests use jsdom and a fetch stub (`src/test/render.tsx`). They need no backe
 5. As the lead: the `chat` gate of `refund-bot` v1 and v2, the workflow of the gate in the studio, and the promotion of each version. Only a version with a `PASS` goes to production.
 6. As the viewer: the Observability page, and no action buttons.
 
+`e2e/stage3.spec.ts` checks the team scenarios S3, S5, S8, S11, S12, S17, S19 and S20: project roles, a member with no project role, a viewer and the labs, a project of the same team, an admin override with a reason, a user who changes team, and provider access per project. Run it after `demo.spec.ts`. S5 needs a real model.
+
 The test needs the full stack with the demo data:
 
 ```bash
@@ -142,7 +145,7 @@ E2E_BASE_URL=http://localhost:5173 E2E_REAL=1 \
 |---|---|---|
 | `E2E_BASE_URL` | `http://localhost:3000` | The UI. |
 | `E2E_USERNAME`, `E2E_PASSWORD` | `admin`, none | A platform admin. Without a password, the test does not run. |
-| `E2E_DEMO_PASSWORD` | `demo-password-1` | The password of the demo users `lena` and `vic`. |
+| `E2E_DEMO_PASSWORD` | `demo-password-1` | The password of the demo users (`lena`, `vic` and the Stage 3 personas). |
 | `E2E_MODEL` | `llama3.2:3b` | The model of the labs and of the new version. |
 | `E2E_REAL` | none | `1`: the gate of v1 must `FAIL` and of v2 must `PASS`. Only a real llama3.2:3b gives these verdicts. |
 | `E2E_GATE_TIMEOUT_S`, `E2E_LAB_TIMEOUT_S` | `600`, `300` | The longest time for one gate and for one lab call. |
@@ -170,6 +173,6 @@ api/openapi.json  # API document of studio-core
 
 ## Known limitations
 
-- The lab pages call each lab service directly from the browser, with their own URLs.
+- The "API docs" link of a lab page opens the lab at its own port. The lab calls of the page go through the studio.
 - The workflow file has no node positions. An imported graph gets an automatic layout.
 - The canvas keeps one draft, in the browser.

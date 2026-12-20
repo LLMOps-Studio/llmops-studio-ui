@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { usePrices, useProviders, useSetAllowlist, useSetPrices } from '../api/queries';
-import type { PriceList, ProviderReport, ProviderStatus } from '../api/types';
+import { usePrices, useProviderAccess, useProviders, useSetAllowlist, useSetPrices, useSetProviderAccess } from '../api/queries';
+import type { PriceList, ProviderAccess, ProviderReport, ProviderStatus } from '../api/types';
 import { Button, Card, CardHeader, ErrorState, Mono, PageHeader, Spinner, Table, Td, TextField, Th, useToast } from '../components/ui';
 import { Page } from '../layout/AppShell';
 
@@ -20,6 +20,7 @@ export function ProvidersPage() {
         ) : (
           <PricesCard providers={providers.data.providers} prices={prices.data} />
         )}
+        {providers.data && <ProjectAccessCard providers={providers.data.providers} />}
       </div>
     </Page>
   );
@@ -187,5 +188,93 @@ function PricesCard({ providers, prices }: { providers: ProviderStatus[]; prices
         {setPrices.error && <ErrorState error={setPrices.error} />}
       </div>
     </Card>
+  );
+}
+
+/**
+ * The projects that may use each provider. A provider with no list is open
+ * to every project; a run, gate or lab call of another project is refused
+ * and written to the audit log (provider.denied).
+ */
+function ProjectAccessCard({ providers }: { providers: ProviderStatus[] }) {
+  const access = useProviderAccess();
+  const limits = new Map((access.data ?? []).map((item: ProviderAccess) => [item.provider, item.projects ?? []]));
+  return (
+    <Card>
+      <CardHeader title="Projects of each provider" />
+      {access.error ? (
+        <ErrorState error={access.error} />
+      ) : access.isPending ? (
+        <Spinner />
+      ) : (
+        <Table>
+          <thead>
+            <tr>
+              <Th>Provider</Th>
+              <Th>Projects</Th>
+              <Th>Reason (audit log)</Th>
+              <Th>{''}</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {providers.map((provider) => (
+              <ProjectAccessRow key={provider.name} provider={provider.name} limited={limits.has(provider.name)} projects={limits.get(provider.name) ?? []} />
+            ))}
+          </tbody>
+        </Table>
+      )}
+    </Card>
+  );
+}
+
+function ProjectAccessRow({ provider, limited, projects }: { provider: string; limited: boolean; projects: string[] }) {
+  const save = useSetProviderAccess();
+  const toast = useToast();
+  const joined = projects.join(', ');
+  const [text, setText] = useState(joined);
+  const [reason, setReason] = useState('');
+  useEffect(() => setText(joined), [joined]);
+
+  const send = (list: string[] | null) =>
+    save.mutate(
+      { provider, projects: list, reason },
+      {
+        onSuccess: () => {
+          toast(list === null ? `${provider}: every project.` : `${provider}: ${list.length} project(s).`, 'success');
+          setReason('');
+        },
+        onError: (error) => toast(error.message, 'error'),
+      },
+    );
+  const slugs = text
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+  return (
+    <tr className="align-top">
+      <Td>
+        <Mono>{provider}</Mono>
+        <p className="text-xs text-ink-muted">{limited ? (projects.length ? 'these projects only' : 'no project') : 'every project'}</p>
+      </Td>
+      <Td>
+        <TextField label={`Projects of ${provider}`} value={text} placeholder="every project" onChange={(event) => setText(event.target.value)} hint="Project slugs, comma-separated." />
+      </Td>
+      <Td>
+        <TextField label={`Reason for ${provider}`} value={reason} onChange={(event) => setReason(event.target.value)} />
+      </Td>
+      <Td>
+        <div className="flex gap-1 pt-[26px]">
+          <Button size="sm" variant="primary" busy={save.isPending} onClick={() => send(slugs)}>
+            Only these
+          </Button>
+          {limited && (
+            <Button size="sm" variant="ghost" busy={save.isPending} onClick={() => send(null)}>
+              Every project
+            </Button>
+          )}
+        </div>
+      </Td>
+    </tr>
   );
 }

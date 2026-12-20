@@ -30,7 +30,7 @@ export function useWritableProjects(permission: string): Project[] {
   const projects = useProjects();
   const access = useAccess();
   const selected = useSelectedProject();
-  const writable = (projects.data ?? []).filter((project) => access?.canIn(permission, project.team ?? null));
+  const writable = (projects.data ?? []).filter((project) => access?.canIn(permission, project.team ?? null, project.slug));
   return [...writable].sort((a, b) => Number(b.slug === selected) - Number(a.slug === selected));
 }
 
@@ -50,5 +50,5 @@ export function useWriteProject(): Project | undefined {
 export function useCanWrite(permission: string): boolean {
   const project = useWriteProject();
   const access = useAccess();
-  return project !== undefined && !project.archived && (access?.canIn(permission, project.team ?? null) ?? false);
+  return project !== undefined && !project.archived && (access?.canIn(permission, project.team ?? null, project.slug) ?? false);
 }

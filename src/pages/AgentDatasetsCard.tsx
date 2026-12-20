@@ -12,7 +12,7 @@ import { formatDate } from '../lib/format';
  */
 export function AgentDatasetsCard({ agent }: { agent: Agent }) {
   const datasets = useAgentDatasets(agent.project, agent.slug);
-  const canEdit = useAccess()?.canIn('agent.update', agent.team ?? null) ?? false;
+  const canEdit = useAccess()?.canIn('agent.update', agent.team ?? null, agent.project) ?? false;
 
   return (
     <Card>

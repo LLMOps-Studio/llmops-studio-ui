@@ -20,7 +20,7 @@ export function GateSettingsCard({ agent }: { agent: Agent }) {
 
 function GateSettingsForm({ agent, view }: { agent: Agent; view: GateSettingsView | undefined }) {
   const toast = useToast();
-  const canEdit = useAccess()?.canIn('agent.update', agent.team) ?? false;
+  const canEdit = useAccess()?.canIn('agent.update', agent.team, agent.project) ?? false;
   const suites = useSuites();
   const save = useSaveGateSettings(agent.project, agent.slug);
   const settings = view?.settings;
@@ -31,6 +31,8 @@ function GateSettingsForm({ agent, view }: { agent: Agent; view: GateSettingsVie
     Object.fromEntries(Object.entries(settings?.rates ?? {}).map(([name, value]) => [name, String(value)])),
   );
   const [p95, setP95] = useState(settings?.p95_max_s ? String(settings.p95_max_s) : '');
+  const [margin, setMargin] = useState(settings?.margin != null ? String(settings.margin) : '');
+  const suiteMargin = view?.suite_margin ?? null;
   const detail = useSuite(suite || null);
   // Only a dataset of the agent's project: the server refuses another.
   const datasets = useAssets('dataset', agent.project);
@@ -50,6 +52,7 @@ function GateSettingsForm({ agent, view }: { agent: Agent; view: GateSettingsVie
         dataset_version_id: versionId,
         rates: chosen,
         p95_max_s: p95.trim() ? Number(p95) : null,
+        margin: margin.trim() ? Number(margin) : null,
       },
       {
         onSuccess: () => toast('Gate settings saved. The next gate uses them.', 'success'),
@@ -71,7 +74,7 @@ function GateSettingsForm({ agent, view }: { agent: Agent; view: GateSettingsVie
       />
       <form onSubmit={submit} className="space-y-4 p-4">
         <div className="grid gap-4 sm:grid-cols-3">
-          <SelectField label="Agent suite" value={suite} disabled={!canEdit} onChange={(event) => (setSuite(event.target.value), setRates({}), setP95(''))}>
+          <SelectField label="Agent suite" value={suite} disabled={!canEdit} onChange={(event) => (setSuite(event.target.value), setRates({}), setP95(''), setMargin(''))}>
             <option value="">(choose a suite)</option>
             {(suites.data ?? []).map((name) => (
               <option key={name} value={name}>
@@ -150,6 +153,20 @@ function GateSettingsForm({ agent, view }: { agent: Agent; view: GateSettingsVie
                 value={p95}
                 onChange={(event) => setP95(event.target.value)}
                 hint={`Suite: ${checks.latency.p95_max_s} s. Only lower is allowed.`}
+              />
+            )}
+            {suiteMargin !== null && (
+              <TextField
+                label="Margin vs production · max drop"
+                type="number"
+                step="0.01"
+                min={0}
+                max={suiteMargin}
+                disabled={!canEdit}
+                placeholder={String(suiteMargin)}
+                value={margin}
+                onChange={(event) => setMargin(event.target.value)}
+                hint={`Suite: ${suiteMargin}. Only lower is allowed.`}
               />
             )}
           </div>

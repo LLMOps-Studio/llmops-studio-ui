@@ -28,6 +28,7 @@ import { CompareVersionsCard } from './CompareVersionsCard';
 import { VersionExport } from './VersionExport';
 import { AgentDatasetsCard } from './AgentDatasetsCard';
 import { GateSettingsCard } from './GateSettingsCard';
+import { NotesCard } from './NotesCard';
 import { formatAgo, formatDate } from '../lib/format';
 import { cn } from '../lib/utils';
 
@@ -52,7 +53,7 @@ export function AgentDetailPage() {
   const wanted = Number(params.get('v'));
   const selected = list.find((version) => version.number === wanted) ?? list[0];
   const production = list.find((version) => version.stage === 'production');
-  const canCreate = access?.canIn('version.create', record.data.team) ?? false;
+  const canCreate = access?.canIn('version.create', record.data.team, record.data.project) ?? false;
   const newVersion = canCreate && <NewVersion agent={record.data} onCreated={(number) => setParams({ v: String(number) })} />;
 
   return (
@@ -77,6 +78,8 @@ export function AgentDetailPage() {
             {(selected.stage === 'production' || selected.stage === 'candidate') && <VersionExport version={selected} />}
             <GateSettingsCard agent={record.data} />
             <AgentDatasetsCard agent={record.data} />
+            <NotesCard project={record.data.project} team={record.data.team ?? null} kind="version" target={`${record.data.slug}@${selected.number}`} title={`Notes on v${selected.number}`} />
+            <NotesCard project={record.data.project} team={record.data.team ?? null} kind="agent" target={record.data.slug} title="Notes on the agent" />
             {newVersion}
           </div>
         </div>
@@ -211,7 +214,7 @@ function VersionPanel({
   // Production without a PASS is an admin override: the note is required.
   const override = moving === 'production' && version.last_gate !== 'PASS';
 
-  const moves = MOVES[version.stage].filter((item) => access?.canIn(item.permission, agent.team));
+  const moves = MOVES[version.stage].filter((item) => access?.canIn(item.permission, agent.team, agent.project));
   return (
     <Card>
       <CardHeader
@@ -275,7 +278,7 @@ function VersionPanel({
         <p className="text-xs text-ink-muted">
           Created {formatDate(version.created_at)} by {version.created_by ?? 'unknown'} · content hash <Mono>{version.content_hash.slice(0, 12)}</Mono>
         </p>
-        {access?.canIn('gate.run', agent.team) && (
+        {access?.canIn('gate.run', agent.team, agent.project) && (
           <div className="flex flex-wrap items-end gap-3 border-t border-line pt-4">
             <div className="w-56">
               <SelectField label="Suite" value={chosen} onChange={(event) => setSuite(event.target.value)}>

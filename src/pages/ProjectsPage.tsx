@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, Pencil } from 'lucide-react';
+import { Archive, ArchiveRestore, History, Pencil, Users } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { useCreateProject, useProjects, useTeams, useUpdateProject } from '../api/queries';
@@ -7,6 +7,7 @@ import { useAccess } from '../auth/session';
 import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, PageHeader, SelectField, Spinner, Table, Td, TextField, Th, useToast } from '../components/ui';
 import { Page } from '../layout/AppShell';
 import { useProjectChoice } from '../projects/ProjectContext';
+import { ProjectActivityCard, ProjectMembersCard } from '../projects/ProjectTeamCards';
 
 const SLUG = '[a-z0-9][a-z0-9-]*';
 
@@ -20,7 +21,7 @@ export function ProjectsPage() {
     <Page>
       <PageHeader
         title="Projects"
-        description="A project holds agents, datasets, prompts, workflows and runs. A personal project is yours only; a team project is open to the members of its team."
+        description="A project holds agents, datasets, prompts, workflows and runs. A personal project is yours only. In a team project, each member has a project role; a team lead leads every project of the team."
       />
       <NewProject open={params.get('new') === '1'} />
       <div className="mb-3 flex justify-end">
@@ -70,9 +71,11 @@ function ProjectRow({ project }: { project: Project }) {
   const update = useUpdateProject();
   const toast = useToast();
   const [editing, setEditing] = useState(false);
+  const [panel, setPanel] = useState<'members' | 'activity' | null>(null);
+  const toggle = (next: 'members' | 'activity') => setPanel(panel === next ? null : next);
   const [name, setName] = useState(project.name);
   const [description, setDescription] = useState(project.description);
-  const canEdit = access?.canIn('project.write', project.team ?? null) ?? false;
+  const canEdit = access?.canIn('project.write', project.team ?? null, project.slug) ?? false;
   const fail = (error: Error) => toast(error.message, 'error');
 
   const save = (event: FormEvent) => {
@@ -86,7 +89,8 @@ function ProjectRow({ project }: { project: Project }) {
     );
 
   return (
-    <tr className="align-top hover:bg-raised/50">
+    <>
+      <tr className="align-top hover:bg-raised/50">
       <Td>
         {editing ? (
           <form onSubmit={save} className="grid gap-2">
@@ -103,11 +107,13 @@ function ProjectRow({ project }: { project: Project }) {
           </form>
         ) : (
           <>
-            <button type="button" onClick={() => select(project.slug)} className="text-left text-ink hover:text-primary-300" disabled={project.archived}>
+            <button type="button" onClick={() => select(project.slug)} className="text-left text-ink hover:text-primary-300" disabled={project.archived || !project.member}>
               {project.name}
             </button>{' '}
             <Mono className="text-ink-muted">{project.slug}</Mono>
             {project.archived && <span className="ml-2 text-xs text-ink-muted">archived</span>}
+            {project.role && <span className="ml-2 text-xs text-ink-muted">your role: {project.role}</span>}
+            {!project.member && <p className="mt-0.5 text-xs text-warn">You have no role in this project. Ask a project lead to add you.</p>}
             {project.description && <p className="mt-0.5 text-xs text-ink-muted">{project.description}</p>}
           </>
         )}
@@ -119,18 +125,38 @@ function ProjectRow({ project }: { project: Project }) {
       <Td>{project.counts.prompts}</Td>
       <Td>{project.counts.workflows}</Td>
       <Td>
-        {canEdit && !editing && (
-          <div className="flex justify-end gap-1">
+        <div className="flex justify-end gap-1">
+          {project.kind === 'team' && project.member && (
+            <>
+              <Button size="sm" variant="ghost" onClick={() => toggle('members')} aria-label={`Members of ${project.name}`} aria-expanded={panel === 'members'}>
+                <Users aria-hidden className="size-4" />
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => toggle('activity')} aria-label={`Activity of ${project.name}`} aria-expanded={panel === 'activity'}>
+                <History aria-hidden className="size-4" />
+              </Button>
+            </>
+          )}
+          {canEdit && !editing && (
+            <>
             <Button size="sm" variant="ghost" onClick={() => setEditing(true)} aria-label={`Edit ${project.name}`}>
               <Pencil aria-hidden className="size-4" />
             </Button>
             <Button size="sm" variant="ghost" onClick={archive} busy={update.isPending} aria-label={project.archived ? `Restore ${project.name}` : `Archive ${project.name}`}>
               {project.archived ? <ArchiveRestore aria-hidden className="size-4" /> : <Archive aria-hidden className="size-4" />}
             </Button>
-          </div>
-        )}
+            </>
+          )}
+        </div>
       </Td>
-    </tr>
+      </tr>
+      {panel && (
+        <tr>
+          <td colSpan={8} className="px-3 pb-3">
+            {panel === 'members' ? <ProjectMembersCard project={project} /> : <ProjectActivityCard project={project} />}
+          </td>
+        </tr>
+      )}
+    </>
   );
 }
 

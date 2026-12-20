@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { DemoSession } from './DemoSession';
+import { GateRows } from './GateRows';
 
 /**
  * Stage 2 acceptance (N1-N6): one person with two projects, agent
@@ -334,6 +335,7 @@ test.describe('stage 2 acceptance', () => {
       await page.goto(`/agents/${DOCS}/${BOT_B}`);
       await expect(page.getByText('the suite file · current: the next gate reads it')).toBeVisible();
       await expect(page.getByText('no gate yet')).toBeVisible();
+      await GateRows.apply([ELIF, ELIF_PASSWORD], DOCS, BOT_B, 'chat');
     });
 
     let gateId = 0;
@@ -472,9 +474,10 @@ test.describe('stage 2 acceptance', () => {
     await session.signIn(ADMIN, ADMIN_PASSWORD);
 
     await test.step('old API address of an agent: the team project', async () => {
-      const agent = await api.get('/api/v1/teams/support/agents/refund-bot');
+      // A team with more than one project: the old address names the project.
+      const agent = await api.get('/api/v1/teams/support/agents/refund-bot?project=support');
       expect(agent.project).toBe('support');
-      const versions: unknown[] = await api.get('/api/v1/teams/support/agents/refund-bot/versions');
+      const versions: unknown[] = await api.get('/api/v1/teams/support/agents/refund-bot/versions?project=support');
       expect(versions.length).toBeGreaterThanOrEqual(2);
     });
 

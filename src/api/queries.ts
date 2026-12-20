@@ -1,7 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { projectSelection } from '../projects/selection';
 import { api } from './client';
 import type {
   AcceptResult,
+  AuditEntry,
+  NoteCreate,
+  NoteRecord,
+  NoteTarget,
+  ProjectMember,
+  ProjectRole,
+  ProviderAccess,
   Agent,
   AgentDatasets,
   CandidateRecord,
@@ -98,6 +106,10 @@ export const keys = {
   assets: (kind: AssetKind) => ['assets', kind] as const,
   projectAssets: (kind: AssetKind, project: string) => ['assets', kind, 'project', project] as const,
   asset: (id: number) => ['assets', 'detail', id] as const,
+  projectMembers: (project: string) => ['projects', project, 'members'] as const,
+  projectActivity: (project: string, user: string, kind: string) => ['projects', project, 'activity', user, kind] as const,
+  notes: (project: string, kind: string, target: string) => ['notes', project, kind, target] as const,
+  providerAccess: ['admin', 'provider-access'] as const,
   assetRows: (id: number, number: number) => ['assets', 'detail', id, 'rows', number] as const,
   gateSettings: (project: string, agent: string) => ['agents', project, agent, 'gate-settings'] as const,
   observability: ['observability'] as const,
@@ -215,9 +227,13 @@ export function useSystemStatus() {
 /** Models of the gateway, for the model pickers of the labs. */
 export function useModels() {
   return useQuery({
-    queryKey: keys.models,
+    // The list depends on the project (its providers); the request adds it.
+    queryKey: [...keys.models, projectSelection.concrete],
     queryFn: async (): Promise<ModelList> => (await api.GET('/api/v1/models')).data!,
     staleTime: 60_000,
+    // A gateway that did not answer gets asked again, so a model picker
+    // that shows a text box comes back when the gateway does.
+    refetchInterval: (query) => (query.state.data?.reachable === false ? 10_000 : false),
   });
 }
 
@@ -847,5 +863,106 @@ export function useAcceptCandidates(importId: number) {
       void queryClient.invalidateQueries({ queryKey: keys.imports });
       void queryClient.invalidateQueries({ queryKey: ['assets'] });
     },
+  });
+}
+
+// ------------------------------------------------------------- Stage 3
+
+export function useProjectMembers(project: string, enabled = true) {
+  return useQuery({
+    queryKey: keys.projectMembers(project),
+    enabled,
+    queryFn: async (): Promise<ProjectMember[]> =>
+      (await api.GET('/api/v1/projects/{slug}/members', { params: { path: { slug: project } } })).data ?? [],
+  });
+}
+
+export function useSetProjectMember(project: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ username, role }: { username: string; role: ProjectRole }): Promise<ProjectMember[]> =>
+      (
+        await api.PUT('/api/v1/projects/{slug}/members/{username}', {
+          params: { path: { slug: project, username } },
+          body: { role },
+        })
+      ).data ?? [],
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['projects', project] }),
+  });
+}
+
+export function useRemoveProjectMember(project: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (username: string): Promise<void> => {
+      await api.DELETE('/api/v1/projects/{slug}/members/{username}', { params: { path: { slug: project, username } } });
+    },
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['projects', project] }),
+  });
+}
+
+/** Who did what in a project, newest first; `user` and `kind` narrow it. */
+export function useProjectActivity(project: string, user = '', kind = '') {
+  return useQuery({
+    queryKey: keys.projectActivity(project, user, kind),
+    queryFn: async (): Promise<AuditEntry[]> =>
+      (
+        await api.GET('/api/v1/projects/{slug}/activity', {
+          params: { path: { slug: project }, query: { user: user || undefined, kind: kind || undefined, limit: 100 } },
+        })
+      ).data ?? [],
+  });
+}
+
+export function useNotes(project: string, targetKind: NoteTarget, target: string) {
+  return useQuery({
+    queryKey: keys.notes(project, targetKind, target),
+    queryFn: async (): Promise<NoteRecord[]> =>
+      (await api.GET('/api/v1/notes', { params: { query: { project, target_kind: targetKind, target } } })).data ?? [],
+  });
+}
+
+export function useAddNote(project: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: NoteCreate): Promise<NoteRecord> =>
+      (await api.POST('/api/v1/notes', { params: { query: { project } }, body })).data!,
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['notes', project] }),
+  });
+}
+
+/** G7: one version of a golden set is official; null clears it. */
+export function useMarkOfficial(assetId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ version, reason }: { version: number | null; reason: string }): Promise<AssetDetail> =>
+      (
+        await api.PUT('/api/v1/assets/{asset_id}/official', {
+          params: { path: { asset_id: assetId } },
+          body: { version, reason },
+        })
+      ).data!,
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['assets'] }),
+  });
+}
+
+export function useProviderAccess() {
+  return useQuery({
+    queryKey: keys.providerAccess,
+    queryFn: async (): Promise<ProviderAccess[]> => (await api.GET('/api/v1/admin/provider-access')).data ?? [],
+  });
+}
+
+export function useSetProviderAccess() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ provider, projects, reason }: { provider: string; projects: string[] | null; reason: string }) =>
+      (
+        await api.PUT('/api/v1/admin/provider-access/{provider}', {
+          params: { path: { provider } },
+          body: { projects, reason },
+        })
+      ).data ?? [],
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: keys.providerAccess }),
   });
 }

@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { DemoSession } from './DemoSession';
+import { GateRows } from './GateRows';
 
 /**
  * Stage 1 acceptance steps that the demo script does not cover: the labs
@@ -156,6 +157,7 @@ test.describe('stage 1 acceptance', () => {
       model: MODEL,
       prompt: { name: 'review-rules', template: 'Report every input that reaches a shell, a file path, a URL or a parser.' },
     });
+    const rows = await GateRows.apply([ADMIN, ADMIN_PASSWORD], 'support', agent, 'code');
     const gate = await api.post(`/api/v1/agents/${agent}/versions/${version.number}/gates?project=support`, { baseline: null });
 
     await page.goto(`/gates/${gate.id}`);
@@ -169,7 +171,9 @@ test.describe('stage 1 acceptance', () => {
       return;
     }
     const rates = Object.fromEntries(record.summary.rates.map((rate: { name: string; n: number }) => [rate.name, rate]));
-    expect(rates.security_recall.n).toBe(36);
+    // The 50 snippets have 36 unsafe lines; a small set has its own count.
+    const lines = rows ? rows.reduce((sum, row) => sum + String(row.security_lines).split(',').filter(Boolean).length, 0) : 36;
+    expect(rates.security_recall.n).toBe(lines);
     await expect(page.getByText('Security recall').first()).toBeVisible();
     await expect(page.getByText('Finding precision').first()).toBeVisible();
   });

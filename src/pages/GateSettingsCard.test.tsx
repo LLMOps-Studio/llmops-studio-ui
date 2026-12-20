@@ -53,7 +53,7 @@ describe('gate settings', () => {
 
     expect(await screen.findByText(/Gate settings saved/)).toBeInTheDocument();
     const request = fetch.requests.find((item) => item.method === 'PUT')!;
-    expect(await request.clone().json()).toEqual({ suite: 'chat', dataset_version_id: null, rates: { match: 0.8 }, p95_max_s: null });
+    expect(await request.clone().json()).toEqual({ suite: 'chat', dataset_version_id: null, rates: { match: 0.8 }, p95_max_s: null, margin: null });
   });
 
   it('does not send a value below the suite threshold', async () => {
