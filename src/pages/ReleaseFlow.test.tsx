@@ -176,7 +176,8 @@ describe('version from a run', () => {
       corpus_ref: 'c'.repeat(64),
     });
     await screen.findByText('support/refund-bot@v3 created.');
-    expect(router.state.location.search).toBe('?v=3');
+    // The agent page may add ?project= to the address; the version is v3.
+    expect(new URLSearchParams(router.state.location.search).get('v')).toBe('3');
   });
 });
 
