@@ -40,8 +40,8 @@ describe('runs', () => {
       .install();
     renderRoutes(routes, '/runs');
 
-    const row = (await screen.findByText('triage@v2')).closest('tr')!;
-    expect(within(row).getByText('30 s')).toBeInTheDocument();
+    const row = (await screen.findByText('triage@v2')).closest('li')!;
+    expect(within(row).getByText(/ · 30 s/)).toBeInTheDocument();
     expect(within(row).getByRole('link', { name: 'Open run aaaaaaaa in Studio' })).toHaveAttribute('href', '/studio?run=aaaaaaaa11');
     expect(screen.getByText('not saved')).toBeInTheDocument();
     const compare = screen.getByRole('button', { name: /Compare/ });

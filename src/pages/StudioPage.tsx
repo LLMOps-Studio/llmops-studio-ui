@@ -1,6 +1,7 @@
 import {
   addEdge,
   Background,
+  BackgroundVariant,
   Controls,
   ReactFlow,
   ReactFlowProvider,
@@ -23,7 +24,8 @@ import { Button, ErrorState, Spinner, useToast } from '../components/ui';
 import { cn } from '../lib/utils';
 import { Inspector } from '../studio/Inspector';
 import type { StudioEdge, StudioNode } from '../studio/model';
-import { DRAG_TYPE, Palette } from '../studio/Palette';
+import { DRAG_TYPE, NodeMenu } from '../studio/Palette';
+import { useTheme } from '../theme/theme';
 import { RunLog } from '../studio/RunLog';
 import { OpenWorkflow, SaveForm, VersionSwitch, type SavedRef } from '../studio/SavedWorkflows';
 import { StudioNodeCard } from '../studio/StudioNodeCard';
@@ -68,6 +70,7 @@ interface Draft {
 
 function StudioEditor({ specs }: { specs: NodeDescription[] }) {
   const graph = useMemo(() => new WorkflowGraph(specs), [specs]);
+  const theme = useTheme();
   const access = useAccess();
   const toast = useToast();
   const flow = useReactFlow();
@@ -351,11 +354,11 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
   const canRun = useCanWrite('run.create');
 
   return (
-    <div className="flex h-full flex-col">
-      <header className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-2.5">
+    <div className="mx-auto flex h-[calc(100vh-57px)] w-full max-w-[1280px] flex-col gap-4 px-4 py-5 sm:px-7">
+      <header className="flex flex-wrap items-center gap-3">
         <input
           aria-label="Workflow name"
-          className="w-80 rounded-md border border-transparent bg-transparent px-2 py-1 font-mono text-sm text-ink hover:border-line focus:border-primary-400 focus:outline-none"
+          className="w-72 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-[22px] font-semibold text-strong hover:border-line focus:border-primary-500 focus:outline-none"
           value={name}
           readOnly={readOnly}
           onChange={(event) => setName(event.target.value)}
@@ -363,11 +366,12 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
         <ValidationChip result={validation.data} empty={nodes.length === 0} nodes={nodes.length} />
         {readOnly && <span className="text-xs text-ink-muted">Read-only: the graph of a run.</span>}
         {readOnly && runParam && access?.can('version.create') && (
-          <Link to={`/runs/${runParam}/version`} className="text-xs text-primary-300 hover:text-primary-200">
+          <Link to={`/runs/${runParam}/version`} className="text-xs text-link hover:underline">
             Create a version from this run
           </Link>
         )}
         {!readOnly && saved && <VersionSwitch saved={saved} onOpen={openSaved} />}
+        {!readOnly && saved && !unsaved && <span className="rounded-md border border-line bg-surface px-2 py-0.5 text-xs text-ink-muted">v{saved.number} · saved</span>}
         {!readOnly && unsaved && <span className="rounded-full bg-run-bg px-2.5 py-0.5 text-xs text-run">Unsaved changes</span>}
         {!readOnly && (
           <div className="flex gap-1">
@@ -379,13 +383,7 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
             </Button>
           </div>
         )}
-        <div className="ml-auto flex items-center gap-2">
-          {canRun && !readOnly && saving && <SaveForm busy={saveWorkflow.isPending} onSave={save} onCancel={() => setSaving(false)} />}
-          {canRun && !readOnly && !saving && (
-            <Button size="sm" onClick={() => setSaving(true)} disabled={nodes.length === 0}>
-              <Save aria-hidden className="size-4" /> Save
-            </Button>
-          )}
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           <OpenWorkflow onOpen={openSaved} />
           <input ref={fileInput} type="file" accept=".yaml,.yml" className="hidden" aria-label="Import YAML file" onChange={(event) => event.target.files?.[0] && void importYaml(event.target.files[0])} />
           <Button size="sm" onClick={() => fileInput.current?.click()}>
@@ -397,17 +395,27 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
           <Button size="sm" variant="ghost" onClick={clear} aria-label="New workflow">
             <Trash2 aria-hidden className="size-4" /> New
           </Button>
+          {!readOnly && <NodeMenu specs={specs} onAdd={(type) => add(type)} />}
+          {canRun && !readOnly && saving && <SaveForm busy={saveWorkflow.isPending} onSave={save} onCancel={() => setSaving(false)} />}
+          {canRun && !readOnly && !saving && (
+            <Button className="min-h-[38px]" onClick={() => setSaving(true)} disabled={nodes.length === 0}>
+              <Save aria-hidden className="size-4" /> Save
+            </Button>
+          )}
           {canRun && (
-            <Button size="sm" variant="primary" onClick={run} busy={start.isPending || running} disabled={readOnly || !validation.data?.valid || nodes.length === 0}>
+            <Button variant="primary" className="min-h-[38px]" onClick={run} busy={start.isPending || running} disabled={readOnly || !validation.data?.valid || nodes.length === 0}>
               <Play aria-hidden className="size-4" /> Run
             </Button>
           )}
         </div>
       </header>
-      <div className="flex min-h-0 flex-1">
-        {!readOnly && <Palette specs={specs} onAdd={(type) => add(type)} />}
-        <div className="flex min-w-0 flex-1 flex-col">
-          <div className="min-h-0 flex-1" onDragOver={(event) => event.preventDefault()} onDrop={onDrop}>
+      <div className="flex min-h-0 flex-1 gap-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
+          <div
+            className="eb-enter relative min-h-0 flex-1 overflow-hidden rounded-[14px] border border-line bg-surface"
+            onDragOver={(event) => event.preventDefault()}
+            onDrop={onDrop}
+          >
             <ReactFlow<StudioNode, StudioEdge>
               nodes={nodes}
               edges={edges}
@@ -420,17 +428,17 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
               nodesConnectable={!readOnly}
               nodesDraggable
               deleteKeyCode={readOnly ? null : ['Backspace', 'Delete']}
-              colorMode="dark"
+              colorMode={theme}
               fitView
               fitViewOptions={{ maxZoom: 1, padding: 0.2 }}
               proOptions={{ hideAttribution: true }}
             >
-              <Background gap={20} color="#26262c" />
+              <Background variant={BackgroundVariant.Dots} gap={20} size={1.2} color="var(--eb-line-strong)" />
               <Controls showInteractive={false} />
             </ReactFlow>
             {nodes.length === 0 && (
               <p className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 text-sm text-ink-muted">
-                Drag a node from the palette, or import a workflow YAML file.
+                Add a node with + Node, or import a workflow YAML file.
               </p>
             )}
           </div>

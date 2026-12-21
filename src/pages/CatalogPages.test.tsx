@@ -80,7 +80,7 @@ describe('datasets', () => {
     fetch.install();
     renderRoutes(routes, '/datasets');
 
-    expect(await screen.findByText('support/refund-bot')).toBeInTheDocument();
+    expect(await screen.findByText(/gates of support\/refund-bot/)).toBeInTheDocument();
     await userEvent.click(await screen.findByRole('button', { name: 'Delete row 2' }));
     await userEvent.type(screen.getByLabelText('Note'), 'drop a wrong row');
     await userEvent.click(screen.getByRole('button', { name: /Save as new version/ }));
@@ -142,8 +142,11 @@ describe('prompts', () => {
       .on('GET', '/api/v1/prompts/in-use', 200, [])
       .install();
     renderRoutes(routes, '/prompts');
-    expect(await screen.findByText('Used by: support/refund-bot@v1')).toBeInTheDocument();
-    expect(screen.getByText('· shorter')).toBeInTheDocument();
+    // v2 shows first; v1 is used by an agent version.
+    expect(await screen.findByText('· shorter')).toBeInTheDocument();
+    expect(screen.getByText('no agent version')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'v1' }));
+    expect(screen.getByRole('link', { name: 'support/refund-bot@v1' })).toHaveAttribute('href', '/agents/support/refund-bot?v=1');
     expect(screen.queryByRole('button', { name: /Save version/ })).not.toBeInTheDocument();
   });
 
@@ -179,7 +182,7 @@ describe('prompts', () => {
       .on('POST', '/api/v1/prompts/5/versions', 201, { ...PROMPT_V2, number: 3, created: true });
     fetch.install();
     renderRoutes(routes, '/prompts');
-    await screen.findByText('Used by: support/refund-bot@v1');
+    await screen.findByText('· shorter');
     const templates = screen.getAllByLabelText('Template');
     await userEvent.type(templates[0], ' Cite the policy.');
     await userEvent.click(screen.getByRole('button', { name: /Save version/ }));

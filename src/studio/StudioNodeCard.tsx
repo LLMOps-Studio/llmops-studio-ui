@@ -1,11 +1,12 @@
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import { cn } from '../lib/utils';
 import { portColor, type StudioNode } from './model';
+import { nodeTag } from './nodeTag';
 
 const STATUS: Record<string, string> = {
-  succeeded: 'bg-pass',
-  failed: 'bg-fail',
-  running: 'bg-run animate-pulse',
+  succeeded: 'bg-pass-bar',
+  failed: 'bg-fail-bar',
+  running: 'bg-primary-500 animate-pulse',
   skipped: 'bg-line-strong',
   pending: 'bg-line-strong',
 };
@@ -20,17 +21,20 @@ export function StudioNodeCard({ id, data, selected }: NodeProps<StudioNode>) {
   return (
     <div
       className={cn(
-        'w-60 rounded-lg border bg-surface text-left shadow-lg',
-        issues.length ? 'border-fail/70' : selected ? 'border-primary-400' : 'border-line-strong',
+        'w-60 rounded-xl border bg-pop text-left shadow-[0_6px_16px_rgba(2,6,23,.25)] transition-colors',
+        issues.length ? 'border-fail-bar' : selected ? 'border-primary-500' : 'border-line-strong',
       )}
       style={{ minHeight: PORTS_TOP_PX + rows * PORT_ROW_PX + 8 }}
     >
-      <div className="flex items-center justify-between border-b border-line px-3 py-1.5">
-        <span className="text-[10px] font-medium uppercase tracking-wide text-ink-muted">{spec.category}</span>
+      <div className="flex items-center justify-between px-3 pt-2.5">
+        <span className="flex items-center gap-1.5 text-[11px] font-bold tracking-wide uppercase" style={{ color: nodeTag(spec.category).colour }}>
+          <span aria-hidden className="size-2 rounded-full" style={{ background: nodeTag(spec.category).colour }} />
+          {nodeTag(spec.category).label}
+        </span>
         {status && <span title={status} aria-label={`status ${status}`} className={cn('size-2 rounded-full', STATUS[status] ?? 'bg-line-strong')} />}
       </div>
       <div className="px-3 pt-1.5">
-        <p className="truncate text-sm font-medium text-ink">{spec.title}</p>
+        <p className="truncate text-[13px] font-semibold text-strong">{spec.title}</p>
         <p className="truncate font-mono text-[10px] text-ink-muted">{id}</p>
       </div>
       {spec.inputs.map((port, index) => (
@@ -52,7 +56,7 @@ function PortHandle({ kind, name, type, index }: { kind: 'source' | 'target'; na
         type={kind}
         id={name}
         position={left ? Position.Left : Position.Right}
-        style={{ top: top + 7, background: portColor(type), width: 10, height: 10, border: '2px solid #16161a' }}
+        style={{ top: top + 7, background: portColor(type), width: 10, height: 10, border: '2px solid var(--eb-pop)' }}
         title={`${name}: ${type}`}
       />
       <span

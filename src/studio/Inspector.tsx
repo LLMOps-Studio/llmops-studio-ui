@@ -3,6 +3,7 @@ import type { NodeRun } from '../api/types';
 import { Button, Mono } from '../components/ui';
 import { formatSeconds } from '../lib/format';
 import { portColor, type StudioNode } from './model';
+import { nodeTag } from './nodeTag';
 import { SchemaForm } from './SchemaForm';
 
 interface InspectorProps {
@@ -17,18 +18,21 @@ interface InspectorProps {
 export function Inspector({ node, run, readOnly, onConfig, onDelete }: InspectorProps) {
   if (!node) {
     return (
-      <aside className="w-80 shrink-0 border-l border-line bg-surface p-4 text-sm text-ink-muted">
+      <aside aria-label="Node settings" className="eb-enter hidden w-[300px] shrink-0 rounded-[14px] border border-line bg-surface p-[18px] text-sm text-ink-muted md:block">
         Select a node to edit its settings. Connect an output to an input of the same type.
       </aside>
     );
   }
   const { spec, config, issues, status } = node.data;
   return (
-    <aside className="flex w-80 shrink-0 flex-col overflow-y-auto border-l border-line bg-surface">
-      <div className="border-b border-line p-4">
+    <aside aria-label="Node settings" className="eb-pop flex w-[300px] shrink-0 flex-col overflow-y-auto rounded-[14px] border border-line bg-surface">
+      <div className="border-b border-line p-[18px]">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="text-sm font-semibold text-ink">{spec.title}</p>
+            <p className="text-xs font-bold tracking-wide uppercase" style={{ color: nodeTag(spec.category).colour }}>
+              {nodeTag(spec.category).label}
+            </p>
+            <p className="text-base font-semibold text-strong">{spec.title}</p>
             <Mono className="text-[11px] text-ink-muted">{node.id}</Mono>
           </div>
           {!readOnly && (

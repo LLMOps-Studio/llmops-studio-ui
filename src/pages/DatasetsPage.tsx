@@ -6,128 +6,145 @@ import { UploadForm } from '../assets/UploadForm';
 import { TraceImports } from '../imports/TraceImports';
 import { useCanWrite } from '../projects/ProjectContext';
 import { useAccess } from '../auth/session';
-import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, PageHeader, Spinner, Table, Td, Th, useToast } from '../components/ui';
+import { BUTTON_BASE, BUTTON_SIZES, BUTTON_VARIANTS, Button, Card, CardHeader, Chips, EmptyState, ErrorState, Mono, PageHeader, Spinner, Table, Tag, Td, Th, useToast } from '../components/ui';
 import { Page } from '../layout/AppShell';
 import { formatDate } from '../lib/format';
 import { cn } from '../lib/utils';
 
-type Tab = AssetKind | 'built-in' | 'imports';
+type Tab = 'all' | AssetKind | 'built-in' | 'imports';
+const TABS: Tab[] = ['all', 'dataset', 'corpus', 'built-in', 'imports'];
 
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'dataset', label: 'Datasets' },
-  { id: 'corpus', label: 'Corpora' },
-  { id: 'built-in', label: 'Built-in' },
-  { id: 'imports', label: 'Import traces' },
-];
-
+/** Golden sets, corpora, built-in suite files and trace imports (canvas: Datasets). */
 export function DatasetsPage() {
   const [params, setParams] = useSearchParams();
-  const tab = (params.get('tab') as Tab | null) ?? 'dataset';
+  const raw = params.get('tab') as Tab | null;
+  const tab: Tab = raw && TABS.includes(raw) ? raw : 'all';
+  const datasets = useAssets('dataset');
+  const corpora = useAssets('corpus');
+  const builtIn = useDatasets();
+  const canWrite = useCanWrite('asset.write');
+  const count = (items: unknown[] | undefined) => (items ? ` ${items.length}` : '');
 
   return (
     <Page>
       <PageHeader
         title="Datasets"
-        description="Golden sets and documents of the project. Every change is a new version with its own sha256; a gate report names the version it used, so an edit never changes an earlier result."
-      />
-      <div role="tablist" aria-label="Kind" className="mb-6 flex gap-1 border-b border-line">
-        {TABS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === item.id}
-            onClick={() => setParams({ tab: item.id })}
-            className={cn(
-              '-mb-px border-b-2 px-4 py-2 text-sm',
-              tab === item.id ? 'border-primary-400 text-ink' : 'border-transparent text-ink-muted hover:text-ink',
+        description="Golden sets, corpora and suites. Each edit is a new version with its own sha256, so an edit never changes an earlier gate result."
+        actions={
+          <>
+            <Button onClick={() => setParams({ tab: 'imports' })}>Import traces</Button>
+            {canWrite && tab !== 'built-in' && tab !== 'imports' && (
+              <a href="#upload" className={cn(BUTTON_BASE, BUTTON_SIZES.md, BUTTON_VARIANTS.primary)}>
+                Upload
+              </a>
             )}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-      {tab === 'built-in' ? <BuiltIn /> : tab === 'imports' ? <TraceImports /> : <Assets key={tab} kind={tab} />}
+          </>
+        }
+      />
+      <Chips
+        label="Kind"
+        value={tab}
+        onChange={(value) => setParams(value === 'all' ? {} : { tab: value })}
+        options={[
+          { value: 'all', label: `All${datasets.data && corpora.data ? ` ${datasets.data.length + corpora.data.length}` : ''}` },
+          { value: 'dataset', label: `Golden sets${count(datasets.data)}` },
+          { value: 'corpus', label: `Corpora${count(corpora.data)}` },
+          { value: 'built-in', label: `Built-in suites${count(builtIn.data)}` },
+          { value: 'imports', label: 'Trace candidates' },
+        ]}
+      />
+      {tab === 'built-in' ? <BuiltIn /> : tab === 'imports' ? <TraceImports /> : <Assets key={tab} kinds={tab === 'all' ? ['dataset', 'corpus'] : [tab]} />}
     </Page>
   );
 }
 
-function Assets({ kind }: { kind: AssetKind }) {
+function Assets({ kinds }: { kinds: AssetKind[] }) {
   const [params, setParams] = useSearchParams();
-  const assets = useAssets(kind);
+  const datasets = useAssets('dataset');
+  const corpora = useAssets('corpus');
   const canWrite = useCanWrite('asset.write');
-  const selectedId = Number(params.get('id')) || assets.data?.[0]?.id || null;
+  const lists = kinds.map((kind) => (kind === 'dataset' ? datasets : corpora));
+  const error = lists.find((list) => list.error)?.error;
+  const pending = lists.some((list) => list.isPending);
+  const assets = lists.flatMap((list) => list.data ?? []);
+  const selectedId = Number(params.get('id')) || assets[0]?.id || null;
   const detail = useAsset(selectedId);
   const number = Number(params.get('v')) || detail.data?.latest?.number || null;
   const select = (id: number, version?: number) =>
-    setParams({
-      tab: kind,
-      id: String(id),
-      ...(version ? { v: String(version) } : {}),
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      next.set('id', String(id));
+      if (version) next.set('v', String(version));
+      else next.delete('v');
+      return next;
     });
 
   return (
-    <div className="space-y-6">
-      {assets.error ? (
-        <ErrorState error={assets.error} />
-      ) : assets.isPending ? (
+    <>
+      {error ? (
+        <ErrorState error={error} />
+      ) : pending ? (
         <Spinner />
-      ) : assets.data.length === 0 ? (
+      ) : assets.length === 0 ? (
         <Card>
-          <EmptyState title={kind === 'dataset' ? 'No datasets yet.' : 'No corpora yet.'}>
-            {kind === 'dataset'
+          <EmptyState title={kinds.length > 1 ? 'No datasets or corpora yet.' : kinds[0] === 'dataset' ? 'No datasets yet.' : 'No corpora yet.'}>
+            {kinds.includes('dataset')
               ? 'Upload a JSONL golden set below. An agent can then gate on it (Gate settings on the agent page).'
               : 'Upload a PDF or text document below. The RAG lab and workflows read it by its sha256.'}
           </EmptyState>
         </Card>
       ) : (
-        <Card>
-          <CardHeader title={kind === 'dataset' ? 'Datasets' : 'Corpora'} />
-          <Table>
-            <thead>
-              <tr>
-                <Th>Name</Th>
-                <Th>Versions</Th>
-                <Th>{kind === 'dataset' ? 'Rows' : 'Type'}</Th>
-                <Th>Latest sha256</Th>
-                <Th>Updated</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {assets.data.map((asset) => (
-                <tr
-                  key={asset.id}
+        <div className="grid gap-4 lg:grid-cols-3">
+          <ul aria-label="Datasets" className="grid content-start gap-3.5 sm:grid-cols-2 lg:col-span-2">
+            {assets.map((asset) => (
+              <li key={asset.id}>
+                <button
+                  type="button"
                   onClick={() => select(asset.id)}
-                  aria-selected={asset.id === selectedId}
-                  className={cn('cursor-pointer hover:bg-raised/50', asset.id === selectedId && 'bg-raised')}
+                  aria-pressed={asset.id === selectedId}
+                  className={cn(
+                    'eb-enter flex h-full w-full flex-col gap-2.5 rounded-[14px] border bg-surface p-4 text-left text-ink backdrop-blur-sm transition hover:-translate-y-0.5 hover:shadow-lg',
+                    asset.id === selectedId ? 'border-primary-500' : 'border-line hover:border-line-strong',
+                  )}
                 >
-                  <Td>
-                    <Mono>{asset.name}</Mono>
-                    {asset.official && <span className="ml-2 rounded-full bg-pass-bg px-2 py-0.5 text-xs text-pass">official v{asset.official}</span>}
-                  </Td>
-                  <Td>{asset.versions}</Td>
-                  <Td>{kind === 'dataset' ? asset.latest?.rows : asset.latest?.media_type}</Td>
-                  <Td>
-                    <Mono className="text-xs" title={asset.latest?.sha256}>
-                      {asset.latest?.sha256.slice(0, 12)}…
-                    </Mono>
-                  </Td>
-                  <Td className="text-xs text-ink-muted">{asset.latest && formatDate(asset.latest.created_at)}</Td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        </Card>
+                  <span className="flex w-full items-center gap-2">
+                    <Mono className="truncate text-[15px] font-semibold text-strong">{asset.name}</Mono>
+                    <Tag>{asset.kind === 'dataset' ? 'golden set' : 'corpus'}</Tag>
+                    <span className="flex-1" />
+                    {asset.official && <span className="rounded-full bg-amber-soft px-2 py-0.5 text-[11px] font-bold text-link">official v{asset.official}</span>}
+                  </span>
+                  <span className="flex gap-3.5 text-xs text-ink-muted">
+                    <span>{asset.kind === 'dataset' ? `${asset.latest?.rows ?? '–'} rows` : asset.latest?.media_type}</span>
+                    <span>v{asset.latest?.number ?? asset.versions}</span>
+                    <span>{asset.versions} versions</span>
+                    {asset.latest && <span>{formatDate(asset.latest.created_at)}</span>}
+                  </span>
+                  <Mono className="text-[11px] text-ink-muted" title={asset.latest?.sha256}>
+                    sha256 {asset.latest ? `${asset.latest.sha256.slice(0, 4)}…${asset.latest.sha256.slice(-4)}` : '–'}
+                  </Mono>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {detail.data && <Versions asset={detail.data} selected={number} onSelect={(version) => select(detail.data.id, version)} />}
+        </div>
       )}
-      {detail.data && <Versions asset={detail.data} selected={number} onSelect={(version) => select(detail.data.id, version)} />}
-      {detail.data && kind === 'dataset' && number !== null && (
-        <RowEditor assetId={detail.data.id} number={number} canWrite={canWrite} onSaved={(version) => select(detail.data.id, version.number)} />
+      {detail.data && detail.data.kind === 'dataset' && number !== null && (
+        <div id="rows" className="scroll-mt-24">
+          <RowEditor assetId={detail.data.id} number={number} canWrite={canWrite} onSaved={(version) => select(detail.data.id, version.number)} />
+        </div>
       )}
-      {canWrite && <UploadForm kind={kind} onCreated={(asset) => select(asset.id)} />}
-    </div>
+      {canWrite && (
+        // "All" uploads a golden set; the Corpora chip uploads a document.
+        <div id="upload" className="scroll-mt-24">
+          <UploadForm kind={kinds[0]} onCreated={(asset) => select(asset.id)} />
+        </div>
+      )}
+    </>
   );
 }
 
+/** The versions of one asset as a timeline (canvas: Datasets aside). */
 function Versions({ asset, selected, onSelect }: { asset: AssetDetail; selected: number | null; onSelect: (number: number) => void }) {
   const access = useAccess();
   const projects = useProjects();
@@ -143,66 +160,60 @@ function Versions({ asset, selected, onSelect }: { asset: AssetDetail; selected:
         onError: (error) => toast(error.message, 'error'),
       },
     );
+  const latest = asset.history[0];
   return (
-    <Card>
-      <CardHeader title={`${asset.name} · versions`} />
-      <Table>
-        <thead>
-          <tr>
-            <Th>Version</Th>
-            <Th>sha256</Th>
-            <Th>{asset.kind === 'dataset' ? 'Rows' : 'Size'}</Th>
-            <Th>Note</Th>
-            <Th>Gates of</Th>
-            <Th>Created</Th>
-            {asset.kind === 'dataset' && <Th>Official</Th>}
-          </tr>
-        </thead>
-        <tbody>
-          {asset.history.map((version) => (
-            <tr
-              key={version.number}
-              onClick={() => onSelect(version.number)}
-              aria-selected={version.number === selected}
-              className={cn('cursor-pointer hover:bg-raised/50', version.number === selected && 'bg-raised')}
-            >
-              <Td>v{version.number}</Td>
-              <Td>
-                <Mono className="text-xs" title={version.sha256}>
-                  {version.sha256.slice(0, 12)}…
+    <Card aria-label={`${asset.name}, versions`} className="flex flex-col gap-3.5 self-start p-[18px]">
+      <div className="flex items-center gap-2">
+        <Mono className="text-[15px] font-semibold text-strong">{asset.name}</Mono>
+        <span className="text-xs text-ink-muted">
+          {asset.kind === 'dataset' ? `golden set · ${latest?.rows ?? '–'} rows` : `corpus · ${latest?.media_type ?? ''}`}
+        </span>
+      </div>
+      <ol className="flex flex-col">
+        {asset.history.map((version) => {
+          const official = asset.official === version.number;
+          const chosen = version.number === selected;
+          return (
+            <li key={version.number} className="flex gap-3">
+              <span className="flex flex-col items-center">
+                <span aria-hidden className={cn('mt-[3px] size-3 rounded-full', official || chosen ? 'bg-primary-500' : 'bg-ink-muted')} />
+                <span aria-hidden className="w-0.5 flex-1 bg-line-strong" />
+              </span>
+              <button type="button" onClick={() => onSelect(version.number)} aria-pressed={chosen} className="flex flex-col gap-0.5 pb-3.5 text-left">
+                <span className={cn('text-[13px] font-semibold', chosen ? 'text-link' : 'text-strong')}>
+                  v{version.number} · {version.note || 'upload'}
+                </span>
+                <span className="text-xs text-ink-muted">
+                  {version.created_by ?? 'unknown'} · {formatDate(version.created_at)}
+                  {version.used_by?.length ? ` · gates of ${version.used_by.join(', ')}` : ''}
+                  {official ? ' · official' : ''}
+                </span>
+                <Mono className="text-[11px] text-ink-muted" title={version.sha256}>
+                  {version.sha256.slice(0, 12)}… · {asset.kind === 'dataset' ? `${version.rows} rows` : `${Math.ceil(version.size_bytes / 1024)} KB`}
                 </Mono>
-              </Td>
-              <Td>{asset.kind === 'dataset' ? version.rows : `${Math.ceil(version.size_bytes / 1024)} KB`}</Td>
-              <Td className="text-xs">{version.note || '—'}</Td>
-              <Td className="text-xs">{version.used_by?.length ? version.used_by.join(', ') : '—'}</Td>
-              <Td className="text-xs text-ink-muted">
-                {formatDate(version.created_at)}
-                {version.created_by ? ` · ${version.created_by}` : ''}
-              </Td>
-              {asset.kind === 'dataset' && (
-                <Td onClick={(event) => event.stopPropagation()}>
-                  {asset.official === version.number ? (
-                    <span className="inline-flex items-center gap-2">
-                      <span className="rounded-full bg-pass-bg px-2 py-0.5 text-xs text-pass">official</span>
-                      {canMark && (
-                        <Button size="sm" variant="ghost" busy={mark.isPending} onClick={() => setOfficial(null)}>
-                          Clear
-                        </Button>
-                      )}
-                    </span>
-                  ) : (
-                    canMark && (
-                      <Button size="sm" variant="ghost" busy={mark.isPending} onClick={() => setOfficial(version.number)}>
-                        Make official
-                      </Button>
-                    )
-                  )}
-                </Td>
-              )}
-            </tr>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="flex flex-wrap gap-2">
+        {asset.kind === 'dataset' && (
+          <a href="#rows" className={cn(BUTTON_BASE, BUTTON_SIZES.sm, 'min-h-[34px]', BUTTON_VARIANTS.secondary)}>
+            Open rows
+          </a>
+        )}
+        {canMark &&
+          selected !== null &&
+          (asset.official === selected ? (
+            <Button size="sm" className="min-h-[34px]" busy={mark.isPending} onClick={() => setOfficial(null)}>
+              Clear official
+            </Button>
+          ) : (
+            <Button size="sm" className="min-h-[34px]" busy={mark.isPending} onClick={() => setOfficial(selected)}>
+              Make official
+            </Button>
           ))}
-        </tbody>
-      </Table>
+      </div>
     </Card>
   );
 }

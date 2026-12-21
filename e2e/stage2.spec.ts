@@ -265,8 +265,8 @@ test.describe('stage 2 acceptance', () => {
       }
       await session.open('Prompts', 'Prompts');
       // One saved prompt of this name; "In agent versions" below lists it again.
-      const saved = page.getByRole('table').first();
-      await expect(saved.getByRole('cell', { name: PROMPT, exact: true })).toHaveCount(1);
+      const saved = page.getByRole('list', { name: 'Saved prompts' });
+      await expect(saved.getByText(PROMPT, { exact: true })).toHaveCount(1);
       await (await new MainNav(page).link('Workflow Studio')).click();
       await page.getByRole('button', { name: 'Open', exact: true }).click();
       const dialog = page.getByRole('dialog', { name: 'Saved workflows' });

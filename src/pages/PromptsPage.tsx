@@ -7,10 +7,14 @@ import { useCanWrite } from '../projects/ProjectContext';
 import { WritesTo } from '../projects/WritesTo';
 import { PromptDiffCard } from './PromptDiffCard';
 import {
+  BUTTON_BASE,
+  BUTTON_SIZES,
+  BUTTON_VARIANTS,
   Button,
   Card,
   CardHeader,
   EmptyState,
+  Eyebrow,
   ErrorState,
   Mono,
   PageHeader,
@@ -41,11 +45,13 @@ export function PromptsPage() {
     <Page>
       <PageHeader
         title="Prompts"
-        description="Saved prompts and their versions. The Prompt lab saves here, and the version form of an agent reads from here."
+        description="Versioned templates. A version shows the agent versions that use it. The Prompt lab saves here."
         actions={
-          <Link to="/labs/prompt" className="inline-flex h-9 items-center rounded-lg border border-line-strong px-4 text-sm text-ink hover:bg-raised">
-            Open in Prompt lab
-          </Link>
+          canWrite && (
+            <a href="#new-prompt" className={cn(BUTTON_BASE, BUTTON_SIZES.md, BUTTON_VARIANTS.primary)}>
+              New prompt
+            </a>
+          )
         }
       />
       {prompts.error ? (
@@ -53,56 +59,147 @@ export function PromptsPage() {
       ) : prompts.isPending ? (
         <Spinner />
       ) : (
-        <div className="space-y-6">
+        <>
           {prompts.data.length === 0 ? (
             <Card>
               <EmptyState title="No saved prompts yet.">Write one below, or save a prompt from the Prompt lab.</EmptyState>
             </Card>
           ) : (
-            <Card>
-              <CardHeader title="Saved prompts" />
-              <Table>
-                <thead>
-                  <tr>
-                    <Th>Prompt</Th>
-                    <Th>Versions</Th>
-                    <Th>Variables</Th>
-                    <Th>Latest</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {prompts.data.map((prompt) => (
-                    <tr
-                      key={prompt.id}
+            <div className="grid gap-4 lg:grid-cols-3">
+              <ul aria-label="Saved prompts" className="flex flex-col gap-2.5">
+                {prompts.data.map((prompt) => (
+                  <li key={prompt.id}>
+                    <button
+                      type="button"
                       onClick={() => setParams({ id: String(prompt.id) })}
-                      aria-selected={prompt.id === selectedId}
-                      className={cn('cursor-pointer hover:bg-raised/50', prompt.id === selectedId && 'bg-raised')}
+                      aria-pressed={prompt.id === selectedId}
+                      className={cn(
+                        'eb-enter flex w-full flex-col gap-1.5 rounded-xl border bg-surface px-4 py-3.5 text-left backdrop-blur-sm transition hover:-translate-y-0.5',
+                        prompt.id === selectedId ? 'border-primary-500' : 'border-line hover:border-line-strong',
+                      )}
                     >
-                      <Td>
-                        <Mono>{prompt.name}</Mono>
-                      </Td>
-                      <Td>{prompt.versions}</Td>
-                      <Td>
-                        <Mono className="text-xs">{prompt.latest.variables.join(', ') || '—'}</Mono>
-                      </Td>
-                      <Td className="text-xs text-ink-muted">{formatDate(prompt.latest.created_at)}</Td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            </Card>
+                      <Mono className="text-sm font-semibold text-strong">{prompt.name}</Mono>
+                      <span className="text-xs text-ink-muted">
+                        {prompt.versions} version{prompt.versions === 1 ? '' : 's'}
+                        {prompt.latest.variables.length > 0 && ` · ${prompt.latest.variables.map((name) => `{${name}}`).join(' ')}`}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {detail.data && <PromptPanel key={detail.data.id} prompt={detail.data} />}
+            </div>
           )}
-          {detail.data && <PromptHistory prompt={detail.data} canWrite={canWrite} />}
-          {detail.data && <PromptDiffCard key={detail.data.id} prompt={detail.data} />}
-          {canWrite && <NewPrompt onSaved={(id) => setParams({ id: String(id) })} />}
+          {detail.data && canWrite && <PromptEditor key={`edit-${detail.data.id}`} prompt={detail.data} />}
+          {detail.data && (
+            <div id="diff" className="scroll-mt-24">
+              <PromptDiffCard key={detail.data.id} prompt={detail.data} />
+            </div>
+          )}
+          {canWrite && (
+            <div id="new-prompt" className="scroll-mt-24">
+              <NewPrompt onSaved={(id) => setParams({ id: String(id) })} />
+            </div>
+          )}
           <InUse />
-        </div>
+        </>
       )}
     </Page>
   );
 }
 
-function PromptHistory({ prompt, canWrite }: { prompt: PromptDetail; canWrite: boolean }) {
+/** A {field} of the template in amber, the rest as text. */
+function Template({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(\{[A-Za-z_][A-Za-z0-9_]*\})/).map((part, index) =>
+        /^\{[A-Za-z_][A-Za-z0-9_]*\}$/.test(part) ? (
+          <span key={index} className="text-primary-500">
+            {part}
+          </span>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
+}
+
+/** One prompt: its versions, the text of the chosen one and who uses it (canvas: Prompts). */
+function PromptPanel({ prompt }: { prompt: PromptDetail }) {
+  const [number, setNumber] = useState(prompt.latest.number);
+  const version = prompt.history.find((item) => item.number === number) ?? prompt.latest;
+  const ordered = [...prompt.history].sort((a, b) => a.number - b.number);
+  return (
+    <Card className="flex flex-col gap-3.5 p-5 lg:col-span-2">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <Mono className="text-lg font-semibold text-strong">{prompt.name}</Mono>
+        <div role="tablist" aria-label="Versions" className="flex gap-1 rounded-lg bg-well p-[3px]">
+          {ordered.map((item) => (
+            <button
+              key={item.number}
+              type="button"
+              role="tab"
+              aria-selected={item.number === version.number}
+              onClick={() => setNumber(item.number)}
+              className={cn('rounded-md px-2.5 py-1 text-xs transition-colors', item.number === version.number ? 'bg-chip font-semibold text-chip-ink' : 'text-ink-muted hover:text-ink')}
+            >
+              v{item.number}
+            </button>
+          ))}
+        </div>
+        <span className="flex-1" />
+        {ordered.length > 1 && (
+          <a href="#diff" className={cn(BUTTON_BASE, BUTTON_SIZES.sm, 'min-h-[34px]', BUTTON_VARIANTS.secondary)}>
+            Compare versions
+          </a>
+        )}
+        <Link to="/labs/prompt" className={cn(BUTTON_BASE, BUTTON_SIZES.sm, 'min-h-[34px]', BUTTON_VARIANTS.secondary)}>
+          Try in Prompt lab
+        </Link>
+      </div>
+      <p className="text-xs text-ink-muted">
+        v{version.number}
+        {version.note && <span> · {version.note}</span>} · {formatDate(version.created_at)}
+        {version.created_by ? ` · ${version.created_by}` : ''}
+      </p>
+      <pre className="m-0 rounded-[10px] bg-well p-4 font-mono text-[13px] leading-relaxed whitespace-pre-wrap text-ink">
+        {version.system && (
+          <>
+            <span className="text-ink-muted">system: </span>
+            {version.system}
+            {'\n\n'}
+          </>
+        )}
+        <Template text={version.template} />
+      </pre>
+      <div className="flex flex-col gap-2">
+        <Eyebrow>Used by</Eyebrow>
+        <div className="flex flex-wrap gap-2">
+          {version.used_by?.length ? (
+            version.used_by.map((ref) => {
+              const [project, rest] = ref.split('/');
+              const [agent, n] = rest.split('@v');
+              return (
+                <Link key={ref} to={`/agents/${project}/${agent}?v=${n}`} className="rounded-[10px] bg-well px-3 py-2 font-mono text-[13px] text-ink transition-colors hover:text-link">
+                  {ref}
+                </Link>
+              );
+            })
+          ) : (
+            <span className="rounded-[10px] bg-well px-3 py-2 text-[13px] text-ink-muted">no agent version</span>
+          )}
+          <span className="rounded-[10px] bg-well px-3 py-2 text-[13px] text-ink-muted">
+            hash {version.content_hash.slice(0, 8)} · {version.created_by ?? 'unknown'}
+          </span>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+/** Save an edit of the latest text as a new version. */
+function PromptEditor({ prompt }: { prompt: PromptDetail }) {
   const toast = useToast();
   const save = useSavePrompt();
   const [system, setSystem] = useState(prompt.latest.system);
@@ -121,37 +218,19 @@ function PromptHistory({ prompt, canWrite }: { prompt: PromptDetail; canWrite: b
     );
   };
   return (
-    <Card key={prompt.id}>
-      <CardHeader title={`${prompt.name} · versions`} />
-      <div className="divide-y divide-line">
-        {prompt.history.map((version) => (
-          <details key={version.number} open={version.number === prompt.latest.number} className="px-4 py-3">
-            <summary className="cursor-pointer text-sm text-ink">
-              v{version.number}
-              {version.note && <span className="text-ink-muted"> · {version.note}</span>}
-              <span className="ml-2 text-xs text-ink-muted">
-                {formatDate(version.created_at)}
-                {version.created_by ? ` · ${version.created_by}` : ''}
-              </span>
-            </summary>
-            {version.system && <pre className="mt-2 whitespace-pre-wrap font-mono text-xs text-ink-soft">system: {version.system}</pre>}
-            <pre className="mt-2 whitespace-pre-wrap font-mono text-xs text-ink-soft">template: {version.template}</pre>
-            <p className="mt-2 text-xs text-ink-muted">Used by: {version.used_by?.length ? version.used_by.join(', ') : 'no agent version'}</p>
-          </details>
-        ))}
-      </div>
-      {canWrite && (
-        <form onSubmit={submit} className="space-y-3 border-t border-line p-4">
-          <h3 className="text-sm font-semibold text-ink">New version</h3>
-          <TextAreaField label="System prompt" rows={3} value={system} onChange={(event) => setSystem(event.target.value)} />
-          <TextAreaField label="Template" rows={3} value={template} onChange={(event) => setTemplate(event.target.value)} />
-          <TextField label="Note" value={note} onChange={(event) => setNote(event.target.value)} hint="What changed and why." />
+    <Card>
+      <CardHeader title={`New version of ${prompt.name}`} />
+      <form onSubmit={submit} className="grid gap-3 px-5 pb-5 lg:grid-cols-2">
+        <TextAreaField label="System prompt" rows={3} value={system} onChange={(event) => setSystem(event.target.value)} />
+        <TextAreaField label="Template" rows={3} value={template} onChange={(event) => setTemplate(event.target.value)} />
+        <TextField label="Note" value={note} onChange={(event) => setNote(event.target.value)} hint="What changed and why." />
+        <div className="flex items-end gap-3">
           {save.error && <ErrorState error={save.error} />}
           <Button type="submit" busy={save.isPending} disabled={!template.trim()}>
             <Save aria-hidden className="size-4" /> Save version
           </Button>
-        </form>
-      )}
+        </div>
+      </form>
     </Card>
   );
 }

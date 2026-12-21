@@ -11,7 +11,7 @@ export function RunQueueCard() {
   const queue = useRunQueue();
   if (!queue.data || queue.data.length === 0) return null;
   return (
-    <Card className="mb-6">
+    <Card>
       <CardHeader title={`Queue · ${queue.data.length} waiting`} actions={<p className="text-xs text-ink-muted">Each project gets its turn.</p>} />
       <Table>
         <thead>

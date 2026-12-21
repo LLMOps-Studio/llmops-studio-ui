@@ -152,10 +152,10 @@ test.describe('demo script', () => {
 
     await test.step('5. datasets and prompts', async () => {
       await session.open('Datasets', 'Datasets');
-      await page.getByRole('tab', { name: 'Built-in' }).click();
+      await page.getByRole('button', { name: /^Built-in suites/ }).click();
       await expect(page.getByRole('cell', { name: 'chat@1' })).toBeVisible();
       await session.open('Prompts', 'Prompts');
-      await expect(page.getByRole('cell', { name: 'refund-answer' }).first()).toBeVisible();
+      await expect(page.getByRole('list', { name: 'Saved prompts' }).getByText('refund-answer').first()).toBeVisible();
     });
 
     await test.step('5b. a golden set: upload, fix a row, gate on the new version', async () => {
