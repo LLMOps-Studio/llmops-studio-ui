@@ -5,7 +5,8 @@ import { api } from '../api/client';
 import { keys, useProjects, useUsers } from '../api/queries';
 import type { ApiKey, ApiKeyCreated, ProjectRole } from '../api/types';
 import { useAccess } from '../auth/session';
-import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, PageHeader, SelectField, Spinner, Table, Td, TextField, Th, useToast } from '../components/ui';
+import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, PageHeader, SelectField, Spinner, Table, Tag, Td, TextField, Th, useToast } from '../components/ui';
+import { cn } from '../lib/utils';
 import { Page } from '../layout/AppShell';
 import { formatDate } from '../lib/format';
 
@@ -14,7 +15,7 @@ export function AccessPage() {
   return (
     <Page>
       <PageHeader title="Access" description="API keys for CI and scripts. A key has the access of its user, or works in one project only with at most a role you choose." />
-      <div className="space-y-6">
+      <div className="flex flex-col gap-5">
         <ApiKeys />
         {access?.canAdmin('user.manage') && (
           <>
@@ -37,6 +38,7 @@ function ApiKeys() {
   const projects = useProjects();
   const choices = (projects.data ?? []).filter((item) => item.member && !item.archived);
   const [created, setCreated] = useState<ApiKeyCreated | null>(null);
+  const [adding, setAdding] = useState(false);
 
   const list = useQuery({
     queryKey: keys.apiKeys,
@@ -52,6 +54,7 @@ function ApiKeys() {
       ).data as ApiKeyCreated,
     onSuccess: (key) => {
       setCreated(key);
+      setAdding(false);
       setName('');
       void refresh();
     },
@@ -76,39 +79,49 @@ function ApiKeys() {
   };
 
   return (
-    <Card>
-      <CardHeader title="Your API keys" />
-      <form onSubmit={submit} className="grid gap-4 p-4 sm:grid-cols-[1fr_10rem_12rem_12rem_auto] sm:items-start">
-        <TextField label="Name" required placeholder="github-actions" value={name} onChange={(e) => setName(e.target.value)} />
-        <TextField label="Expires in days" type="number" min={1} max={365} hint="1 to 365. Empty: no expiry." value={days} onChange={(e) => setDays(e.target.value)} />
-        <SelectField label="Project" value={project} onChange={(e) => setProject(e.target.value)} hint="A CI key: one project only.">
-          <option value="">Every project (like me)</option>
-          {choices.map((item) => (
-            <option key={item.slug} value={item.slug}>
-              {item.name}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField label="Key role" value={role} disabled={!project} onChange={(e) => setRole(e.target.value as ProjectRole | '')} hint="At most your own role.">
-          <option value="">My role</option>
-          <option value="viewer">viewer</option>
-          <option value="reviewer">reviewer</option>
-          <option value="engineer">engineer</option>
-          <option value="lead">lead</option>
-        </SelectField>
-        <div className="sm:pt-[26px]">
-          <Button type="submit" variant="primary" busy={create.isPending}>
-            Create key
-          </Button>
-        </div>
-      </form>
-      {create.error && (
-        <div className="px-4 pb-4">
-          <ErrorState error={create.error} />
-        </div>
+    <section aria-label="API keys" className="flex flex-col gap-2.5">
+      <div className="flex items-center gap-2.5">
+        <h2 className="text-[15px] font-semibold text-strong">API keys</h2>
+        <span className="flex-1" />
+        <Button variant="primary" size="sm" className="min-h-9" aria-expanded={adding} onClick={() => setAdding(!adding)}>
+          New key
+        </Button>
+      </div>
+      {adding && (
+        <Card className="eb-pop">
+          <form onSubmit={submit} className="grid gap-4 p-5 sm:grid-cols-[1fr_10rem_12rem_12rem_auto] sm:items-start">
+            <TextField label="Name" required placeholder="github-actions" value={name} onChange={(e) => setName(e.target.value)} />
+            <TextField label="Expires in days" type="number" min={1} max={365} hint="1 to 365. Empty: no expiry." value={days} onChange={(e) => setDays(e.target.value)} />
+            <SelectField label="Project" value={project} onChange={(e) => setProject(e.target.value)} hint="A CI key: one project only.">
+              <option value="">Every project (like me)</option>
+              {choices.map((item) => (
+                <option key={item.slug} value={item.slug}>
+                  {item.name}
+                </option>
+              ))}
+            </SelectField>
+            <SelectField label="Key role" value={role} disabled={!project} onChange={(e) => setRole(e.target.value as ProjectRole | '')} hint="At most your own role.">
+              <option value="">My role</option>
+              <option value="viewer">viewer</option>
+              <option value="reviewer">reviewer</option>
+              <option value="engineer">engineer</option>
+              <option value="lead">lead</option>
+            </SelectField>
+            <div className="sm:pt-[26px]">
+              <Button type="submit" variant="primary" busy={create.isPending}>
+                Create key
+              </Button>
+            </div>
+          </form>
+          {create.error && (
+            <div className="px-5 pb-5">
+              <ErrorState error={create.error} />
+            </div>
+          )}
+        </Card>
       )}
       {created && (
-        <div role="status" className="mx-4 mb-4 rounded-lg border border-pass/40 bg-pass-bg/40 p-4 text-sm">
+        <div role="status" className="eb-pop rounded-[14px] border border-pass-bar/40 bg-pass-bg/40 p-4 text-sm">
           <p className="text-pass">Copy the key now. The server keeps only its hash, so it does not show the key again.</p>
           <div className="mt-2 flex items-center gap-2">
             <Mono className="flex-1 break-all text-ink">{created.key}</Mono>
@@ -119,50 +132,39 @@ function ApiKeys() {
         </div>
       )}
       {list.error ? (
-        <div className="p-4">
-          <ErrorState error={list.error} />
-        </div>
+        <ErrorState error={list.error} />
       ) : list.isPending ? (
         <Spinner />
       ) : list.data.length === 0 ? (
-        <EmptyState title="No API keys." />
+        <Card>
+          <EmptyState title="No API keys." />
+        </Card>
       ) : (
-        <Table>
-          <thead>
-            <tr>
-              <Th>Name</Th>
-              <Th>Prefix</Th>
-              <Th>Project</Th>
-              <Th>Created</Th>
-              <Th>Last used</Th>
-              <Th>Expires</Th>
-              <Th className="w-24">Action</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.data.map((key) => (
-              <tr key={key.prefix}>
-                <Td>{key.name}</Td>
-                <Td>
-                  <Mono>{key.prefix}</Mono>
-                </Td>
-                <Td>{key.project ? `${key.project}${key.role ? ` (${key.role})` : ''}` : 'every project'}</Td>
-                <Td>{formatDate(key.created_at)}</Td>
-                <Td>{key.last_used_at ? formatDate(key.last_used_at) : 'never'}</Td>
-                <Td>{key.revoked_at ? 'revoked' : key.expires_at ? formatDate(key.expires_at) : 'never'}</Td>
-                <Td>
-                  {!key.revoked_at && (
-                    <Button size="sm" variant="ghost" onClick={() => revoke.mutate(key.prefix)} aria-label={`Revoke ${key.name}`}>
-                      Revoke
-                    </Button>
-                  )}
-                </Td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
+        <ul aria-label="Your API keys" className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">
+          {list.data.map((key) => (
+            <li key={key.prefix} className={cn('eb-enter flex flex-col gap-2 rounded-[14px] border border-line bg-surface p-4 backdrop-blur-sm', key.revoked_at && 'opacity-60')}>
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-semibold text-strong">{key.name}</span>
+                <span className="flex-1" />
+                <Tag>{key.role ?? (key.project ? 'my role' : 'like me')}</Tag>
+              </div>
+              <Mono className="text-xs text-ink-muted">{key.prefix}…</Mono>
+              <span className="text-xs text-ink-muted">
+                {key.project ?? 'every project'} · created {formatDate(key.created_at)} · last used {key.last_used_at ? formatDate(key.last_used_at) : 'never'}
+              </span>
+              <div className="mt-auto flex items-center justify-between pt-1 text-xs text-ink-muted">
+                <span>{key.revoked_at ? 'revoked' : key.expires_at ? `expires ${formatDate(key.expires_at)}` : 'no expiry'}</span>
+                {!key.revoked_at && (
+                  <Button size="sm" variant="ghost" onClick={() => revoke.mutate(key.prefix)} aria-label={`Revoke ${key.name}`}>
+                    Revoke
+                  </Button>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
-    </Card>
+    </section>
   );
 }
 

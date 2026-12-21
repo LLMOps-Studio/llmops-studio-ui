@@ -46,7 +46,7 @@ export function HelpPage() {
           <ol className="grid gap-px bg-line md:grid-cols-5">
             {FLOW.map((step, index) => (
               <li key={step.title} className="bg-surface p-4">
-                <Link to={step.to} className="text-sm font-medium text-primary-300 hover:underline">
+                <Link to={step.to} className="text-sm font-medium text-link hover:underline">
                   {index + 1}. {step.title}
                 </Link>
                 <p className="mt-1 text-xs text-ink-muted">{step.text}</p>
@@ -60,7 +60,7 @@ export function HelpPage() {
             <ul className="divide-y divide-line">
               {LABS.filter((lab) => installed.isInstalled(lab.lab)).map((lab) => (
                 <li key={lab.title} className="px-4 py-3">
-                  <Link to={lab.to} className="text-sm font-medium text-primary-300 hover:underline">
+                  <Link to={lab.to} className="text-sm font-medium text-link hover:underline">
                     {lab.title}
                   </Link>
                   <p className="text-xs text-ink-muted">{lab.text}</p>
@@ -68,7 +68,7 @@ export function HelpPage() {
               ))}
             </ul>
             <p className="border-t border-line px-4 py-2 text-xs text-ink-muted">
-              Each lab is also a node in the <Link to="/studio" className="text-primary-300 hover:underline">Workflow Studio</Link>.
+              Each lab is also a node in the <Link to="/studio" className="text-link hover:underline">Workflow Studio</Link>.
             </p>
           </Card>
           <Card>
@@ -95,7 +95,7 @@ export function HelpPage() {
             </p>
             <p>
               The API has Swagger at <Mono>/docs</Mono>: press Authorize and paste an API key from the{' '}
-              <Link to="/access" className="text-primary-300 hover:underline">Access</Link> page.
+              <Link to="/access" className="text-link hover:underline">Access</Link> page.
             </p>
           </div>
         </Card>

@@ -85,7 +85,7 @@ describe('providers', () => {
     stub.install();
     renderRoutes(routes, '/providers');
 
-    const groq = (await screen.findByText('api.groq.com')).closest('tr')!;
+    const groq = (await screen.findByText('api.groq.com')).closest('li')!;
     expect(within(groq).getByText('set (GROQ_API_KEY)')).toBeInTheDocument();
     expect(screen.queryByText(/gsk_/)).not.toBeInTheDocument();
     const main = screen.getByRole('navigation', { name: 'Main' });

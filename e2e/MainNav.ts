@@ -5,6 +5,9 @@ import { expect, type Locator, type Page } from '@playwright/test';
  * group (Gates, Data, Build, Labs, Operate); How to use is in the ? menu.
  */
 export class MainNav {
+  /** The labs open from the cards of the Labs page (Build menu). */
+  static readonly LABS = ['RAG', 'Prompt', 'Schema', 'Memory', 'Review'];
+
   constructor(private readonly page: Page) {}
 
   get bar(): Locator {
@@ -13,9 +16,13 @@ export class MainNav {
 
   /** The link of a page, made visible: opens its group menu when necessary. */
   async link(name: string): Promise<Locator> {
+    if (MainNav.LABS.includes(name)) {
+      await (await this.link('Labs')).click();
+      return this.page.getByRole('link', { name: `Open the ${name} lab` });
+    }
     if (name === 'How to use') {
       await this.page.getByRole('button', { name: 'Help', exact: true }).click();
-      return this.page.getByRole('dialog', { name: 'Help' }).getByRole('link', { name: /How to use/ });
+      return this.page.getByRole('dialog', { name: 'Help' }).getByRole('link', { name: 'Documentation' });
     }
     const direct = this.bar.getByRole('link', { name, exact: true });
     if (await direct.isVisible()) return direct;
@@ -30,10 +37,10 @@ export class MainNav {
     return direct;
   }
 
-  /** The links of one group menu; an empty list when the group is not there. */
-  async linksOf(group: string): Promise<Locator> {
-    const menu = this.bar.getByRole('button', { name: group, exact: true });
-    if ((await menu.count()) > 0 && (await menu.getAttribute('aria-expanded')) !== 'true') await menu.click();
-    return this.bar;
+  /** The Labs page: each running lab has an "Open the <name> lab" link. */
+  async labsPage(): Promise<Page> {
+    await (await this.link('Labs')).click();
+    await expect(this.page.getByRole('heading', { level: 1, name: 'Labs' })).toBeVisible();
+    return this.page;
   }
 }

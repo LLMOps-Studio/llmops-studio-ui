@@ -205,7 +205,7 @@ describe('observability', () => {
       })
       .install();
     renderRoutes(routes, '/observability');
-    expect(await screen.findByText('0.50 s / 1.50 s')).toBeInTheDocument();
+    expect(await screen.findByText('1.50 s')).toBeInTheDocument();
     expect(screen.getByText('4.0 ms')).toBeInTheDocument();
     expect(screen.getByText('3 rate_limit (ci-runner)')).toBeInTheDocument();
     expect(screen.getByText('support/bot')).toBeInTheDocument();

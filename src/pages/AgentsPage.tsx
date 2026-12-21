@@ -29,14 +29,14 @@ export function AgentsPage() {
             <li key={`${agent.project}/${agent.slug}`}>
               <Link
                 to={`/agents/${agent.project}/${agent.slug}`}
-                className="group flex h-full flex-col gap-3 rounded-2xl border border-line bg-surface p-4 transition hover:-translate-y-0.5 hover:border-line-strong hover:shadow-lg"
+                className="group eb-enter flex h-full flex-col gap-3 rounded-[14px] border border-line bg-surface px-5 py-[18px] backdrop-blur-sm transition hover:-translate-y-0.5 hover:border-line-strong hover:shadow-lg"
               >
                 <div className="flex items-start gap-3">
-                  <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary-950 text-xs font-bold text-primary-300 uppercase">
+                  <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-well text-[13px] font-bold text-strong uppercase">
                     {agent.slug.slice(0, 2)}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <Mono className="block truncate text-ink group-hover:text-primary-300">
+                    <Mono className="block truncate text-[15px] font-semibold text-strong group-hover:text-link">
                       {agent.project}/{agent.slug}
                     </Mono>
                     <p className="text-xs text-ink-muted">{agent.type}</p>

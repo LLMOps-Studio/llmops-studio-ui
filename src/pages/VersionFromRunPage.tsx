@@ -52,7 +52,7 @@ export function VersionFromRunPage() {
             <Card>
               <EmptyState title="You cannot add versions to an agent.">
                 An engineer of a team adds versions.{' '}
-                <Link to="/agents" className="text-primary-300">
+                <Link to="/agents" className="text-link">
                   Open Agents
                 </Link>
               </EmptyState>

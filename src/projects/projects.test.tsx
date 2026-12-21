@@ -102,7 +102,7 @@ describe('projects page', () => {
     fetch.install();
     renderRoutes(routes, '/projects?new=1');
 
-    expect(await screen.findByText('lead (personal)', { selector: 'td *' })).toBeInTheDocument();
+    expect(await screen.findByText(/lead \(personal\) ·/)).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText(/Slug/), 'docs-rag');
     await userEvent.type(screen.getByLabelText('Name'), 'Docs RAG');
     await userEvent.selectOptions(screen.getByLabelText('Owner'), 'support');

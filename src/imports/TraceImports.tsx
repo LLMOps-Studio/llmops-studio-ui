@@ -277,7 +277,7 @@ function MappingForm({ detail }: { detail: ImportDetail }) {
                     </Td>
                     {rows.map((row, index) => {
                       const value = row.path ? RecordPath.text(RecordPath.value(record, row.path)) : '';
-                      return <Td key={index}>{value ? <span className="line-clamp-2">{value}</span> : <span className="text-amber-300">empty</span>}</Td>;
+                      return <Td key={index}>{value ? <span className="line-clamp-2">{value}</span> : <span className="text-warn">empty</span>}</Td>;
                     })}
                   </tr>
                 ))}
@@ -323,7 +323,7 @@ function Candidates({ detail, canWrite }: { detail: ImportDetail; canWrite: bool
                   setFilter(item);
                   setChosen(new Set());
                 }}
-                className={cn('rounded-md px-2 py-1 text-xs', filter === item ? 'bg-primary-950 text-primary-100' : 'text-ink-muted hover:text-ink')}
+                className={cn('rounded-md px-2 py-1 text-xs', filter === item ? 'bg-amber-soft text-primary-100' : 'text-ink-muted hover:text-ink')}
               >
                 {item}
               </button>
@@ -414,7 +414,7 @@ function CandidateRow({
               className="h-16 w-full min-w-40 rounded-md border border-line-strong bg-canvas p-1.5 text-sm"
             />
           ) : row.missing.includes(field) ? (
-            <span className="text-amber-300">empty</span>
+            <span className="text-warn">empty</span>
           ) : (
             <span className="line-clamp-3">{RecordPath.text(row.fields[field])}</span>
           )}
@@ -422,7 +422,7 @@ function CandidateRow({
       ))}
       <Td>
         {row.status}
-        {row.missing.length > 0 && pending && <p className="text-xs text-amber-300">fill {row.missing.join(', ')} to accept</p>}
+        {row.missing.length > 0 && pending && <p className="text-xs text-warn">fill {row.missing.join(', ')} to accept</p>}
         {row.reviewed_by && <p className="text-xs text-ink-muted">by {row.reviewed_by}</p>}
       </Td>
       {canWrite && (

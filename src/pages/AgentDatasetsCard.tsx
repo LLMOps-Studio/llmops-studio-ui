@@ -39,7 +39,7 @@ export function AgentDatasetsCard({ agent }: { agent: Agent }) {
               <tr key={use.sha256} className="hover:bg-raised/50">
                 <Td>
                   {use.asset_id !== null && use.asset_id !== undefined ? (
-                    <Link to={`/datasets?tab=dataset&id=${use.asset_id}&v=${use.number}`} className="text-ink hover:text-primary-300">
+                    <Link to={`/datasets?tab=dataset&id=${use.asset_id}&v=${use.number}`} className="text-ink hover:text-link">
                       <Mono>{use.label}</Mono>
                     </Link>
                   ) : (

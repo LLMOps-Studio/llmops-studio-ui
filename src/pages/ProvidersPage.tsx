@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { usePrices, useProviderAccess, useProviders, useSetAllowlist, useSetPrices, useSetProviderAccess } from '../api/queries';
 import type { PriceList, ProviderAccess, ProviderReport, ProviderStatus } from '../api/types';
-import { Button, Card, CardHeader, ErrorState, Mono, PageHeader, Spinner, Table, Td, TextField, Th, useToast } from '../components/ui';
+import { Button, Card, CardHeader, ErrorState, Mono, PageHeader, Spinner, StatusDot, Table, Td, TextField, Th, useToast } from '../components/ui';
 import { Page } from '../layout/AppShell';
 
 /** Providers of the gateway: key status, egress allowlist and token prices. */
@@ -11,7 +11,7 @@ export function ProvidersPage() {
   return (
     <Page>
       <PageHeader title="Providers" description="Model providers of the gateway. API keys stay in the .env file of the platform; this page never shows them." />
-      <div className="space-y-6">
+      <div className="flex flex-col gap-5">
         {providers.error ? <ErrorState error={providers.error} /> : providers.isPending ? <Spinner /> : <EgressCard report={providers.data} />}
         {prices.error ? (
           <ErrorState error={prices.error} />
@@ -48,37 +48,38 @@ function EgressCard({ report }: { report: ProviderReport }) {
   };
 
   return (
-    <Card>
-      <CardHeader
-        title={`Egress mode: ${report.egress_mode}`}
-        actions={
-          <p className="text-xs text-ink-muted">
-            {localOnly
-              ? 'local-only: no request leaves the host, whatever the allowlist. Change EGRESS_MODE in .env to use a remote provider.'
-              : 'A remote provider gets requests only when its host is in the allowlist.'}
-          </p>
-        }
-      />
-      <Table>
-        <thead>
-          <tr>
-            <Th>Provider</Th>
-            <Th>Kind</Th>
-            <Th>Host</Th>
-            <Th>API key</Th>
-            <Th>Requests</Th>
-            <Th />
-          </tr>
-        </thead>
-        <tbody>
-          {report.providers.map((provider) => (
-            <tr key={provider.name}>
-              <Td>
-                <Mono>{provider.name}</Mono>
-              </Td>
-              <Td>{provider.local ? `${provider.kind} (local)` : provider.kind}</Td>
-              <Td>{provider.host ? <Mono>{provider.host}</Mono> : '—'}</Td>
-              <Td>
+    <section aria-label="Providers" className="flex flex-col gap-2.5">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <h2 className="text-[15px] font-semibold text-strong">Providers</h2>
+        <span className="rounded-full bg-amber-soft px-2.5 py-[3px] text-xs font-semibold text-link">egress {report.egress_mode}</span>
+        <p className="text-xs text-ink-muted">
+          {localOnly
+            ? 'local-only: no request leaves the host, whatever the allowlist. Change EGRESS_MODE in .env to use a remote provider.'
+            : 'A remote provider gets requests only when its host is in the allowlist.'}
+        </p>
+      </div>
+      <ul className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">
+        {report.providers.map((provider) => {
+          const state = provider.local ? 'local' : provider.allowed ? 'remote · allowed' : localOnly ? 'remote · blocked by egress' : 'remote · not in the allowlist';
+          const tone = provider.local || provider.allowed ? 'up' : provider.key_env && !provider.key_set ? 'off' : 'warn';
+          return (
+            <li key={provider.name} className="eb-enter flex flex-col gap-2.5 rounded-[14px] border border-line bg-surface p-[18px] backdrop-blur-sm">
+              <div className="flex items-center gap-2">
+                <Mono className="text-base font-semibold text-strong">{provider.name}</Mono>
+                <span className="flex-1" />
+                <StatusDot tone={tone}>{state}</StatusDot>
+              </div>
+              <span className="text-[13px]">
+                {provider.kind}
+                {provider.host && (
+                  <>
+                    {' '}
+                    · <Mono className="text-xs">{provider.host}</Mono>
+                  </>
+                )}
+              </span>
+              <span className="text-xs text-ink-muted">
+                Key:{' '}
                 {provider.key_env ? (
                   provider.key_set ? (
                     <span className="text-pass">set ({provider.key_env})</span>
@@ -86,26 +87,26 @@ function EgressCard({ report }: { report: ProviderReport }) {
                     <span className="text-warn">not set ({provider.key_env})</span>
                   )
                 ) : (
-                  <span className="text-ink-muted">not needed</span>
-                )}
-              </Td>
-              <Td>{provider.allowed ? <span className="text-pass">allowed</span> : <span className="text-ink-muted">blocked</span>}</Td>
-              <Td>
-                {!provider.local && provider.host && (
+                  'not needed'
+                )}{' '}
+                · requests {provider.allowed ? 'allowed' : 'blocked'}
+              </span>
+              {!provider.local && provider.host && (
+                <div className="mt-auto pt-1">
                   <Button size="sm" busy={setAllowlist.isPending} onClick={() => toggle(provider)}>
                     {report.allowlist.includes(provider.host) ? 'Remove from allowlist' : 'Add to allowlist'}
                   </Button>
-                )}
-              </Td>
-            </tr>
-          ))}
-        </tbody>
-      </Table>
-      <div className="max-w-md border-t border-line px-4 py-3">
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <div className="max-w-md">
         <TextField label="Reason (audit log, optional)" value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)} />
         {setAllowlist.error && <ErrorState error={setAllowlist.error} />}
       </div>
-    </Card>
+    </section>
   );
 }
 
@@ -165,7 +166,7 @@ function PricesCard({ providers, prices }: { providers: ProviderStatus[]; prices
                     type="number"
                     min={0}
                     step="any"
-                    className="h-8 w-32 rounded-md border border-line-strong bg-canvas px-2 text-sm text-ink"
+                    className="h-8 w-32 rounded-lg border border-line-strong bg-well px-2 text-sm text-ink"
                     value={draft[provider.name]?.[side] ?? '0'}
                     onChange={(event) =>
                       setDraft((current) => ({

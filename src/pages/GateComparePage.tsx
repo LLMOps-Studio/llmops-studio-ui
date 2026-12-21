@@ -13,7 +13,7 @@ function GateCard({ gate, side }: { gate: GateRun; side: string }) {
   return (
     <Card className="p-4">
       <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">{side}</p>
-      <Link to={`/gates/${gate.id}`} className="mt-1 block font-mono text-ink hover:text-primary-300">
+      <Link to={`/gates/${gate.id}`} className="mt-1 block font-mono text-ink hover:text-link">
         {gate.version}
       </Link>
       <p className="mt-1 flex items-center gap-2 text-xs text-ink-muted">
@@ -38,7 +38,7 @@ export function GateComparePage() {
       {!a || !b ? (
         <Card>
           <EmptyState title="Choose two versions on the page of an agent.">
-            <Link to="/agents" className="text-primary-300">
+            <Link to="/agents" className="text-link">
               Open Agents
             </Link>
           </EmptyState>

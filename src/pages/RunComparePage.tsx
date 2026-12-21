@@ -26,7 +26,7 @@ export function RunComparePage() {
       {!a || !b ? (
         <Card>
           <EmptyState title="Choose two runs on the Runs page.">
-            <Link to="/runs" className="text-primary-300">
+            <Link to="/runs" className="text-link">
               Open Runs
             </Link>
           </EmptyState>
@@ -41,7 +41,7 @@ export function RunComparePage() {
             {([comparison.data.a, comparison.data.b] as RunSummary[]).map((run, index) => (
               <Card key={run.id} className="p-4">
                 <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">{index === 0 ? 'A' : 'B'}</p>
-                <Link to={`/studio?run=${run.id}`} className="mt-1 block font-mono text-ink hover:text-primary-300">
+                <Link to={`/studio?run=${run.id}`} className="mt-1 block font-mono text-ink hover:text-link">
                   {run.workflow_version ?? run.workflow_name}
                 </Link>
                 <p className="mt-1 text-xs text-ink-muted">

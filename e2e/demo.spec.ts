@@ -53,8 +53,9 @@ test.describe('demo script', () => {
 
     await test.step('3. team with a lead and a viewer, new agent and version', async () => {
       await session.open('Teams', 'Teams');
-      await expect(page.getByRole('cell', { name: 'lena', exact: true })).toBeVisible();
-      await expect(page.getByRole('cell', { name: 'vic', exact: true })).toBeVisible();
+      const members = page.getByRole('list', { name: /^Members of / });
+      await expect(members.getByText('lena', { exact: true }).first()).toBeVisible();
+      await expect(members.getByText('vic', { exact: true }).first()).toBeVisible();
       await session.open('Agents', 'Agents');
       await page.getByLabel('Project', { exact: true }).selectOption(TEAM);
       await page.getByLabel('Agent slug').fill(agent);
