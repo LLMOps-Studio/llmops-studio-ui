@@ -13,12 +13,24 @@ import { Theme } from './theme/theme';
 Theme.apply();
 I18n.mark();
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <ToastProvider>
-        <RouterProvider router={router} />
-      </ToastProvider>
-    </QueryClientProvider>
-  </StrictMode>,
-);
+function start(): void {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <ToastProvider>
+          <RouterProvider router={router} />
+        </ToastProvider>
+      </QueryClientProvider>
+    </StrictMode>,
+  );
+}
+
+// The demo build (GitHub Pages) answers the API in the browser with sample data.
+if (import.meta.env.VITE_DEMO === '1') {
+  void import('./demo/DemoApi').then(({ DemoApi }) => {
+    DemoApi.install();
+    start();
+  });
+} else {
+  start();
+}

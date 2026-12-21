@@ -30,7 +30,7 @@ export function CompareVersionsCard({ agent, versions }: { agent: Agent; version
       <SelectField label={label} value={value} onChange={(event) => onChange(Number(event.target.value))}>
         {versions.map((version) => (
           <option key={version.number} value={version.number}>
-            v{version.number} ({version.stage})
+            v{version.number} ({t(version.stage)})
           </option>
         ))}
       </SelectField>

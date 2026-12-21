@@ -1,9 +1,11 @@
+import { t } from '../i18n';
 import type { CheckSummary, FleetEntry, GateSummary, RateSummary } from '../api/types';
 
 const RATE_NAMES: [name: string, label: string][] = [
   ['match', 'Match rate'],
   ['schema_valid', 'Schema compliance'],
   ['json_valid', 'JSON valid'],
+  ['security_recall', 'Security recall'],
 ];
 
 /**
@@ -59,23 +61,23 @@ export class AgentRelease {
   get rate(): { label: string; rate: RateSummary; check: CheckSummary | undefined } | undefined {
     for (const [name, label] of RATE_NAMES) {
       const rate = this.summary?.rates.find((item) => item.name === name);
-      if (rate) return { label, rate, check: this.summary?.checks.find((check) => check.name === name) };
+      if (rate) return { label: t(label), rate, check: this.summary?.checks.find((check) => check.name === name) };
     }
     return undefined;
   }
 
   /** The next thing to do, in a few words. */
   get next(): string {
-    if (!this.head.gate) return 'run a gate';
-    if (this.head.gate.verdict === null) return 'gate running';
-    if (this.candidate && this.head.stage === 'production') return `v${this.candidate.number} is a candidate`;
+    if (!this.head.gate) return t('run a gate');
+    if (this.head.gate.verdict === null) return t('gate running');
+    if (this.candidate && this.head.stage === 'production') return t('v{0} is a candidate', this.candidate.number);
     if (this.head.gate.verdict === 'NOT_ENOUGH_DATA') {
       const check = this.summary?.checks.find((item) => item.n_needed);
-      return check?.n_needed ? `add ${Math.max(0, check.n_needed - check.n)} rows` : 'add rows';
+      return check?.n_needed ? t('add {0} rows', Math.max(0, check.n_needed - check.n)) : t('add rows');
     }
-    if (this.head.gate.verdict === 'FAIL') return 'see why it failed';
-    if (this.head.stage === 'candidate') return 'ready to promote';
-    if (this.head.stage === 'production') return 'in production';
-    return 'make it a candidate';
+    if (this.head.gate.verdict === 'FAIL') return t('see why it failed');
+    if (this.head.stage === 'candidate') return t('ready to promote');
+    if (this.head.stage === 'production') return t('in production');
+    return t('make it a candidate');
   }
 }

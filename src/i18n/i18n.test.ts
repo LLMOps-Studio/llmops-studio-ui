@@ -13,6 +13,6 @@ describe('i18n', () => {
       const names = (text: string) => [...text.matchAll(/\{\w+\}/g)].map((match) => match[0]);
       for (const name of names(turkish)) expect(names(english)).toContain(name);
     }
-    expect(TR['Fleet']).toBe('Filo');
+    expect(TR['Fleet']).toBe('Genel bakış');
   });
 });

@@ -173,17 +173,17 @@ function AgentHeader({ agent, canCreate, canGate, canCompare }: { agent: Agent; 
 function ReleaseFlow({ agent, newest, production }: { agent: Agent; newest: Version; production: Version | undefined }) {
   const decidedBy = newest.decision?.stage === 'candidate' ? newest.decision.by : null;
   const steps = [
-    { name: 'Register', note: `${agent.type} agent`, done: true },
-    { name: 'Version', note: `v${newest.number} · ${newest.spec.model}`, done: true },
-    { name: 'Gate', note: newest.last_gate ? newest.last_gate.replaceAll('_', ' ') : 'no gate yet', done: Boolean(newest.last_gate) },
+    { name: t('Register'), note: t('{0} agent', agent.type), done: true },
+    { name: t('Version'), note: `v${newest.number} · ${newest.spec.model}`, done: true },
+    { name: t('Gate'), note: newest.last_gate ? newest.last_gate.replaceAll('_', ' ') : t('no gate yet'), done: Boolean(newest.last_gate) },
     {
-      name: 'Candidate',
-      note: ['candidate', 'production'].includes(newest.stage) ? (decidedBy ? `made by ${decidedBy}` : 'yes') : 'needs a PASS gate',
+      name: t('Candidate'),
+      note: ['candidate', 'production'].includes(newest.stage) ? (decidedBy ? t('made by {0}', decidedBy) : t('yes')) : t('needs a PASS gate'),
       done: ['candidate', 'production'].includes(newest.stage),
     },
     {
-      name: 'Production',
-      note: newest.stage === 'production' ? 'live' : production ? `v${production.number} is live · needs a lead` : 'needs a lead',
+      name: t('Production'),
+      note: newest.stage === 'production' ? t('live') : production ? t('v{0} is live · needs a lead', production.number) : t('needs a lead'),
       done: newest.stage === 'production',
     },
   ];
@@ -246,7 +246,7 @@ function VersionsCard({ agent, versions, selected, onChoose }: { agent: Agent; v
                 </span>
               </button>
               {version.last_gate ? <VerdictBadge verdict={version.last_gate} /> : <span className="text-xs text-ink-muted">{t('no gate')}</span>}
-              <span className="min-w-[72px] text-xs text-ink-muted">{version.stage}</span>
+              <span className="min-w-[72px] text-xs text-ink-muted">{t(version.stage)}</span>
               {canPromote && version.stage === 'candidate' && version.last_gate === 'PASS' && (
                 <Button size="sm" variant="primary" onClick={() => onChoose(version.number, 'production')}>
                   {t('Promote')}
@@ -268,10 +268,10 @@ function GateSettingsSummary({ agent, onEdit, editing }: { agent: Agent; onEdit:
   const threshold = Object.values(settings?.rates ?? {})[0];
   const margin = settings?.margin ?? view.data?.suite_margin;
   const rows: [string, string][] = [
-    ['Suite', view.data?.suite ?? '–'],
-    ['Dataset', view.data?.dataset ?? 'built-in'],
-    ['Threshold', threshold !== undefined ? String(threshold) : 'suite default'],
-    ['Margin', margin !== undefined && margin !== null ? String(margin) : 'suite default'],
+    [t('Suite'), view.data?.suite ?? '–'],
+    [t('Dataset'), view.data?.dataset ?? t('built-in')],
+    [t('Threshold'), threshold !== undefined ? String(threshold) : t('suite default')],
+    [t('Margin'), margin !== undefined && margin !== null ? String(margin) : t('suite default')],
   ];
   return (
     <Card className="flex flex-col gap-2 px-5 py-[18px]">
@@ -504,7 +504,7 @@ function VersionPanel({
 function DecisionLine({ decision }: { decision: NonNullable<Version['decision']> }) {
   return (
     <p className="text-xs text-ink-soft">
-      {t('Decision:')} <span className="text-ink">{decision.stage}</span> {t('by')} {decision.by ?? t('unknown')} · {formatAgo(decision.at)}
+      {t('Decision:')} <span className="text-ink">{t(decision.stage)}</span> {t('by')} {decision.by ?? t('unknown')} · {formatAgo(decision.at)}
       {decision.override && <span className="ml-2 rounded-full bg-fail-bg px-2 py-0.5 text-[11px] text-fail">{t('admin override')}</span>}
       {decision.reason && <span className="mt-1 block text-ink-muted">“{decision.reason}”</span>}
     </p>
@@ -515,18 +515,18 @@ function DecisionLine({ decision }: { decision: NonNullable<Version['decision']>
 function SpecDiff({ version, production }: { version: Version; production: Version | undefined }) {
   const compare = production && production.number !== version.number ? production : undefined;
   const rows: [string, (spec: Version['spec']) => string][] = [
-    ['Model', (spec) => spec.model],
-    ['Prompt', (spec) => `${spec.prompt.name}@${spec.prompt.version ?? '1'}`],
-    ['Template', (spec) => spec.prompt.template],
-    ['Params', (spec) => JSON.stringify(spec.params ?? {})],
-    ['Tools', (spec) => (spec.tools?.length ? `${spec.tools.length} tools` : 'none')],
-    ['Saved prompt', (spec) => (spec.prompt_ref ? `prompt version #${spec.prompt_ref}` : 'none')],
+    [t('Model'), (spec) => spec.model],
+    [t('Prompt'), (spec) => `${spec.prompt.name}@${spec.prompt.version ?? '1'}`],
+    [t('Template'), (spec) => spec.prompt.template],
+    [t('Params'), (spec) => JSON.stringify(spec.params ?? {})],
+    [t('Tools'), (spec) => (spec.tools?.length ? t('{0} tools', spec.tools.length) : t('none'))],
+    [t('Saved prompt'), (spec) => (spec.prompt_ref ? t('prompt version #{0}', spec.prompt_ref) : t('none'))],
     [
-      'Retrieval',
-      (spec) => (spec.rag ? `chunk ${spec.rag.chunk_size} / overlap ${spec.rag.chunk_overlap} · top ${spec.rag.top_k} · ${spec.rag.embedder}` : 'none'),
+      t('Retrieval'),
+      (spec) => (spec.rag ? t('chunk {0} / overlap {1} · top {2} · {3}', spec.rag.chunk_size, spec.rag.chunk_overlap, spec.rag.top_k, spec.rag.embedder) : t('none')),
     ],
-    ['Corpus', (spec) => (spec.corpus_ref ? `sha ${spec.corpus_ref.slice(0, 12)}` : 'none')],
-    ['Judge', (spec) => spec.judge ?? 'none'],
+    [t('Corpus'), (spec) => (spec.corpus_ref ? t('sha {0}', spec.corpus_ref.slice(0, 12)) : t('none'))],
+    [t('Judge'), (spec) => spec.judge ?? t('none')],
   ];
   return (
     <Table>

@@ -1,4 +1,6 @@
-const DATE = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+import { I18n } from '../i18n';
+
+const DATE = new Intl.DateTimeFormat(I18n.language, { dateStyle: 'medium', timeStyle: 'short' });
 
 export function formatDate(value: string): string {
   return DATE.format(new Date(value));
@@ -20,7 +22,7 @@ export function formatSeconds(seconds: number): string {
   return `${Math.floor(seconds / 60)} m ${Math.round(seconds % 60)} s`;
 }
 
-const RELATIVE = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+const RELATIVE = new Intl.RelativeTimeFormat(I18n.language, { numeric: 'auto' });
 
 /** "5 minutes ago", "yesterday"; dates older than a week in full. */
 export function formatAgo(value: string, now = Date.now()): string {

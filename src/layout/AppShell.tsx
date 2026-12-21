@@ -4,6 +4,7 @@ import { ErrorState, Spinner } from '../components/ui';
 import { ProjectContext } from '../projects/ProjectContext';
 import { useProjectFrame } from '../projects/useProjectFrame';
 import { Aurora } from './Aurora';
+import { DemoNotice } from '../demo/DemoNotice';
 import { TopBar } from './TopBar';
 import { t } from '../i18n';
 
@@ -27,6 +28,7 @@ export function AppShell() {
     <ProjectContext.Provider value={choice}>
       <div className="relative isolate flex min-h-screen flex-col">
         <Aurora />
+        {import.meta.env.VITE_DEMO === '1' && <DemoNotice />}
         <TopBar />
         {/* A new project mounts the page again: no data of the last one stays. */}
         <main key={choice.selected ?? ''} className="flex-1">

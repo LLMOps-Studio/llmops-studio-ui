@@ -430,6 +430,7 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
               nodesDraggable
               deleteKeyCode={readOnly ? null : ['Backspace', 'Delete']}
               colorMode={theme}
+              className="[--xy-background-color:transparent]"
               fitView
               fitViewOptions={{ maxZoom: 1.25, padding: 0.15 }}
               proOptions={{ hideAttribution: true }}

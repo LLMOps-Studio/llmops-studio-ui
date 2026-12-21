@@ -26,7 +26,7 @@ const STAGES: Record<Stage, string> = {
 };
 
 export function StageBadge({ stage }: { stage: Stage }) {
-  return <span className={cn('rounded-md px-2 py-0.5 text-[11px] font-semibold', STAGES[stage])}>{stage}</span>;
+  return <span className={cn('rounded-md px-2 py-0.5 text-[11px] font-semibold', STAGES[stage])}>{t(stage)}</span>;
 }
 
 /** A plain tag on a well (canvas: kind, role, trigger). */

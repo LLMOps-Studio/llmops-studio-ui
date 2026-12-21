@@ -133,16 +133,16 @@ function VerdictReason({ gate }: { gate: GateRun }) {
   const rate = headlineRate(gate.summary, 'match', 'schema_valid', 'json_valid');
   const check = checks.find((item) => item.name === rate?.name);
   let text: string;
-  if (gate.verdict === null) text = 'The gate runs. The page follows its nodes and shows the checks when it ends.';
-  else if (gate.verdict === 'PASS') text = `All ${checks.length} checks passed. The version can go to production.`;
-  else if (gate.verdict === 'ERROR') text = 'The run stopped with an error before the gate node. Look at the failed node below.';
+  if (gate.verdict === null) text = t('The gate runs. The page follows its nodes and shows the checks when it ends.');
+  else if (gate.verdict === 'PASS') text = t('All {0} checks passed. The version can go to production.', checks.length);
+  else if (gate.verdict === 'ERROR') text = t('The run stopped with an error before the gate node. Look at the failed node below.');
   else {
     const bound =
       rate && check?.threshold !== null && check?.threshold !== undefined && rate.lower < check.threshold
-        ? `The lower bound ${rate.lower.toFixed(2)} is below ${check.threshold.toFixed(2)}. `
+        ? t('The lower bound {0} is below {1}. ', rate.lower.toFixed(2), check.threshold.toFixed(2))
         : '';
-    const more = short?.n_needed ? `${short.n} items are not enough to prove the rate: about ${short.n_needed} items would be needed. ` : '';
-    text = `${bound}${more}${failed.length} of ${checks.length} checks did not pass: ${failed.map((item) => metricLabel(item.name)).join(', ')}. Promotion to production is blocked.`;
+    const more = short?.n_needed ? t('{0} items are not enough to prove the rate: about {1} items would be needed. ', short.n, short.n_needed) : '';
+    text = t('{0}{1}{2} of {3} checks did not pass: {4}. Promotion to production is blocked.', bound, more, failed.length, checks.length, failed.map((item) => metricLabel(item.name)).join(', '));
   }
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-[10px] bg-amber-soft px-3 py-2.5 text-[13px] leading-normal">

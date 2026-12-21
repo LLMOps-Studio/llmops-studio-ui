@@ -108,7 +108,7 @@ function AgentCard({ agent, showProject }: { agent: AgentRelease; showProject: b
             <span className="truncate text-[15px] font-semibold text-strong">{head.agent}</span>
             <span className="truncate text-xs text-ink-muted">
               {showProject && <>{head.project} · </>}
-              {head.agent_type} · {head.stage === 'production' ? t('production') : head.stage} <Mono className="text-xs">v{head.number}</Mono>
+              {head.agent_type} · {t(head.stage)} <Mono className="text-xs">v{head.number}</Mono>
             </span>
           </div>
           <span className="flex-1" />
