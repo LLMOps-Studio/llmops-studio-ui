@@ -45,6 +45,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/projects/{slug}/quota": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Quota
+         * @description Set the daily model requests and tokens of a project; null: no
+         *     limit. Platform admin only (audit: quota.set).
+         */
+        put: operations["set_quota_api_v1_admin_projects__slug__quota_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/provider-access": {
         parameters: {
             query?: never;
@@ -558,7 +579,10 @@ export interface paths {
          * Fleet
          * @description Production and candidate versions of the agents the user can read,
          *     each with its latest gate run and its figures. ``?project=`` shows
-         *     one project; without it (or ``*``), every project.
+         *     one project; without it (or ``*``), every project. ``agent_type``
+         *     and ``verdict`` (PASS, FAIL, ERROR, ``none``) filter the entries;
+         *     ``offset`` and ``limit`` give one page, and the X-Total-Count header
+         *     the count of all matching entries.
          */
         get: operations["fleet_api_v1_fleet_get"];
         put?: never;
@@ -976,6 +1000,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{slug}/quota": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Quota
+         * @description The limits of a project and its use today (UTC).
+         */
+        get: operations["quota_api_v1_projects__slug__quota_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/prompts": {
         parameters: {
             query?: never;
@@ -1080,6 +1124,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/revalidation/nights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Nights
+         * @description The last nightly checks, newest first. The counts include only
+         *     the projects whose gates the user reads.
+         */
+        get: operations["nights_api_v1_revalidation_nights_get"];
+        put?: never;
+        /**
+         * Start
+         * @description Run the nightly check now (platform admin). The gates that it
+         *     starts run in the background; their verdicts appear in the report.
+         */
+        post: operations["start_api_v1_revalidation_nights_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revalidation/nights/{night_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report
+         * @description One check: for each production version the gate that ran and
+         *     why, or why the last result stays.
+         */
+        get: operations["report_api_v1_revalidation_nights__night_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/revalidation/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview
+         * @description Production versions whose inputs differ now from their last
+         *     gate (the next check runs them). ``?project=`` shows one project.
+         */
+        get: operations["preview_api_v1_revalidation_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/runs": {
         parameters: {
             query?: never;
@@ -1119,6 +1231,27 @@ export interface paths {
          *     same id, and the rates, latency and lab numbers of their outputs.
          */
         get: operations["compare_api_v1_runs_compare_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Queue
+         * @description Queued runs of ``?project=`` (without it, of every project that
+         *     the user reads) with their place in the whole queue.
+         */
+        get: operations["queue_api_v1_runs_queue_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1927,10 +2060,7 @@ export interface components {
         };
         /** Body_add_file_api_v1_assets__asset_id__versions_post */
         Body_add_file_api_v1_assets__asset_id__versions_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
             /**
              * Note
@@ -1947,10 +2077,7 @@ export interface components {
              * @default
              */
             description: string;
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
             kind: components["schemas"]["AssetKind"];
             /** Name */
@@ -1960,10 +2087,7 @@ export interface components {
         };
         /** Body_create_api_v1_imports_post */
         Body_create_api_v1_imports_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
             format: components["schemas"]["TraceFormat"];
         };
@@ -2185,6 +2309,8 @@ export interface components {
         GateRunRecord: {
             /** Baseline */
             baseline: string | null;
+            /** Changes */
+            changes?: components["schemas"]["InputChange"][] | null;
             /**
              * Created At
              * Format: date-time
@@ -2207,6 +2333,8 @@ export interface components {
             /** Suite Hash */
             suite_hash: string;
             summary?: components["schemas"]["GateSummary"] | null;
+            /** @default manual */
+            trigger: components["schemas"]["GateTrigger"];
             usage?: components["schemas"]["RunUsage"] | null;
             /** Verdict */
             verdict: string | null;
@@ -2219,6 +2347,8 @@ export interface components {
          *     the gate stricter: a threshold that loosens the suite is refused.
          */
         GateSettings: {
+            /** Dataset */
+            dataset?: string | null;
             /** Dataset Version Id */
             dataset_version_id?: number | null;
             /** Margin */
@@ -2264,6 +2394,12 @@ export interface components {
             /** Rates */
             rates: components["schemas"]["RateSummary"][];
         };
+        /**
+         * GateTrigger
+         * @description Who started a gate.
+         * @enum {string}
+         */
+        GateTrigger: "manual" | "ci" | "nightly";
         /** GatewayStatus */
         GatewayStatus: {
             /** Egress Mode */
@@ -2384,6 +2520,18 @@ export interface components {
             sha256: string;
             /** Skipped */
             skipped: number;
+        };
+        /**
+         * InputChange
+         * @description One input of a gate that differs from the last gate of the version.
+         */
+        InputChange: {
+            /** After */
+            after: string | null;
+            /** Before */
+            before: string | null;
+            /** Field */
+            field: string;
         };
         /** LabStatus */
         LabStatus: {
@@ -2563,6 +2711,44 @@ export interface components {
              */
             provider: string;
         };
+        /** NightReport */
+        NightReport: {
+            /** Entries */
+            entries: components["schemas"]["RevalidationEntry"][];
+            /** Errors */
+            errors: number;
+            /** Id */
+            id: number;
+            /** Ran */
+            ran: number;
+            /** Skipped */
+            skipped: number;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Started By */
+            started_by: string | null;
+        };
+        /** NightSummary */
+        NightSummary: {
+            /** Errors */
+            errors: number;
+            /** Id */
+            id: number;
+            /** Ran */
+            ran: number;
+            /** Skipped */
+            skipped: number;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Started By */
+            started_by: string | null;
+        };
         /**
          * NodeDescription
          * @description A node type as ``GET /api/v1/nodes`` gives it: the spec and the JSON
@@ -2714,6 +2900,20 @@ export interface components {
              */
             margin: number;
         };
+        /**
+         * PendingChange
+         * @description A production version whose inputs differ now from its last gate.
+         */
+        PendingChange: {
+            /** Changes */
+            changes: components["schemas"]["InputChange"][] | null;
+            /** Project */
+            project: string;
+            /** Suite */
+            suite: string;
+            /** Version */
+            version: string;
+        };
         /** Port */
         Port: {
             /**
@@ -2797,6 +2997,27 @@ export interface components {
         /** ProjectMemberSet */
         ProjectMemberSet: {
             role: components["schemas"]["ProjectRole"];
+        };
+        /**
+         * ProjectQuota
+         * @description The limits of a project and its use today (UTC).
+         */
+        ProjectQuota: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Project */
+            project: string;
+            /** Requests Per Day */
+            requests_per_day?: number | null;
+            /** Requests Today */
+            requests_today: number;
+            /** Tokens Per Day */
+            tokens_per_day?: number | null;
+            /** Tokens Today */
+            tokens_today: number;
         };
         /** ProjectRecord */
         ProjectRecord: {
@@ -3098,6 +3319,36 @@ export interface components {
             name: string;
         };
         /**
+         * QueuedRun
+         * @description A run that waits for a free place; position 1 starts next (the
+         *     order can change: the queue gives each project its turn).
+         */
+        QueuedRun: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Position */
+            position: number;
+            /** Project */
+            project: string;
+            /** Run Id */
+            run_id: string;
+            /** Workflow */
+            workflow: string;
+        };
+        /**
+         * QuotaSettings
+         * @description The daily limits of a project. None: no limit.
+         */
+        QuotaSettings: {
+            /** Requests Per Day */
+            requests_per_day?: number | null;
+            /** Tokens Per Day */
+            tokens_per_day?: number | null;
+        };
+        /**
          * RagSpec
          * @description Retrieval settings of a RAG agent version.
          */
@@ -3185,6 +3436,27 @@ export interface components {
             /** Upstream */
             upstream?: string | null;
         };
+        /** RevalidationEntry */
+        RevalidationEntry: {
+            /** Changes */
+            changes?: components["schemas"]["InputChange"][] | null;
+            /** Gate Id */
+            gate_id?: number | null;
+            outcome: components["schemas"]["RevalidationOutcome"];
+            /** Project */
+            project: string;
+            /** Reason */
+            reason: string;
+            /** Verdict */
+            verdict?: string | null;
+            /** Version */
+            version: string;
+        };
+        /**
+         * RevalidationOutcome
+         * @enum {string}
+         */
+        RevalidationOutcome: "ran" | "skipped" | "error";
         /**
          * Role
          * @description A role in a team. A team lead is a lead in every project of the team.
@@ -3287,7 +3559,7 @@ export interface components {
          * RunStatus
          * @enum {string}
          */
-        RunStatus: "running" | "succeeded" | "failed";
+        RunStatus: "queued" | "running" | "succeeded" | "failed";
         /** RunSummary */
         RunSummary: {
             /**
@@ -3680,7 +3952,7 @@ export interface components {
         VersionSpec: {
             /**
              * Corpus Ref
-             * @description sha256 of the corpus version
+             * @description sha256 of one corpus version, or the name of a corpus: the gate then reads its official version, else its latest
              */
             corpus_ref?: string | null;
             /**
@@ -3999,6 +4271,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PriceList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_quota_api_v1_admin_projects__slug__quota_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuotaSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectQuota"];
                 };
             };
             /** @description Validation Error */
@@ -5020,6 +5327,10 @@ export interface operations {
         parameters: {
             query?: {
                 project?: string | null;
+                agent_type?: components["schemas"]["AgentType"] | null;
+                verdict?: string | null;
+                offset?: number;
+                limit?: number;
             };
             header?: never;
             path?: never;
@@ -5848,6 +6159,37 @@ export interface operations {
             };
         };
     };
+    quota_api_v1_projects__slug__quota_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectQuota"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_prompts_api_v1_prompts_get: {
         parameters: {
             query?: {
@@ -6045,6 +6387,119 @@ export interface operations {
             };
         };
     };
+    nights_api_v1_revalidation_nights_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NightSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_api_v1_revalidation_nights_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NightReport"];
+                };
+            };
+        };
+    };
+    report_api_v1_revalidation_nights__night_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                night_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NightReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_v1_revalidation_preview_get: {
+        parameters: {
+            query?: {
+                project?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingChange"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_runs_api_v1_runs_get: {
         parameters: {
             query?: {
@@ -6132,6 +6587,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunComparison"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    queue_api_v1_runs_queue_get: {
+        parameters: {
+            query?: {
+                project?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueuedRun"][];
                 };
             };
             /** @description Validation Error */

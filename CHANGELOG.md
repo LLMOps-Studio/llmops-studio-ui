@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0 (Stage 4: fleet, run queue and project quotas)
+
+### Added
+- Gate runs page: the **Nightly** tab with the affected versions, the checks and their reports. An admin can start a check.
+- Gate page: the trigger (`manual`, `ci`, `nightly`) and the changed inputs. A waiting gate shows its place in the queue.
+- Runs page: the queue card and the place of each queued run.
+- Projects page: the model-use panel (requests and tokens today, daily limits). An admin edits the limits.
+- Fleet page: filters for project, agent type and verdict, and pages.
+- Gate settings: "Official, else latest" uses the dataset by name.
+- Playwright: `e2e/stage4.spec.ts` (S10, S15-3, S16, queue, quota).
+
 ## 0.3.0 (Stage 3: teams, projects and project roles)
 
 ### Added

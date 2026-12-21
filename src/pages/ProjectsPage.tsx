@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, History, Pencil, Users } from 'lucide-react';
+import { Archive, ArchiveRestore, Gauge, History, Pencil, Users } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { useCreateProject, useProjects, useTeams, useUpdateProject } from '../api/queries';
@@ -7,6 +7,7 @@ import { useAccess } from '../auth/session';
 import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, PageHeader, SelectField, Spinner, Table, Td, TextField, Th, useToast } from '../components/ui';
 import { Page } from '../layout/AppShell';
 import { useProjectChoice } from '../projects/ProjectContext';
+import { ProjectQuotaCard } from '../projects/ProjectQuotaCard';
 import { ProjectActivityCard, ProjectMembersCard } from '../projects/ProjectTeamCards';
 
 const SLUG = '[a-z0-9][a-z0-9-]*';
@@ -71,8 +72,8 @@ function ProjectRow({ project }: { project: Project }) {
   const update = useUpdateProject();
   const toast = useToast();
   const [editing, setEditing] = useState(false);
-  const [panel, setPanel] = useState<'members' | 'activity' | null>(null);
-  const toggle = (next: 'members' | 'activity') => setPanel(panel === next ? null : next);
+  const [panel, setPanel] = useState<'members' | 'activity' | 'quota' | null>(null);
+  const toggle = (next: 'members' | 'activity' | 'quota') => setPanel(panel === next ? null : next);
   const [name, setName] = useState(project.name);
   const [description, setDescription] = useState(project.description);
   const canEdit = access?.canIn('project.write', project.team ?? null, project.slug) ?? false;
@@ -126,6 +127,11 @@ function ProjectRow({ project }: { project: Project }) {
       <Td>{project.counts.workflows}</Td>
       <Td>
         <div className="flex justify-end gap-1">
+          {project.member && (
+            <Button size="sm" variant="ghost" onClick={() => toggle('quota')} aria-label={`Model use of ${project.name}`} aria-expanded={panel === 'quota'}>
+              <Gauge aria-hidden className="size-4" />
+            </Button>
+          )}
           {project.kind === 'team' && project.member && (
             <>
               <Button size="sm" variant="ghost" onClick={() => toggle('members')} aria-label={`Members of ${project.name}`} aria-expanded={panel === 'members'}>
@@ -152,7 +158,13 @@ function ProjectRow({ project }: { project: Project }) {
       {panel && (
         <tr>
           <td colSpan={8} className="px-3 pb-3">
-            {panel === 'members' ? <ProjectMembersCard project={project} /> : <ProjectActivityCard project={project} />}
+            {panel === 'members' ? (
+              <ProjectMembersCard project={project} />
+            ) : panel === 'quota' ? (
+              <ProjectQuotaCard project={project} />
+            ) : (
+              <ProjectActivityCard project={project} />
+            )}
           </td>
         </tr>
       )}

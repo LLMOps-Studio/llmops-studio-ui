@@ -1,17 +1,53 @@
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useRecentGates } from '../api/queries';
 import { Card, EmptyState, ErrorState, Mono, PageHeader, Spinner, Table, Td, Th, VerdictBadge } from '../components/ui';
 import { Page } from '../layout/AppShell';
 import { formatAgo, suiteName } from '../lib/format';
+import { cn } from '../lib/utils';
+import { NightlyChecks } from './NightlyChecks';
+
+type Tab = 'runs' | 'nightly';
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'runs', label: 'Gate runs' },
+  { id: 'nightly', label: 'Nightly' },
+];
 
 export function GateRunsPage() {
-  const gates = useRecentGates(100);
+  const [params, setParams] = useSearchParams();
+  const tab: Tab = params.get('tab') === 'nightly' ? 'nightly' : 'runs';
   return (
     <Page>
       <PageHeader
         title="Gate runs"
         description="The newest release gates of your teams. A gate runs a suite against a version and compares it with production."
       />
+      <div role="tablist" aria-label="Gate views" className="mb-6 flex gap-1 border-b border-line">
+        {TABS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === item.id}
+            onClick={() => setParams(item.id === 'runs' ? {} : { tab: item.id })}
+            className={cn(
+              '-mb-px border-b-2 px-4 py-2 text-sm',
+              tab === item.id ? 'border-primary-400 text-ink' : 'border-transparent text-ink-muted hover:text-ink',
+            )}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+      {tab === 'nightly' ? <NightlyChecks /> : <RecentGates />}
+    </Page>
+  );
+}
+
+function RecentGates() {
+  const gates = useRecentGates(100);
+  return (
+    <>
       {gates.error ? (
         <ErrorState error={gates.error} />
       ) : gates.isPending ? (
@@ -62,6 +98,6 @@ export function GateRunsPage() {
           </Table>
         </Card>
       )}
-    </Page>
+    </>
   );
 }
