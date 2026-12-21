@@ -54,7 +54,7 @@ describe('sign-in', () => {
   });
 
   it('signs in and returns to the page the user asked for', async () => {
-    window.localStorage.setItem('llmops.help.seen.admin', '1');
+    window.localStorage.setItem('evenbeam.help.seen.admin', '1');
     const stub = new FetchStub()
       .on('GET', '/api/v1/me', 401, { error: { code: 'unauthenticated', message: 'Sign in' } })
       .on('POST', '/api/v1/auth/login', 200, ME);

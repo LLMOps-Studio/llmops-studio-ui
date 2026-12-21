@@ -1,5 +1,4 @@
 import {
-  Activity,
   Boxes,
   BookOpen,
   Database,
@@ -86,4 +85,3 @@ export const NAVIGATION: NavGroup[] = [
 ];
 
 export const HOME_PATH = '/fleet';
-export const BRAND_ICON = Activity;

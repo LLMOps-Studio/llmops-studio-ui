@@ -1,18 +1,18 @@
 import { NavLink } from 'react-router';
 import { useAccess } from '../auth/session';
+import { BrandMark } from '../components/ui';
 import { useInstalledLabs } from '../labs/installed';
 import { cn } from '../lib/utils';
-import { BRAND_ICON, NAVIGATION } from './navigation';
+import { NAVIGATION } from './navigation';
 
 export function Sidebar() {
   const access = useAccess();
   const labs = useInstalledLabs();
-  const Brand = BRAND_ICON;
   return (
     <aside className="flex w-60 shrink-0 flex-col border-r border-line bg-canvas">
       <div className="flex h-14 items-center gap-2 px-4">
-        <Brand aria-hidden className="size-5 text-primary-400" />
-        <span className="text-sm font-semibold tracking-tight">LLMOps Studio</span>
+        <BrandMark className="size-5" />
+        <span className="text-sm font-semibold tracking-tight">Evenbeam</span>
       </div>
       <nav aria-label="Main" className="flex-1 space-y-5 overflow-y-auto px-3 py-2">
         {NAVIGATION.map((group) => {

@@ -8,7 +8,7 @@ import { GateRows } from './GateRows';
  * datasets, and golden set rows from trace files. Run it after
  * demo.spec.ts: N6 reads the demo team's agent.
  *
- * E2E_PLATFORM_DIR (the llmops-platform folder) also runs the llmops CLI in
+ * E2E_PLATFORM_DIR (the evenbeam-platform folder) also runs the evenbeam CLI in
  * the studio-core container (N6); COMPOSE_PROJECT_NAME selects the stack.
  */
 const ADMIN = process.env.E2E_USERNAME ?? 'admin';
@@ -485,7 +485,7 @@ test.describe('stage 2 acceptance', () => {
       await session.openVersion('support', 'refund-bot', 2);
     });
 
-    await test.step('the llmops CLI: team/agent@vN and agent@vN --project', async () => {
+    await test.step('the evenbeam CLI: team/agent@vN and agent@vN --project', async () => {
       test.skip(!PLATFORM_DIR, 'Set E2E_PLATFORM_DIR to run the CLI in the studio-core container.');
       const key = await api.post('/api/v1/me/api-keys', { name: `e2e-cli-${STAMP}`, expires_in_days: 1 });
       try {
@@ -502,10 +502,10 @@ test.describe('stage 2 acceptance', () => {
   });
 });
 
-/** ``llmops gate`` in the studio-core container of the stack under test. */
+/** ``evenbeam gate`` in the studio-core container of the stack under test. */
 class CliRun {
   static gate(key: string, target: string[]): { status: number; stdout: string; stderr: string } {
-    const args = ['compose', 'exec', '-T', '-e', `STUDIO_API_KEY=${key}`, 'studio-core', 'llmops', 'gate', ...target, '--format', 'json'];
+    const args = ['compose', 'exec', '-T', '-e', `STUDIO_API_KEY=${key}`, 'studio-core', 'evenbeam', 'gate', ...target, '--format', 'json'];
     try {
       const stdout = execFileSync('docker', args, { cwd: PLATFORM_DIR, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'], timeout: GATE_TIMEOUT_MS });
       return { status: 0, stdout, stderr: '' };

@@ -69,7 +69,7 @@ describe('project frame', () => {
 
     expect(await screen.findByRole('button', { name: 'Project: Support' })).toBeInTheDocument();
     expect(new URLSearchParams(router.state.location.search).get('project')).toBe('support');
-    expect(window.localStorage.getItem('llmops.project.lead')).toBe('support');
+    expect(window.localStorage.getItem('evenbeam.project.lead')).toBe('support');
   });
 
   it('a page that loads while the project is put in the URL still opens', async () => {

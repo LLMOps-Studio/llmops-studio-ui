@@ -54,7 +54,7 @@ function RecentGates() {
         <Spinner />
       ) : gates.data.length === 0 ? (
         <Card>
-          <EmptyState title="No gate runs yet.">Start a gate from the page of an agent version, from CI or with the llmops CLI.</EmptyState>
+          <EmptyState title="No gate runs yet.">Start a gate from the page of an agent version, from CI or with the evenbeam CLI.</EmptyState>
         </Card>
       ) : (
         <Card>

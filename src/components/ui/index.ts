@@ -1,4 +1,5 @@
 export { VerdictBadge, StageBadge } from './Badge';
+export { BrandMark } from './BrandMark';
 export { Button } from './Button';
 export { Card, CardHeader } from './Card';
 export { SelectField, TextAreaField, TextField } from './Field';

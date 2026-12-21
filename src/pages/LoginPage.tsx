@@ -1,9 +1,8 @@
-import { Activity } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { ApiError } from '../api/errors';
 import { useLogin, useMe } from '../auth/session';
-import { Button, TextField } from '../components/ui';
+import { BrandMark, Button, TextField } from '../components/ui';
 import { HOME_PATH } from '../layout/navigation';
 
 export function LoginPage() {
@@ -17,7 +16,7 @@ export function LoginPage() {
   const target = (location.state as { from?: string } | null)?.from ?? HOME_PATH;
   // The first sign-in of a user in this browser opens How to use once.
   if (me && login.isSuccess && firstSignIn.current === null) {
-    const seen = `llmops.help.seen.${me.username}`;
+    const seen = `evenbeam.help.seen.${me.username}`;
     firstSignIn.current = window.localStorage.getItem(seen) === null;
     window.localStorage.setItem(seen, '1');
   }
@@ -41,8 +40,8 @@ export function LoginPage() {
     <main className="grid min-h-screen place-items-center px-4">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex items-center gap-2">
-          <Activity aria-hidden className="size-5 text-primary-400" />
-          <span className="font-semibold">LLMOps Studio</span>
+          <BrandMark className="size-5" />
+          <span className="font-semibold">Evenbeam</span>
         </div>
         <form onSubmit={submit} className="space-y-4 rounded-xl border border-line bg-surface p-6">
           <h1 className="text-lg font-semibold">Sign in</h1>

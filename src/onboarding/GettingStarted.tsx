@@ -12,7 +12,7 @@ interface Step {
   done: boolean;
 }
 
-const HIDDEN_KEY = 'llmops.getting-started.hidden';
+const HIDDEN_KEY = 'evenbeam.getting-started.hidden';
 
 /**
  * The first five steps of a release, each ticked from real data. It shows

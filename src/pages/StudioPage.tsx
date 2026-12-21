@@ -32,7 +32,7 @@ import { useDebounced } from '../studio/useDebounced';
 import { WorkflowGraph } from '../studio/WorkflowGraph';
 
 const NODE_TYPES = { studio: StudioNodeCard };
-const DRAFT_KEY = 'llmops.studio.draft';
+const DRAFT_KEY = 'evenbeam.studio.draft';
 
 export function StudioPage() {
   const specs = useNodeSpecs();

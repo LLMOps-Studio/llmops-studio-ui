@@ -6,7 +6,7 @@ import { Page } from '../layout/AppShell';
 const FLOW: { title: string; text: string; to: string }[] = [
   { title: 'Team', text: 'An admin creates a team and adds members as viewer, engineer or lead.', to: '/teams' },
   { title: 'Agent', text: 'A lead registers an agent. Its type (chat, extraction, rag) picks the gate suite.', to: '/agents' },
-  { title: 'Version', text: 'A version is a model plus a prompt, pushed from the UI, the API or the llmops CLI. It never changes.', to: '/agents' },
+  { title: 'Version', text: 'A version is a model plus a prompt, pushed from the UI, the API or the evenbeam CLI. It never changes.', to: '/agents' },
   { title: 'Gate', text: 'The gate runs the version on the suite dataset and checks each rate by its 95% lower bound.', to: '/gates' },
   { title: 'Promotion', text: 'A lead promotes a version with a PASS gate. A FAIL or NOT_ENOUGH_DATA gate blocks it.', to: '/fleet' },
 ];
@@ -39,7 +39,7 @@ export function HelpPage() {
   const installed = useInstalledLabs();
   return (
     <Page>
-      <PageHeader title="How to use" description="LLMOps Studio decides if an agent version is ready for production, with numbers you can check." />
+      <PageHeader title="How to use" description="Evenbeam decides if an agent version is ready for production, with numbers you can check." />
       <div className="space-y-6">
         <Card>
           <CardHeader title="The release flow" />
@@ -87,11 +87,11 @@ export function HelpPage() {
           <CardHeader title="Sample data and CI" />
           <div className="space-y-2 p-4 text-sm text-ink-soft">
             <p>
-              <Mono>make demo</Mono> in llmops-platform adds the team <Mono>support</Mono>, a lead (<Mono>lena</Mono>), a viewer (<Mono>vic</Mono>) and{' '}
+              <Mono>make demo</Mono> in evenbeam-platform adds the team <Mono>support</Mono>, a lead (<Mono>lena</Mono>), a viewer (<Mono>vic</Mono>) and{' '}
               <Mono>refund-bot</Mono> with two versions: v1 has a weak prompt, v2 states the policy in steps. Run the gate on both and compare.
             </p>
             <p>
-              In CI: <Mono>llmops gate support/refund-bot --spec agent.yaml --suite chat</Mono>. Exit code 0 is PASS; 1 is FAIL or NOT_ENOUGH_DATA.
+              In CI: <Mono>evenbeam gate support/refund-bot --spec agent.yaml --suite chat</Mono>. Exit code 0 is PASS; 1 is FAIL or NOT_ENOUGH_DATA.
             </p>
             <p>
               The API has Swagger at <Mono>/docs</Mono>: press Authorize and paste an API key from the{' '}

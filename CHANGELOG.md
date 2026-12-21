@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- Renamed to Evenbeam: the repository and the npm package are `evenbeam-ui` (was `llmops-studio-ui`). The Evenbeam mark and favicon replace the old icon. Browser storage keys start with `evenbeam.` (was `llmops.`), so the saved project choice and the studio draft start again one time.
+
 ## 0.4.0 (Stage 4: fleet, run queue and project quotas)
 
 ### Added

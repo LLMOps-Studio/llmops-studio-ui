@@ -1,6 +1,15 @@
-# LLMOps Studio UI
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/evenbeam/evenbeam/main/docs/brand/evenbeam-logo-dark.svg">
+    <img alt="Evenbeam" src="https://raw.githubusercontent.com/evenbeam/evenbeam/main/docs/brand/evenbeam-logo.svg" height="72">
+  </picture>
+</p>
 
-> Part of **[LLMOps Studio](https://github.com/LLMOps-Studio/llmops-platform)**: an on-prem station that measures LLM reliability with statistics and blocks bad releases in CI.
+# Evenbeam UI
+
+> Part of **[Evenbeam](https://github.com/evenbeam/evenbeam)**: open-source platform to build, evaluate and safely ship LLM agents.
+
+_Formerly llmops-studio-ui._
 
 **The web interface: the fleet of agent versions, release gates with their statistics, and a workflow canvas.**
 
@@ -58,7 +67,7 @@ The header shows the gateway status, the egress mode and the run queue.
 The platform stack serves the UI on `http://localhost:5173`:
 
 ```bash
-cd ../llmops-platform
+cd ../evenbeam-platform
 make up
 ```
 
@@ -69,7 +78,7 @@ npm install
 STUDIO_API_PROXY=http://localhost:8000 npm run dev   # http://localhost:3000
 ```
 
-The dev server sends `/api` to studio-core, thus the session cookie stays on one origin. Start studio-core first. See the [studio README](https://github.com/LLMOps-Studio/llmops-studio#quick-start).
+The dev server sends `/api` to studio-core, thus the session cookie stays on one origin. Start studio-core first. See the [studio README](https://github.com/evenbeam/evenbeam#quick-start).
 
 | Command | Function |
 |---|---|
@@ -87,8 +96,8 @@ The dev server sends `/api` to studio-core, thus the session cookie stays on one
 When the API of studio-core changes, update the types:
 
 ```bash
-cd ../llmops-studio && python -m llmops_studio.openapi ../llmops-studio-ui/api/openapi.json
-cd ../llmops-studio-ui && npm run gen:api
+cd ../evenbeam && python -m evenbeam.openapi ../evenbeam-ui/api/openapi.json
+cd ../evenbeam-ui && npm run gen:api
 ```
 
 ## Workflow Studio
@@ -98,7 +107,7 @@ cd ../llmops-studio-ui && npm run gen:api
 - The inspector makes the config form from the JSON Schema of the node config: text, numbers, booleans, enums, lists (one item for each line) and JSON for other shapes.
 - `POST /api/v1/workflows/validate` checks the graph 400 ms after each change. The issues show on their nodes.
 - **Run** starts the workflow. The nodes show their status, and the log shows the events.
-- **Export YAML** writes the file format of the `llmops` CLI. **Import YAML** reads it and puts the nodes in columns by their depth.
+- **Export YAML** writes the file format of the `evenbeam` CLI. **Import YAML** reads it and puts the nodes in columns by their depth.
 - The browser keeps the last workflow between visits.
 
 ## Configuration
@@ -121,7 +130,7 @@ The tests use jsdom and a fetch stub (`src/test/render.tsx`). They need no backe
 
 ## End-to-end demo
 
-`e2e/demo.spec.ts` runs the demo script of [llmops-platform/docs/demo.md](https://github.com/LLMOps-Studio/llmops-platform/blob/main/docs/demo.md) in a browser:
+`e2e/demo.spec.ts` runs the demo script of [evenbeam-platform/docs/demo.md](https://github.com/evenbeam/evenbeam-platform/blob/main/docs/demo.md) in a browser:
 
 1. Sign in as the admin; the getting-started list and the help page.
 2. The team with its lead and viewer; register an agent and create a version.
@@ -137,11 +146,11 @@ The tests use jsdom and a fetch stub (`src/test/render.tsx`). They need no backe
 The test needs the full stack with the demo data:
 
 ```bash
-cd ../llmops-platform && make up && make demo
-cd ../llmops-studio-ui
+cd ../evenbeam-platform && make up && make demo
+cd ../evenbeam-ui
 npx playwright install chromium
 E2E_BASE_URL=http://localhost:5173 E2E_REAL=1 \
-  E2E_PASSWORD=$(sed -n 's/^STUDIO_ADMIN_PASSWORD=//p' ../llmops-platform/secrets/studio.env) \
+  E2E_PASSWORD=$(sed -n 's/^STUDIO_ADMIN_PASSWORD=//p' ../evenbeam-platform/secrets/studio.env) \
   npm run e2e
 ```
 

@@ -63,7 +63,7 @@ export function AgentDetailPage() {
         <div className="space-y-6">
           <Card>
             <EmptyState title="No versions yet.">
-              {canCreate ? 'Next step: create the first version below.' : 'An engineer of the team adds versions here or with the llmops CLI.'}
+              {canCreate ? 'Next step: create the first version below.' : 'An engineer of the team adds versions here or with the evenbeam CLI.'}
             </EmptyState>
           </Card>
           {newVersion}

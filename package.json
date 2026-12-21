@@ -1,5 +1,6 @@
 {
-  "name": "llmops-studio-ui",
+  "name": "evenbeam-ui",
+  "description": "Evenbeam UI: the web interface of Evenbeam, the open-source platform to build, evaluate and safely ship LLM agents.",
   "private": true,
   "version": "0.1.0",
   "type": "module",

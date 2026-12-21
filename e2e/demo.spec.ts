@@ -3,7 +3,7 @@ import { DemoSession } from './DemoSession';
 import { GateRows } from './GateRows';
 
 /**
- * The demo script of llmops-platform/docs/demo.md, on a running stack with
+ * The demo script of evenbeam-platform/docs/demo.md, on a running stack with
  * the demo data (make demo). E2E_REAL=1 also checks the verdicts that only
  * a real llama3.2:3b gives: v1 FAIL, v2 PASS.
  */
