@@ -34,8 +34,9 @@ export function ObservabilityPage() {
               label="Gateway p50 / p95"
               value={`${seconds(report.data.totals.p50_s)} / ${seconds(report.data.totals.p95_s)}`}
               hint={`n = ${report.data.totals.n.toLocaleString()} · ${report.data.window}`}
+              help="p95"
             />
-            <Kpi label="Gateway overhead p95" value={seconds(report.data.totals.overhead_p95_s)} hint="time spent in the gateway itself" />
+            <Kpi label="Gateway overhead p95" value={seconds(report.data.totals.overhead_p95_s)} hint="time spent in the gateway itself" help="overhead" />
             <Kpi label="Rejected" value={report.data.totals.rejected} hint={report.data.rejections.map((item) => `${item.count} ${item.reason} (${item.key})`).join(', ') || 'none'} />
             <Kpi label="Queue wait p95" value={seconds(report.data.totals.queue_wait_p95_s)} hint={`${report.data.runs.running} runs running · ${report.data.runs.waiting} waiting`} />
           </div>

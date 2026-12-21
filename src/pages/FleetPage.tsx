@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { useFleet, useFleetPage, useProjects, useRecentGates, useSystemStatus, type FleetQuery } from '../api/queries';
 import type { AgentType, FleetEntry, GateRun } from '../api/types';
 import { GateLink, headlineRate, Kpi, RateCell } from '../components/release';
-import { Button, Card, EmptyState, ErrorState, Mono, PageHeader, SelectField, Spinner, StageBadge, Table, Td, Th, VerdictBadge } from '../components/ui';
+import { Button, Card, EmptyState, ErrorState, Mono, PageHeader, SelectField, Spinner, StageBadge, VerdictBadge } from '../components/ui';
 import { Page } from '../layout/AppShell';
 import { GettingStarted } from '../onboarding/GettingStarted';
 import { formatSeconds } from '../lib/format';
@@ -120,74 +120,76 @@ function FleetKpis({ entries, gates, gateway }: { entries: FleetEntry[]; gates: 
   return (
     <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
       <Kpi label="In production" value={entries.filter((entry) => entry.stage === 'production').length} hint="agent versions" />
-      <Kpi label="Candidates" value={entries.filter((entry) => entry.stage === 'candidate').length} hint="waiting for promotion" />
-      <Kpi label="Gates passed, 7 days" value={`${passed}/${week.length}`} hint={running ? `${running} running now` : 'none running'} />
-      <Kpi label="Gateway egress" value={gateway ?? 'unreachable'} hint="model traffic policy" />
+      <Kpi label="Candidates" value={entries.filter((entry) => entry.stage === 'candidate').length} hint="waiting for promotion" help="candidate" />
+      <Kpi label="Gates passed, 7 days" value={`${passed}/${week.length}`} hint={running ? `${running} running now` : 'none running'} help="gatesPassed" />
+      <Kpi label="Gateway egress" value={gateway ?? 'unreachable'} hint="model traffic policy" help="egress" />
     </div>
   );
 }
 
-/** With "All projects", a Project column tells the rows apart. */
+/** Each agent version as a card: stage, the figures of its latest gate and the gate itself. */
 function FleetTable({ entries, showProject }: { entries: FleetEntry[]; showProject: boolean }) {
   return (
-    <Table>
-      <thead>
-        <tr>
-          {showProject && <Th>Project</Th>}
-          <Th>Agent version</Th>
-          <Th>Stage</Th>
-          <Th>Schema compliance</Th>
-          <Th>Task accuracy</Th>
-          <Th>Determinism</Th>
-          <Th>p50 / p95</Th>
-          <Th>vs baseline</Th>
-          <Th>Last gate</Th>
-        </tr>
-      </thead>
-      <tbody>
-        {entries.map((entry) => {
-          const summary = entry.gate?.summary;
-          const paired = summary?.checks.find((check) => check.kind === 'paired');
-          return (
-            <tr key={entry.ref} className="hover:bg-raised/50">
-              {showProject && <Td>{entry.project}</Td>}
-              <Td>
-                <Link to={`/agents/${entry.project}/${entry.agent}?v=${entry.number}`} className="text-ink hover:text-primary-300">
+    <ul aria-label="Agent versions" className="grid gap-4 p-4 md:grid-cols-2 xl:grid-cols-3">
+      {entries.map((entry) => {
+        const summary = entry.gate?.summary;
+        const paired = summary?.checks.find((check) => check.kind === 'paired');
+        const figures = [
+          { label: 'Schema', rate: headlineRate(summary, 'schema_valid', 'json_valid') },
+          { label: 'Accuracy', rate: headlineRate(summary, 'match') },
+          { label: 'Determinism', rate: headlineRate(summary, 'determinism') },
+        ];
+        return (
+          <li
+            key={entry.ref}
+            className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4 transition hover:-translate-y-0.5 hover:border-line-strong hover:shadow-lg"
+          >
+            <div className="flex items-start gap-3">
+              <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary-950 text-xs font-bold text-primary-300 uppercase">
+                {entry.agent.slice(0, 2)}
+              </span>
+              <div className="min-w-0 flex-1">
+                <Link to={`/agents/${entry.project}/${entry.agent}?v=${entry.number}`} className="block truncate text-ink hover:text-primary-300">
                   <Mono>{entry.ref}</Mono>
                 </Link>
-                <p className="mt-0.5 text-xs text-ink-muted">
+                <p className="mt-0.5 truncate text-xs text-ink-muted">
+                  {showProject && <>{entry.project} · </>}
                   {entry.agent_type} · <Mono className="text-xs">{entry.model}</Mono>
                 </p>
-              </Td>
-              <Td>
-                <StageBadge stage={entry.stage} />
-              </Td>
-              <Td>
-                <RateCell rate={headlineRate(summary, 'schema_valid', 'json_valid')} />
-              </Td>
-              <Td>
-                <RateCell rate={headlineRate(summary, 'match')} />
-              </Td>
-              <Td>
-                <RateCell rate={headlineRate(summary, 'determinism')} />
-              </Td>
-              <Td>
-                {summary?.latency ? (
-                  <Mono>
-                    {formatSeconds(summary.latency.p50)} / {formatSeconds(summary.latency.p95)}
-                  </Mono>
-                ) : (
-                  <span className="text-ink-muted">–</span>
-                )}
-              </Td>
-              <Td>{paired ? <VerdictBadge verdict={paired.verdict} /> : <span className="text-ink-muted">no baseline</span>}</Td>
-              <Td>
-                <GateLink gate={entry.gate} />
-              </Td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </Table>
+              </div>
+              <StageBadge stage={entry.stage} />
+            </div>
+            <dl className="grid grid-cols-3 gap-2">
+              {figures.map((figure) => (
+                <div key={figure.label} className="rounded-lg bg-raised/50 p-2">
+                  <dt className="text-[11px] tracking-wide text-ink-muted uppercase">{figure.label}</dt>
+                  <dd className="mt-1">
+                    <RateCell rate={figure.rate} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <div className="mt-auto flex items-end justify-between gap-3 border-t border-line pt-3 text-xs text-ink-muted">
+              <div className="space-y-1">
+                <p>
+                  p50 / p95{' '}
+                  {summary?.latency ? (
+                    <Mono className="text-ink-soft">
+                      {formatSeconds(summary.latency.p50)} / {formatSeconds(summary.latency.p95)}
+                    </Mono>
+                  ) : (
+                    <span>–</span>
+                  )}
+                </p>
+                <p className="flex items-center gap-1.5">
+                  vs baseline {paired ? <VerdictBadge verdict={paired.verdict} /> : <span>no baseline</span>}
+                </p>
+              </div>
+              <GateLink gate={entry.gate} />
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

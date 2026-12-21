@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { DemoSession } from './DemoSession';
+import { MainNav } from './MainNav';
 import { GateRows } from './GateRows';
 
 /**
@@ -75,11 +76,10 @@ test.describe('stage 1 acceptance', () => {
   test('M1: labs of the deployment, providers page', async ({ page }) => {
     const session = new DemoSession(page);
     await session.signIn(ADMIN, ADMIN_PASSWORD);
-    expect(session.firstSignInShowedHelp).toBe(true);
 
     const status = await new Api(page.request, page).get('/api/v1/system/status');
     const labs = Object.fromEntries(status.labs.map((lab: { name: string; installed: boolean }) => [lab.name, lab.installed]));
-    const nav = page.getByRole('navigation', { name: 'Main' });
+    const nav = await new MainNav(page).linksOf('Labs');
     for (const [name, link] of [['rag', 'RAG'], ['prompt', 'Prompt'], ['review', 'Review']] as const) {
       await expect(nav.getByRole('link', { name: link, exact: true })).toHaveCount(labs[name] ? 1 : 0);
     }

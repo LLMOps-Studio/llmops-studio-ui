@@ -30,7 +30,7 @@ describe('fleet', () => {
     stub().on('GET', '/api/v1/fleet', 200, FLEET).on('GET', '/api/v1/gates', 200, [FAILED_GATE]).install();
     renderRoutes(routes, '/fleet');
 
-    const row = (await screen.findByText('support/triage@v2')).closest('tr')!;
+    const row = (await screen.findByText('support/triage@v2')).closest('li')!;
     expect(within(row).getByText('candidate')).toBeInTheDocument();
     expect(within(row).getByText('60.0%')).toBeInTheDocument();
     expect(within(row).getByText('[44.6, 73.7] · n=40')).toBeInTheDocument();

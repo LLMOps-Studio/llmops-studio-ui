@@ -39,8 +39,7 @@ test.describe('demo script', () => {
 
     await test.step('2. sign in and how to use', async () => {
       await session.signIn(ADMIN, ADMIN_PASSWORD);
-      // A new browser context: the first sign-in opened How to use.
-      expect(session.firstSignInShowedHelp).toBe(true);
+      // The first sign-in opens Fleet, not How to use; How to use is in the ? menu.
       // The checklist hides when all five steps are done (a stack used before).
       const fleet: { stage: string }[] = await (await page.request.get('/api/v1/fleet')).json();
       if (!fleet.some((entry) => entry.stage === 'production')) {

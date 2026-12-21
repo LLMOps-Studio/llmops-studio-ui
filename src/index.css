@@ -192,3 +192,29 @@
     animation: none !important;
   }
 }
+
+/* Tables read as a list of cards: each row is a rounded box with a gap. */
+.eb-rows {
+  border-collapse: separate;
+  border-spacing: 0 6px;
+}
+.eb-rows > tbody > tr > td {
+  background: var(--eb-raised);
+  background: color-mix(in srgb, var(--eb-raised) 55%, transparent);
+  border-block: 1px solid var(--eb-line);
+  transition: background-color 120ms ease-out;
+}
+.eb-rows > tbody > tr > td:first-child {
+  border-left: 1px solid var(--eb-line);
+  border-radius: 12px 0 0 12px;
+}
+.eb-rows > tbody > tr > td:last-child {
+  border-right: 1px solid var(--eb-line);
+  border-radius: 0 12px 12px 0;
+}
+.eb-rows > tbody > tr > td:only-child {
+  border-radius: 12px;
+}
+.eb-rows > tbody > tr:hover > td {
+  background: var(--eb-raised);
+}

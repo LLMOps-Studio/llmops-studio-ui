@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { useAgents } from '../api/queries';
 import { useWritableProjects } from '../projects/ProjectContext';
-import { Card, EmptyState, ErrorState, Mono, PageHeader, Spinner, Table, Td, Th } from '../components/ui';
+import { Card, EmptyState, ErrorState, Mono, PageHeader, Spinner } from '../components/ui';
 import { Page } from '../layout/AppShell';
 import { RegisterAgent } from './AgentForms';
 
@@ -24,39 +24,47 @@ export function AgentsPage() {
           </EmptyState>
         </Card>
       ) : (
-        <Card>
-          <Table>
-            <thead>
-              <tr>
-                <Th>Agent</Th>
-                <Th>Type</Th>
-                <Th>Production</Th>
-                <Th>Latest</Th>
-                <Th>Owner</Th>
-                <Th>On call</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {agents.map((agent) => (
-                <tr key={`${agent.project}/${agent.slug}`} className="hover:bg-raised/50">
-                  <Td>
-                    <Link to={`/agents/${agent.project}/${agent.slug}`} className="text-ink hover:text-primary-300">
-                      <Mono>
-                        {agent.project}/{agent.slug}
-                      </Mono>
-                    </Link>
-                    {agent.description && <p className="mt-0.5 text-xs text-ink-muted">{agent.description}</p>}
-                  </Td>
-                  <Td>{agent.type}</Td>
-                  <Td>{agent.production ? <Mono>v{agent.production}</Mono> : <span className="text-ink-muted">none</span>}</Td>
-                  <Td>{agent.latest ? <Mono>v{agent.latest}</Mono> : <span className="text-ink-muted">none</span>}</Td>
-                  <Td>{agent.owner ?? <span className="text-ink-muted">none</span>}</Td>
-                  <Td>{agent.on_call || <span className="text-ink-muted">none</span>}</Td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        </Card>
+        <ul aria-label="Agents" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {agents.map((agent) => (
+            <li key={`${agent.project}/${agent.slug}`}>
+              <Link
+                to={`/agents/${agent.project}/${agent.slug}`}
+                className="group flex h-full flex-col gap-3 rounded-2xl border border-line bg-surface p-4 transition hover:-translate-y-0.5 hover:border-line-strong hover:shadow-lg"
+              >
+                <div className="flex items-start gap-3">
+                  <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary-950 text-xs font-bold text-primary-300 uppercase">
+                    {agent.slug.slice(0, 2)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <Mono className="block truncate text-ink group-hover:text-primary-300">
+                      {agent.project}/{agent.slug}
+                    </Mono>
+                    <p className="text-xs text-ink-muted">{agent.type}</p>
+                  </div>
+                </div>
+                {agent.description && <p className="line-clamp-2 text-sm text-ink-soft">{agent.description}</p>}
+                <dl className="mt-auto grid grid-cols-2 gap-2 border-t border-line pt-3 text-xs">
+                  <div>
+                    <dt className="text-ink-muted">Production</dt>
+                    <dd className="mt-0.5">{agent.production ? <Mono className="text-ink">v{agent.production}</Mono> : <span className="text-ink-muted">none</span>}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-ink-muted">Latest</dt>
+                    <dd className="mt-0.5">{agent.latest ? <Mono className="text-ink">v{agent.latest}</Mono> : <span className="text-ink-muted">none</span>}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-ink-muted">Owner</dt>
+                    <dd className="mt-0.5 text-ink-soft">{agent.owner ?? <span className="text-ink-muted">none</span>}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-ink-muted">On call</dt>
+                    <dd className="mt-0.5 text-ink-soft">{agent.on_call || <span className="text-ink-muted">none</span>}</dd>
+                  </div>
+                </dl>
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
     </Page>
   );

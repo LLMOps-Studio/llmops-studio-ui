@@ -1,5 +1,5 @@
-import { HelpCircle } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
+import { cn } from '../../lib/utils';
 
 /** Short explanations of the statistical terms on the pages. */
 export const GLOSSARY = {
@@ -25,24 +25,52 @@ export const GLOSSARY = {
     'Hallucination rate: the share of answers that a judge model marks as not supported by the context. Experimental: a 3B judge is biased; treat it as a rough signal, not as a gate check.',
   ttft: 'TTFT: time to the first token of a streamed answer.',
   pareto: 'Pareto: no other configuration is both better in quality and faster at p95.',
+  gatesPassed:
+    'Gates passed: the gates of the last 7 days with a verdict, and how many of them gave PASS. A running gate is not counted until it ends.',
+  egress:
+    'Egress: where the gateway may send model calls. local-only keeps every prompt on this machine; an allowlist lets the named providers through.',
+  candidate: 'Candidate: a version that waits for promotion. Only a version with a PASS gate can go to production.',
+  overhead: 'Gateway overhead: the time the gateway itself adds to a call (keys, limits, logging), apart from the model.',
 } as const;
 
 export type TermKey = keyof typeof GLOSSARY;
 
+/**
+ * The small ? of a figure or a term. Pointer or keyboard focus opens a short
+ * explanation that grows from the icon.
+ */
+export function HelpTip({ text, label, align = 'left' }: { text: ReactNode; label: string; align?: 'left' | 'right' }) {
+  const id = useId();
+  return (
+    <span className="group/tip relative inline-flex align-middle">
+      <button
+        type="button"
+        aria-label={label}
+        aria-describedby={id}
+        className="grid size-4 place-items-center rounded-full border border-line-strong text-[10px] leading-none font-bold text-ink-muted transition-colors hover:border-primary-400 hover:text-primary-300 focus:border-primary-400 focus:text-primary-300"
+      >
+        ?
+      </button>
+      <span
+        id={id}
+        role="tooltip"
+        className={cn(
+          'pointer-events-none invisible absolute top-full z-50 mt-2 w-72 origin-top scale-95 rounded-xl border border-line-strong bg-pop p-3 text-xs font-normal leading-relaxed tracking-normal normal-case text-ink-soft opacity-0 shadow-xl transition duration-150 ease-out group-focus-within/tip:visible group-focus-within/tip:scale-100 group-focus-within/tip:opacity-100 group-hover/tip:visible group-hover/tip:scale-100 group-hover/tip:opacity-100',
+          align === 'left' ? '-left-2' : '-right-2',
+        )}
+      >
+        {text}
+      </span>
+    </span>
+  );
+}
+
 /** A term with a hover and focus explanation. */
 export function Term({ name, children }: { name: TermKey; children: ReactNode }) {
   return (
-    <span className="group relative inline-flex items-center gap-1">
+    <span className="inline-flex items-center gap-1">
       {children}
-      <button type="button" aria-label={`What is ${String(children)}?`} className="text-ink-muted hover:text-ink focus:text-ink">
-        <HelpCircle aria-hidden className="size-3.5" />
-      </button>
-      <span
-        role="tooltip"
-        className="pointer-events-none invisible absolute left-0 top-full z-30 mt-1 w-72 rounded-lg border border-line-strong bg-surface p-3 text-xs font-normal normal-case leading-relaxed tracking-normal text-ink-soft opacity-0 shadow-lg transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
-      >
-        {GLOSSARY[name]}
-      </span>
+      <HelpTip label={`What is ${String(children)}?`} text={GLOSSARY[name]} />
     </span>
   );
 }

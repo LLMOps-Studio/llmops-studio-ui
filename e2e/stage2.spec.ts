@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { MainNav } from './MainNav';
 import { execFileSync } from 'node:child_process';
 import { DemoSession } from './DemoSession';
 import { GateRows } from './GateRows';
@@ -266,7 +267,7 @@ test.describe('stage 2 acceptance', () => {
       // One saved prompt of this name; "In agent versions" below lists it again.
       const saved = page.getByRole('table').first();
       await expect(saved.getByRole('cell', { name: PROMPT, exact: true })).toHaveCount(1);
-      await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Workflow Studio', exact: true }).click();
+      await (await new MainNav(page).link('Workflow Studio')).click();
       await page.getByRole('button', { name: 'Open', exact: true }).click();
       const dialog = page.getByRole('dialog', { name: 'Saved workflows' });
       await expect(dialog.getByText(FLOW_A)).toHaveCount(project === personal ? 1 : 0);
