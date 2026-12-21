@@ -10,3 +10,4 @@ export { EmptyState, ErrorState, Spinner } from './States';
 export { Mono, Table, Td, Th } from './Table';
 export { ToastProvider, useToast } from './Toast';
 export { IntervalTrack, Progress } from './Track';
+export { Modal } from './Modal';

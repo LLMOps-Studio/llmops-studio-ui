@@ -107,7 +107,7 @@ export const keys = {
   nodes: ['nodes'] as const,
   validation: (workflow: string) => ['workflows', 'validate', workflow] as const,
   apiKeys: ['me', 'api-keys'] as const,
-  audit: (action: string) => ['audit', action] as const,
+  audit: (action: string, before?: number) => ['audit', action, before ?? null] as const,
   models: ['models'] as const,
   datasets: ['datasets'] as const,
   datasetSample: (path: string) => ['datasets', 'sample', path] as const,

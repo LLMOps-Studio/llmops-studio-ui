@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router';
 import { useCreateProject, useProjectQuota, useProjects, useTeams, useUpdateProject } from '../api/queries';
 import type { Project } from '../api/types';
 import { useAccess } from '../auth/session';
-import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, PageHeader, Progress, SelectField, Spinner, TextField, useToast } from '../components/ui';
+import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, Modal, PageHeader, Progress, SelectField, Spinner, TextField, useToast } from '../components/ui';
 import { cn } from '../lib/utils';
 import { Page } from '../layout/AppShell';
 import { useProjectChoice } from '../projects/ProjectContext';
@@ -53,15 +53,9 @@ export function ProjectsPage() {
         </ul>
       )}
       {opened && open && (
-        <div className="eb-pop">
-          {open.panel === 'members' ? (
-            <ProjectMembersCard project={opened} />
-          ) : open.panel === 'quota' ? (
-            <ProjectQuotaCard project={opened} />
-          ) : (
-            <ProjectActivityCard project={opened} />
-          )}
-        </div>
+        <Modal bare wide title={`${open.panel === 'members' ? 'Members' : open.panel === 'quota' ? 'Model use' : 'Activity'} of ${opened.name}`} onClose={() => setOpen(null)}>
+          {open.panel === 'members' ? <ProjectMembersCard project={opened} /> : open.panel === 'quota' ? <ProjectQuotaCard project={opened} /> : <ProjectActivityCard project={opened} />}
+        </Modal>
       )}
     </Page>
   );
@@ -91,7 +85,10 @@ function ProjectCard({ project, panel, onToggle }: { project: Project; panel: Pa
   const archive = () =>
     update.mutate(
       { slug: project.slug, archived: !project.archived },
-      { onSuccess: () => toast(project.archived ? `${project.name} is back.` : `${project.name} is archived.`, 'success'), onError: fail },
+      {
+        onSuccess: () => toast(project.archived ? `${project.name} is back.` : `${project.name} is archived.`, 'success'),
+        onError: fail,
+      },
     );
   const icon = (label: string, on: boolean, click: () => void, children: React.ReactNode) => (
     <Button size="sm" variant="ghost" onClick={click} aria-label={label} aria-expanded={on} className={cn(on && 'bg-raised text-ink')}>
@@ -107,40 +104,41 @@ function ProjectCard({ project, panel, onToggle }: { project: Project; panel: Pa
         project.archived && 'opacity-70',
       )}
     >
-      {editing ? (
-        <form onSubmit={save} className="grid gap-2">
-          <TextField label="Name" required value={name} onChange={(event) => setName(event.target.value)} />
-          <TextField label="Description" value={description} onChange={(event) => setDescription(event.target.value)} />
-          <div className="flex gap-2">
-            <Button type="submit" size="sm" variant="primary" busy={update.isPending}>
-              Save
-            </Button>
-            <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>
-              Cancel
-            </Button>
-          </div>
-        </form>
-      ) : (
-        <div className="flex items-start gap-2">
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <button
-              type="button"
-              onClick={() => select(project.slug)}
-              className="truncate text-left text-base font-semibold text-strong hover:text-link disabled:hover:text-strong"
-              disabled={project.archived || !project.member}
-            >
-              {project.name}
-            </button>
-            <span className="text-xs text-ink-muted">
-              {project.kind === 'team' ? `team ${project.team}` : `${project.owner} (personal)`} · <Mono className="text-xs">{project.slug}</Mono>
-              {project.archived && ' · archived'}
-            </span>
-          </div>
-          <span className="flex-1" />
-          <span className={cn('rounded-full px-2.5 py-[3px] text-[11px] font-bold whitespace-nowrap', LEADS.includes(role) ? 'bg-amber-soft text-link' : 'bg-well text-ink-muted')}>{role}</span>
-        </div>
+      {editing && (
+        <Modal title={`Edit ${project.name}`} onClose={() => setEditing(false)}>
+          <form onSubmit={save} className="grid gap-4">
+            <TextField label="Name" required value={name} onChange={(event) => setName(event.target.value)} />
+            <TextField label="Description" value={description} onChange={(event) => setDescription(event.target.value)} />
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setEditing(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" busy={update.isPending}>
+                Save
+              </Button>
+            </div>
+          </form>
+        </Modal>
       )}
-      {project.description && !editing && <p className="text-xs text-ink-muted">{project.description}</p>}
+      <div className="flex items-start gap-2">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <button
+            type="button"
+            onClick={() => select(project.slug)}
+            className="truncate text-left text-base font-semibold text-strong hover:text-link disabled:hover:text-strong"
+            disabled={project.archived || !project.member}
+          >
+            {project.name}
+          </button>
+          <span className="text-xs text-ink-muted">
+            {project.kind === 'team' ? `team ${project.team}` : `${project.owner} (personal)`} · <Mono className="text-xs">{project.slug}</Mono>
+            {project.archived && ' · archived'}
+          </span>
+        </div>
+        <span className="flex-1" />
+        <span className={cn('rounded-full px-2.5 py-[3px] text-[11px] font-bold whitespace-nowrap', LEADS.includes(role) ? 'bg-amber-soft text-link' : 'bg-well text-ink-muted')}>{role}</span>
+      </div>
+      {project.description && <p className="text-xs text-ink-muted">{project.description}</p>}
       <div className="flex items-center">
         {members.slice(0, 5).map((member, index) => (
           <span
@@ -165,7 +163,7 @@ function ProjectCard({ project, panel, onToggle }: { project: Project; panel: Pa
             {icon(`Activity of ${project.name}`, panel === 'activity', () => onToggle('activity'), <History aria-hidden className="size-4" />)}
           </>
         )}
-        {canEdit && !editing && (
+        {canEdit && (
           <>
             <Button size="sm" variant="ghost" onClick={() => setEditing(true)} aria-label={`Edit ${project.name}`}>
               <Pencil aria-hidden className="size-4" />
@@ -218,6 +216,7 @@ function NewProject({ open }: { open: boolean }) {
       {
         onSuccess: (project) => {
           toast(`Project ${project.name} created.`, 'success');
+          setShown(false);
           setSlug('');
           setName('');
           setDescription('');
@@ -228,36 +227,36 @@ function NewProject({ open }: { open: boolean }) {
     );
   };
 
-  if (!shown) {
-    return (
-      <div>
-        <Button variant="primary" onClick={() => setShown(true)}>
-          New project
-        </Button>
-      </div>
-    );
-  }
   return (
-    <Card className="eb-pop">
-      <CardHeader title="New project" />
-      <form onSubmit={submit} className="grid gap-4 px-5 pb-5 md:grid-cols-[12rem_14rem_12rem_1fr_auto] md:items-start">
-        <TextField label="Slug" required pattern={SLUG} value={slug} onChange={(event) => setSlug(event.target.value)} hint="In links and in version refs." />
-        <TextField label="Name" required value={name} onChange={(event) => setName(event.target.value)} />
-        <SelectField label="Owner" value={team} onChange={(event) => setTeam(event.target.value)}>
-          <option value="">Me (personal)</option>
-          {teamChoices.map((item) => (
-            <option key={item.slug} value={item.slug}>
-              team {item.slug}
-            </option>
-          ))}
-        </SelectField>
-        <TextField label="Description" value={description} onChange={(event) => setDescription(event.target.value)} />
-        <div className="md:pt-[26px]">
-          <Button type="submit" variant="primary" busy={create.isPending}>
-            Create
-          </Button>
-        </div>
-      </form>
-    </Card>
+    <div>
+      <Button variant="primary" onClick={() => setShown(true)}>
+        New project
+      </Button>
+      {shown && (
+        <Modal title="New project" onClose={() => setShown(false)}>
+          <form onSubmit={submit} className="grid gap-4">
+            <TextField label="Slug" required pattern={SLUG} value={slug} onChange={(event) => setSlug(event.target.value)} hint="In links and in version refs." />
+            <TextField label="Name" required value={name} onChange={(event) => setName(event.target.value)} />
+            <SelectField label="Owner" value={team} onChange={(event) => setTeam(event.target.value)}>
+              <option value="">Me (personal)</option>
+              {teamChoices.map((item) => (
+                <option key={item.slug} value={item.slug}>
+                  team {item.slug}
+                </option>
+              ))}
+            </SelectField>
+            <TextField label="Description" value={description} onChange={(event) => setDescription(event.target.value)} />
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setShown(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" busy={create.isPending}>
+                Create
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+    </div>
   );
 }

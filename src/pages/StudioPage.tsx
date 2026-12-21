@@ -354,7 +354,7 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
   const canRun = useCanWrite('run.create');
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-57px)] w-full max-w-[1280px] flex-col gap-4 px-4 py-5 sm:px-7">
+    <div className="flex h-[calc(100vh-57px)] w-full flex-col gap-3 px-3 py-3 sm:px-5">
       <header className="flex flex-wrap items-center gap-3">
         <input
           aria-label="Workflow name"
@@ -430,7 +430,7 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
               deleteKeyCode={readOnly ? null : ['Backspace', 'Delete']}
               colorMode={theme}
               fitView
-              fitViewOptions={{ maxZoom: 1, padding: 0.2 }}
+              fitViewOptions={{ maxZoom: 1.25, padding: 0.15 }}
               proOptions={{ hideAttribution: true }}
             >
               <Background variant={BackgroundVariant.Dots} gap={20} size={1.2} color="var(--eb-line-strong)" />

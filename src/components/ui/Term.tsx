@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useHelpIcons } from '../../onboarding/HelpIcons';
@@ -44,48 +45,75 @@ export type TermKey = keyof typeof GLOSSARY;
  */
 export function HelpTip({ text, label, title, align = 'left' }: { text: ReactNode; label: string; title?: ReactNode; align?: 'left' | 'right' }) {
   const id = useId();
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLSpanElement>(null);
+  const [place, setPlace] = useState<{ top: number; left: number } | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLSpanElement>(null);
   const shown = useHelpIcons();
+  const open = place !== null;
   useEffect(() => {
     if (!open) return;
-    const close = (event: MouseEvent) => !box.current?.contains(event.target as Node) && setOpen(false);
+    const close = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (!button.current?.contains(target) && !panel.current?.contains(target)) setPlace(null);
+    };
+    const leave = () => setPlace(null);
+    const escape = (event: KeyboardEvent) => event.key === 'Escape' && setPlace(null);
     document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
+    document.addEventListener('keydown', escape);
+    window.addEventListener('resize', leave);
+    window.addEventListener('scroll', leave, true);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', escape);
+      window.removeEventListener('resize', leave);
+      window.removeEventListener('scroll', leave, true);
+    };
   }, [open]);
   if (!shown) return null;
+  const toggle = () => {
+    if (open || !button.current) return setPlace(null);
+    // The panel is in document.body, so no card, clip or stacking context hides it.
+    const rect = button.current.getBoundingClientRect();
+    const width = Math.min(PANEL_WIDTH, window.innerWidth - 16);
+    const wanted = align === 'left' ? rect.left - 8 : rect.right + 8 - width;
+    setPlace({ top: rect.bottom + 8, left: Math.max(8, Math.min(wanted, window.innerWidth - width - 8)) });
+  };
   return (
-    <span ref={box} className="relative inline-flex align-middle normal-case" onKeyDown={(event) => event.key === 'Escape' && setOpen(false)}>
+    <span className="inline-flex align-middle normal-case">
       <button
+        ref={button}
         type="button"
         aria-label={label}
         aria-expanded={open}
         aria-controls={id}
-        onClick={() => setOpen(!open)}
+        onClick={toggle}
         className="grid size-4 place-items-center rounded-full border border-line-strong p-0 text-[10px] leading-none font-bold text-ink-muted transition-colors hover:border-primary-500 hover:text-ink"
       >
         ?
       </button>
-      {open && (
-        <span
-          id={id}
-          role="dialog"
-          aria-label={typeof title === 'string' ? title : label}
-          className={cn(
-            'eb-pop absolute top-full z-50 mt-2 flex w-[340px] flex-col gap-2.5 rounded-xl border border-line-strong bg-pop p-4 text-left font-normal tracking-normal shadow-[0_12px_32px_rgba(2,6,23,.35)]',
-            align === 'left' ? '-left-2' : '-right-2',
-          )}
-        >
-          {title && <span className="text-sm font-semibold text-strong">{title}</span>}
-          <span className="text-[13px] leading-normal text-ink">{text}</span>
-          <Link to="/help" className="text-[13px] text-link hover:underline">
-            Read more
-          </Link>
-        </span>
-      )}
+      {place &&
+        createPortal(
+          <span
+            ref={panel}
+            id={id}
+            role="dialog"
+            aria-label={typeof title === 'string' ? title : label}
+            style={{ top: place.top, left: place.left, width: Math.min(PANEL_WIDTH, window.innerWidth - 16) }}
+            className="eb-pop fixed z-[100] flex flex-col gap-2.5 rounded-xl border border-line-strong bg-pop p-4 text-left font-normal tracking-normal normal-case shadow-[0_12px_32px_rgba(2,6,23,.35)]"
+          >
+            {title && <span className="text-sm font-semibold text-strong">{title}</span>}
+            <span className="text-[13px] leading-normal text-ink">{text}</span>
+            <Link to="/help" className="text-[13px] text-link hover:underline" onClick={() => setPlace(null)}>
+              Read more
+            </Link>
+          </span>,
+          document.body,
+        )}
     </span>
   );
 }
+
+const PANEL_WIDTH = 340;
 
 /** A term with an explanation behind a small ?. */
 export function Term({ name, children }: { name: TermKey; children: ReactNode }) {
