@@ -1,30 +1,27 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { ApiError } from '../api/errors';
 import { useLogin, useMe } from '../auth/session';
 import { BrandMark, Button, TextField } from '../components/ui';
 import { HOME_PATH } from '../layout/navigation';
+import { Theme, useTheme } from '../theme/theme';
+import { LoginShowcase } from './LoginShowcase';
 
+/** Sign-in: the brand panel with motion on the left, the form on the right. */
 export function LoginPage() {
   const { data: me } = useMe();
   const login = useLogin();
   const location = useLocation();
+  const theme = useTheme();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const firstSignIn = useRef<boolean | null>(null);
 
   const target = (location.state as { from?: string } | null)?.from ?? HOME_PATH;
-  // The first sign-in of a user in this browser opens How to use once.
-  if (me && login.isSuccess && firstSignIn.current === null) {
-    const seen = `evenbeam.help.seen.${me.username}`;
-    firstSignIn.current = window.localStorage.getItem(seen) === null;
-    window.localStorage.setItem(seen, '1');
-  }
-  if (me) return <Navigate to={firstSignIn.current ? '/help' : target} replace />;
+  if (me) return <Navigate to={target} replace />;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    // After the sign-in, the session query has the user: <Navigate> below leaves.
+    // After the sign-in, the session query has the user: <Navigate> above leaves.
     login.mutate({ username, password });
   };
 
@@ -37,14 +34,22 @@ export function LoginPage() {
         : error?.message;
 
   return (
-    <main className="grid min-h-screen place-items-center px-4">
-      <div className="w-full max-w-sm">
-        <div className="mb-6 flex items-center gap-2">
-          <BrandMark className="size-5" />
-          <span className="font-semibold">Evenbeam</span>
+    <div className="flex min-h-screen flex-wrap bg-canvas">
+      <LoginShowcase />
+      <main className="relative flex min-h-screen flex-[1_1_440px] flex-col items-center justify-center gap-5 overflow-hidden px-8 py-12">
+        <LoginBackdrop />
+        <div className="relative flex items-center gap-2 lg:hidden">
+          <BrandMark className="size-6 text-ink" />
+          <span className="font-semibold text-ink">Evenbeam</span>
         </div>
-        <form onSubmit={submit} className="space-y-4 rounded-xl border border-line bg-surface p-6">
-          <h1 className="text-lg font-semibold">Sign in</h1>
+        <form
+          onSubmit={submit}
+          className="relative w-full max-w-sm space-y-4 rounded-2xl border border-line bg-[var(--eb-glass)] p-8 shadow-2xl backdrop-blur-xl"
+        >
+          <div className="space-y-1">
+            <h1 className="text-2xl font-semibold text-ink">Sign in</h1>
+            <p className="text-sm text-ink-muted">Welcome back. Use the account your admin made for you.</p>
+          </div>
           <TextField label="Username" autoComplete="username" required value={username} onChange={(e) => setUsername(e.target.value)} />
           <TextField
             label="Password"
@@ -59,15 +64,63 @@ export function LoginPage() {
               {message}
             </p>
           )}
-          <Button type="submit" variant="primary" className="w-full" busy={login.isPending}>
+          <Button type="submit" variant="primary" className="h-11 w-full text-[15px]" busy={login.isPending}>
             Sign in
           </Button>
+          <p className="text-xs leading-relaxed text-ink-muted">
+            The session cookie is httpOnly and SameSite=Strict. Every change sends a CSRF token. Repeated failed attempts block
+            sign-in for a short time.
+          </p>
         </form>
-        <p className="mt-4 text-xs leading-relaxed text-ink-muted">
-          The session cookie is httpOnly and SameSite=Strict. Every change sends a CSRF token. Repeated failed attempts block
-          sign-in for a short time.
-        </p>
-      </div>
-    </main>
+        <button
+          type="button"
+          onClick={() => Theme.toggle()}
+          className="relative h-8 rounded-full border border-line-strong px-3 text-xs text-ink-muted hover:text-ink"
+        >
+          {theme === 'dark' ? 'Light theme' : 'Dark theme'}
+        </button>
+      </main>
+    </div>
+  );
+}
+
+/** Behind the form: a dot texture, two drifting lights and small rising squares. */
+function LoginBackdrop() {
+  const sparks = [
+    { x: '12%', size: 6, color: 'var(--eb-amber)', duration: 16, delay: 0 },
+    { x: '28%', size: 4, color: 'var(--eb-amber-light)', duration: 22, delay: -8 },
+    { x: '47%', size: 5, color: 'var(--eb-amber)', duration: 19, delay: -3 },
+    { x: '66%', size: 4, color: '#a5b4fc', duration: 24, delay: -12 },
+    { x: '81%', size: 6, color: 'var(--eb-amber-light)', duration: 17, delay: -6 },
+    { x: '92%', size: 3, color: 'var(--eb-amber)', duration: 21, delay: -15 },
+  ];
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0">
+      <div
+        className="absolute inset-0"
+        style={{ backgroundImage: 'radial-gradient(var(--eb-line-strong) 1.2px, transparent 1.2px)', backgroundSize: '22px 22px', opacity: 0.6 }}
+      />
+      <div
+        className="eb-motion absolute -top-36 -right-40 size-[520px] rounded-full"
+        style={{ background: 'radial-gradient(circle, var(--eb-aurora-2), transparent 68%)', animation: 'eb-float 14s ease-in-out infinite' }}
+      />
+      <div
+        className="eb-motion absolute -bottom-44 -left-36 size-[560px] rounded-full"
+        style={{ background: 'radial-gradient(circle, var(--eb-aurora-1), transparent 68%)', animation: 'eb-float 18s ease-in-out -5s infinite reverse' }}
+      />
+      {sparks.map((spark) => (
+        <span
+          key={spark.x}
+          className="eb-motion absolute -bottom-2.5 rounded-[2px]"
+          style={{
+            left: spark.x,
+            width: spark.size,
+            height: spark.size,
+            background: spark.color,
+            animation: `eb-rise ${spark.duration}s linear ${spark.delay}s infinite`,
+          }}
+        />
+      ))}
+    </div>
   );
 }

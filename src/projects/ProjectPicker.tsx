@@ -53,7 +53,7 @@ export function ProjectPicker() {
         className="flex h-8 items-center gap-2 rounded-lg border border-line-strong bg-surface px-2.5 text-sm text-ink hover:bg-raised"
       >
         <Layers aria-hidden className="size-4 text-ink-muted" />
-        <span className="max-w-56 truncate">{label}</span>
+        <span className="max-w-44 truncate">{label}</span>
         {current?.kind === 'team' && <span className="text-xs text-ink-muted">team {current.team}</span>}
         <ChevronsUpDown aria-hidden className="size-4 text-ink-muted" />
       </button>

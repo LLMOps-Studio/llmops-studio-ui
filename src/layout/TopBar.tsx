@@ -54,7 +54,7 @@ function MainNav() {
   })).filter((group) => group.items.length > 0);
 
   return (
-    <nav ref={nav} aria-label="Main" className="flex items-center gap-0.5 overflow-x-auto" onKeyDown={(event) => event.key === 'Escape' && setOpen(null)}>
+    <nav ref={nav} aria-label="Main" className="flex min-w-0 items-center gap-0.5" onKeyDown={(event) => event.key === 'Escape' && setOpen(null)}>
       {groups.map((group) =>
         group.items.length === 1 ? (
           <TopLink key={group.label} item={group.items[0]} />
@@ -216,9 +216,9 @@ function UserMenu() {
       <span aria-hidden className="grid size-8 place-items-center rounded-full bg-primary-950 text-xs font-semibold text-primary-300">
         {initials}
       </span>
-      <div className="hidden text-right leading-tight md:block">
-        <p className="text-sm text-ink">{me?.display_name || me?.username}</p>
-        <p className="text-xs text-ink-muted">{role}</p>
+      <div className="hidden text-right leading-tight lg:block">
+        <p className="max-w-32 truncate text-sm whitespace-nowrap text-ink">{me?.username}</p>
+        <p className="text-xs whitespace-nowrap text-ink-muted">{role}</p>
       </div>
       <Button variant="ghost" size="sm" onClick={signOut} busy={logout.isPending} aria-label="Sign out" title="Sign out">
         <LogOut aria-hidden className="size-4" />
