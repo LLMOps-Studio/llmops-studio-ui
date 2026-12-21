@@ -10,12 +10,13 @@ import { LABS } from './labApi';
 import { LabShell, type LabInfo } from './LabShell';
 import { ModelSelect } from './ModelSelect';
 import type { LeaderboardRow, PromptDiff, PromptRun, PromptVersion } from './types';
+import { t } from '../i18n';
 
 const lab = LABS.prompt;
 
 export const PROMPT_LAB: LabInfo = {
-  title: 'Prompt lab',
-  description: 'Edits, versions and tests prompts. Run a prompt once or five times, compare two versions, and score versions on the golden set.',
+  title: t('Prompt lab'),
+  description: t('Edits, versions and tests prompts. Run a prompt once or five times, compare two versions, and score versions on the golden set.'),
   node: 'prompt_evaluate',
   standalone: 'prompt',
   api: lab,
@@ -67,14 +68,14 @@ function Editor({ versions }: { versions: PromptVersion[] }) {
   const options: Option[] = [
     ...versions.map((item) => ({
       key: `lab:${item.version}`,
-      label: `${item.name}@${item.version} (lab seed)`,
+      label: t('{0}@{1} (lab seed)', item.name, item.version),
       template: item.template,
       labVersion: item.version,
       scoreName: item.version,
     })),
     ...(saved.data ?? []).map((prompt) => ({
       key: `studio:${prompt.id}`,
-      label: `${prompt.name} v${prompt.latest.number} (saved)`,
+      label: t('{0} v{1} (saved)', prompt.name, prompt.latest.number),
       template: prompt.latest.template,
       labVersion: null,
       scoreName: `${prompt.name}@v${prompt.latest.number}`,
@@ -107,7 +108,7 @@ function Editor({ versions }: { versions: PromptVersion[] }) {
           const list = await saved.refetch();
           const prompt = list.data?.find((item) => item.name === name);
           if (prompt) setSelected(`studio:${prompt.id}`);
-          toast(version.created ? `Saved as ${name} v${version.number} in Prompts.` : `Same text as ${name} v${version.number}: no new version.`);
+          toast(version.created ? t('Saved as {0} v{1} in Prompts.', name, version.number) : t('Same text as {0} v{1}: no new version.', name, version.number));
         },
       },
     );
@@ -134,53 +135,53 @@ function Editor({ versions }: { versions: PromptVersion[] }) {
   return (
     <div className="grid gap-6 xl:grid-cols-2">
       <Card>
-        <CardHeader title="Prompt under test" />
+        <CardHeader title={t('Prompt under test')} />
         <div className="space-y-4 p-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <SelectField label="Version" value={selected} onChange={(event) => setSelected(event.target.value)}>
+            <SelectField label={t('Version')} value={selected} onChange={(event) => setSelected(event.target.value)}>
               {options.map((item) => (
                 <option key={item.key} value={item.key}>
                   {item.label}
                 </option>
               ))}
-              <option value={CUSTOM}>custom (unsaved)</option>
+              <option value={CUSTOM}>{t('custom (unsaved)')}</option>
             </SelectField>
             <ModelSelect value={model} onChange={setModel} />
           </div>
           <TextAreaField
-            label="Template"
+            label={t('Template')}
             rows={8}
             value={template}
             onChange={(event) => setTemplate(event.target.value)}
-            hint={edited ? 'Edited: runs use this text, not the stored version.' : 'Must contain {context} and {question}.'}
+            hint={edited ? t('Edited: runs use this text, not the stored version.') : t('Must contain {context} and {question}.')}
           />
           {savePrompt.error && <ErrorState error={savePrompt.error} />}
           {evaluate.error && <ErrorState error={evaluate.error} />}
           <div className="flex flex-wrap items-end gap-2">
             <div className="w-48">
-              <TextField label="Save as prompt" value={name} onChange={(event) => setName(event.target.value)} />
+              <TextField label={t('Save as prompt')} value={name} onChange={(event) => setName(event.target.value)} />
             </div>
             <Button onClick={saveToPrompts} busy={savePrompt.isPending} disabled={!edited || !template.trim() || !name.trim()}>
-              <Save aria-hidden className="size-4" /> Save to Prompts
+              <Save aria-hidden className="size-4" /> {t('Save to Prompts')}
             </Button>
             <Button variant="primary" onClick={() => evaluate.mutate()} busy={evaluate.isPending}>
-              <Play aria-hidden className="size-4" /> {evaluate.isPending ? 'Scoring the golden set…' : 'Run suite'}
+              <Play aria-hidden className="size-4" /> {evaluate.isPending ? t('Scoring the golden set…') : t('Run suite')}
             </Button>
           </div>
-          <p className="text-xs text-ink-muted">Run suite scores every golden item with a judge model. It takes about a minute on a 3B model.</p>
+          <p className="text-xs text-ink-muted">{t('Run suite scores every golden item with a judge model. It takes about a minute on a 3B model.')}</p>
         </div>
       </Card>
       <Card>
-        <CardHeader title="Sandbox" />
+        <CardHeader title={t('Sandbox')} />
         <div className="space-y-4 p-4">
-          <TextAreaField label="Context" rows={3} value={context} onChange={(event) => setContext(event.target.value)} />
-          <TextField label="Question" value={question} onChange={(event) => setQuestion(event.target.value)} />
+          <TextAreaField label={t('Context')} rows={3} value={context} onChange={(event) => setContext(event.target.value)} />
+          <TextField label={t('Question')} value={question} onChange={(event) => setQuestion(event.target.value)} />
           <div className="flex flex-wrap gap-2">
             <Button variant="primary" onClick={() => run.mutate(1)} busy={run.isPending && run.variables === 1}>
-              <Play aria-hidden className="size-4" /> Run once
+              <Play aria-hidden className="size-4" /> {t('Run once')}
             </Button>
             <Button onClick={() => run.mutate(5)} busy={run.isPending && run.variables === 5}>
-              <Repeat aria-hidden className="size-4" /> Run 5× (<Term name="determinism">determinism</Term>)
+              <Repeat aria-hidden className="size-4" /> {t('Run 5× (')}<Term name="determinism">{t('determinism')}</Term>)
             </Button>
           </div>
           {run.error && <ErrorState error={run.error} />}
@@ -189,7 +190,7 @@ function Editor({ versions }: { versions: PromptVersion[] }) {
               <p className="whitespace-pre-wrap text-sm text-ink">{run.data.outputs[0]}</p>
               <p className="flex flex-wrap gap-3 text-xs text-ink-muted">
                 <span className={cn(run.data.identical === run.data.outputs.length ? 'text-pass' : 'text-warn')}>
-                  {run.data.identical} / {run.data.outputs.length} identical
+                  {run.data.identical} / {run.data.outputs.length} {t('identical')}
                 </span>
                 <span>p50 {formatSeconds(run.data.latency_p50_s)}</span>
                 <Mono>{run.data.model}</Mono>
@@ -214,16 +215,16 @@ function DiffCard({ versions }: { versions: PromptVersion[] }) {
   return (
     <Card>
       <CardHeader
-        title={`Diff ${base} → ${head}`}
+        title={t('Diff {0} → {1}', base, head)}
         actions={
           <div className="flex gap-2">
-            <VersionPicker label="Base" names={names} value={base} onChange={setBase} />
-            <VersionPicker label="Head" names={names} value={head} onChange={setHead} />
+            <VersionPicker label={t('Base')} names={names} value={base} onChange={setBase} />
+            <VersionPicker label={t('Head')} names={names} value={head} onChange={setHead} />
           </div>
         }
       />
       {base === head ? (
-        <EmptyState title="Choose two different versions." />
+        <EmptyState title={t('Choose two different versions.')} />
       ) : diff.error ? (
         <div className="p-4">
           <ErrorState error={diff.error} />
@@ -262,7 +263,7 @@ function Leaderboard() {
   const rows = useQuery({ queryKey: keys.leaderboard, queryFn: () => lab.get<LeaderboardRow[]>('/leaderboard') });
   return (
     <Card>
-      <CardHeader title="Leaderboard" />
+      <CardHeader title={t('Leaderboard')} />
       {rows.error ? (
         <div className="p-4">
           <ErrorState error={rows.error} />
@@ -270,21 +271,21 @@ function Leaderboard() {
       ) : !rows.data ? (
         <Spinner />
       ) : rows.data.length === 0 ? (
-        <EmptyState title="No scores yet.">Choose a version and press Run suite. Each version and model gets one row.</EmptyState>
+        <EmptyState title={t('No scores yet.')}>{t('Choose a version and press Run suite. Each version and model gets one row.')}</EmptyState>
       ) : (
         <Table>
           <thead>
             <tr>
-              <Th>Version</Th>
-              <Th>Model</Th>
+              <Th>{t('Version')}</Th>
+              <Th>{t('Model')}</Th>
               <Th>
-                <Term name="faithfulness">Faithfulness</Term>
+                <Term name="faithfulness">{t('Faithfulness')}</Term>
               </Th>
               <Th>
-                <Term name="hallucination">Hallucination rate (experimental)</Term>
+                <Term name="hallucination">{t('Hallucination rate (experimental)')}</Term>
               </Th>
               <Th>
-                <Term name="determinism">Determinism</Term>
+                <Term name="determinism">{t('Determinism')}</Term>
               </Th>
               <Th>
                 <Term name="p95">p95</Term>
@@ -314,7 +315,7 @@ function Leaderboard() {
         </Table>
       )}
       <p className="border-t border-line px-4 py-2 text-xs text-ink-muted">
-        The leaderboard lives in the lab process and resets when the lab restarts. Release decisions use the gate, not this table.
+        {t('The leaderboard lives in the lab process and resets when the lab restarts. Release decisions use the gate, not this table.')}
       </p>
     </Card>
   );

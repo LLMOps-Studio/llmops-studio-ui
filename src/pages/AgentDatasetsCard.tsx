@@ -5,6 +5,7 @@ import type { Agent } from '../api/types';
 import { useAccess } from '../auth/session';
 import { Button, Card, CardHeader, ErrorState, Mono, Spinner, Table, Td, TextField, Th, useToast, VerdictBadge } from '../components/ui';
 import { formatDate } from '../lib/format';
+import { t } from '../i18n';
 
 /**
  * The dataset versions that the agent's gates read: which sha256 each gate
@@ -16,7 +17,7 @@ export function AgentDatasetsCard({ agent }: { agent: Agent }) {
 
   return (
     <Card>
-      <CardHeader title="Datasets" actions={datasets.data && <span className="text-xs text-ink-muted">suite {datasets.data.suite}</span>} />
+      <CardHeader title={t('Datasets')} actions={datasets.data && <span className="text-xs text-ink-muted">{t('suite')} {datasets.data.suite}</span>} />
       {datasets.error ? (
         <div className="p-4">
           <ErrorState error={datasets.error} />
@@ -27,11 +28,11 @@ export function AgentDatasetsCard({ agent }: { agent: Agent }) {
         <Table>
           <thead>
             <tr>
-              <Th>Dataset version</Th>
-              <Th>sha256</Th>
-              <Th>Rows</Th>
-              <Th>Gates</Th>
-              <Th>Last verdict</Th>
+              <Th>{t('Dataset version')}</Th>
+              <Th>{t('sha256')}</Th>
+              <Th>{t('Rows')}</Th>
+              <Th>{t('Gates')}</Th>
+              <Th>{t('Last verdict')}</Th>
             </tr>
           </thead>
           <tbody>
@@ -46,8 +47,8 @@ export function AgentDatasetsCard({ agent }: { agent: Agent }) {
                     <Mono>{use.label}</Mono>
                   )}
                   <p className="mt-0.5 text-xs text-ink-muted">
-                    {use.source === 'suite' ? 'the suite file' : 'uploaded'}
-                    {use.current && ' · current: the next gate reads it'}
+                    {use.source === 'suite' ? t('the suite file') : t('uploaded')}
+                    {use.current && t(' · current: the next gate reads it')}
                   </p>
                 </Td>
                 <Td>
@@ -62,7 +63,7 @@ export function AgentDatasetsCard({ agent }: { agent: Agent }) {
                       {use.last_at && <span className="text-xs text-ink-muted">{formatDate(use.last_at)}</span>}
                     </Link>
                   ) : (
-                    <span className="text-ink-muted">no gate yet</span>
+                    <span className="text-ink-muted">{t('no gate yet')}</span>
                   )}
                 </Td>
               </tr>
@@ -83,22 +84,22 @@ function NewGoldenSet({ agent }: { agent: Agent }) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     create.mutate(name, {
-      onSuccess: () => toast(`${name}@1 created. The next gate of ${agent.slug} reads it.`, 'success'),
+      onSuccess: () => toast(t('{0}@1 created. The next gate of {1} reads it.', name, agent.slug), 'success'),
       onError: (error) => toast(error.message, 'error'),
     });
   };
   return (
     <form onSubmit={submit} className="flex flex-wrap items-end gap-3 border-t border-line p-4">
       <TextField
-        label="New golden set for this agent"
+        label={t('New golden set for this agent')}
         required
         pattern="[a-z0-9][a-z0-9._-]*"
         value={name}
         onChange={(event) => setName(event.target.value)}
-        hint="A copy of the suite's dataset in this project. Edit its rows on the Datasets page."
+        hint={t('A copy of the suite\'s dataset in this project. Edit its rows on the Datasets page.')}
       />
       <Button type="submit" variant="primary" busy={create.isPending}>
-        Create and use
+        {t('Create and use')}
       </Button>
     </form>
   );

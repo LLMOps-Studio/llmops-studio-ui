@@ -5,6 +5,7 @@ import { ProjectContext } from '../projects/ProjectContext';
 import { useProjectFrame } from '../projects/useProjectFrame';
 import { Aurora } from './Aurora';
 import { TopBar } from './TopBar';
+import { t } from '../i18n';
 
 /** The signed-in frame. Without a session it sends the user to /login. */
 export function AppShell() {
@@ -12,7 +13,7 @@ export function AppShell() {
   const location = useLocation();
   const choice = useProjectFrame(me);
 
-  if (isPending) return <Spinner label="Checking your session" />;
+  if (isPending) return <Spinner label={t('Checking your session')} />;
   if (error) {
     return (
       <div className="p-6">

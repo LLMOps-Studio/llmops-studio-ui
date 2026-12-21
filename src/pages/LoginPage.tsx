@@ -6,6 +6,8 @@ import { BrandMark, Button, TextField } from '../components/ui';
 import { HOME_PATH } from '../layout/navigation';
 import { Theme, useTheme } from '../theme/theme';
 import { LoginShowcase } from './LoginShowcase';
+import { t } from '../i18n';
+import { LanguageButton } from '../i18n/LanguageButton';
 
 /** Sign-in: the brand panel with motion on the left, the form on the right. */
 export function LoginPage() {
@@ -38,6 +40,9 @@ export function LoginPage() {
       <LoginShowcase />
       <main className="relative flex min-h-screen flex-[1_1_440px] flex-col items-center justify-center gap-5 overflow-hidden px-8 py-12">
         <LoginBackdrop />
+        <div className="absolute top-5 right-5">
+          <LanguageButton />
+        </div>
         <div className="relative flex items-center gap-2 lg:hidden">
           <BrandMark className="size-6 text-ink" />
           <span className="font-semibold text-ink">Evenbeam</span>
@@ -47,12 +52,12 @@ export function LoginPage() {
           className="relative w-full max-w-sm space-y-4 rounded-2xl border border-line bg-[var(--eb-glass)] p-8 shadow-2xl backdrop-blur-xl"
         >
           <div className="space-y-1">
-            <h1 className="text-2xl font-semibold text-ink">Sign in</h1>
-            <p className="text-sm text-ink-muted">Welcome back. Use the account your admin made for you.</p>
+            <h1 className="text-2xl font-semibold text-ink">{t('Sign in')}</h1>
+            <p className="text-sm text-ink-muted">{t('Welcome back. Use the account your admin made for you.')}</p>
           </div>
-          <TextField label="Username" autoComplete="username" required value={username} onChange={(e) => setUsername(e.target.value)} />
+          <TextField label={t('Username')} autoComplete="username" required value={username} onChange={(e) => setUsername(e.target.value)} />
           <TextField
-            label="Password"
+            label={t('Password')}
             type="password"
             autoComplete="current-password"
             required
@@ -65,11 +70,10 @@ export function LoginPage() {
             </p>
           )}
           <Button type="submit" variant="primary" className="h-11 w-full text-[15px]" busy={login.isPending}>
-            Sign in
+            {t('Sign in')}
           </Button>
           <p className="text-xs leading-relaxed text-ink-muted">
-            The session cookie is httpOnly and SameSite=Strict. Every change sends a CSRF token. Repeated failed attempts block
-            sign-in for a short time.
+            {t('The session cookie is httpOnly and SameSite=Strict. Every change sends a CSRF token. Repeated failed attempts block sign-in for a short time.')}
           </p>
         </form>
         <button
@@ -77,7 +81,7 @@ export function LoginPage() {
           onClick={() => Theme.toggle()}
           className="relative h-8 rounded-full border border-line-strong px-3 text-xs text-ink-muted hover:text-ink"
         >
-          {theme === 'dark' ? 'Light theme' : 'Dark theme'}
+          {theme === 'dark' ? t('Light theme') : t('Dark theme')}
         </button>
       </main>
     </div>

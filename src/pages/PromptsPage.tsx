@@ -29,6 +29,7 @@ import {
 import { Page } from '../layout/AppShell';
 import { formatDate } from '../lib/format';
 import { cn } from '../lib/utils';
+import { t } from '../i18n';
 
 /**
  * The prompt store: one place for the Prompt lab, this page and the
@@ -44,12 +45,12 @@ export function PromptsPage() {
   return (
     <Page>
       <PageHeader
-        title="Prompts"
-        description="Versioned templates. A version shows the agent versions that use it. The Prompt lab saves here."
+        title={t('Prompts')}
+        description={t('Versioned templates. A version shows the agent versions that use it. The Prompt lab saves here.')}
         actions={
           canWrite && (
             <a href="#new-prompt" className={cn(BUTTON_BASE, BUTTON_SIZES.md, BUTTON_VARIANTS.primary)}>
-              New prompt
+              {t('New prompt')}
             </a>
           )
         }
@@ -62,11 +63,11 @@ export function PromptsPage() {
         <>
           {prompts.data.length === 0 ? (
             <Card>
-              <EmptyState title="No saved prompts yet.">Write one below, or save a prompt from the Prompt lab.</EmptyState>
+              <EmptyState title={t('No saved prompts yet.')}>{t('Write one below, or save a prompt from the Prompt lab.')}</EmptyState>
             </Card>
           ) : (
             <div className="grid gap-4 lg:grid-cols-3">
-              <ul aria-label="Saved prompts" className="flex flex-col gap-2.5">
+              <ul aria-label={t('Saved prompts')} className="flex flex-col gap-2.5">
                 {prompts.data.map((prompt) => (
                   <li key={prompt.id}>
                     <button
@@ -80,7 +81,7 @@ export function PromptsPage() {
                     >
                       <Mono className="text-sm font-semibold text-strong">{prompt.name}</Mono>
                       <span className="text-xs text-ink-muted">
-                        {prompt.versions} version{prompt.versions === 1 ? '' : 's'}
+                        {prompt.versions} {t('version')}{prompt.versions === 1 ? '' : 's'}
                         {prompt.latest.variables.length > 0 && ` · ${prompt.latest.variables.map((name) => `{${name}}`).join(' ')}`}
                       </span>
                     </button>
@@ -134,7 +135,7 @@ function PromptPanel({ prompt }: { prompt: PromptDetail }) {
     <Card className="flex flex-col gap-3.5 p-5 lg:col-span-2">
       <div className="flex flex-wrap items-center gap-2.5">
         <Mono className="text-lg font-semibold text-strong">{prompt.name}</Mono>
-        <div role="tablist" aria-label="Versions" className="flex gap-1 rounded-lg bg-well p-[3px]">
+        <div role="tablist" aria-label={t('Versions')} className="flex gap-1 rounded-lg bg-well p-[3px]">
           {ordered.map((item) => (
             <button
               key={item.number}
@@ -151,11 +152,11 @@ function PromptPanel({ prompt }: { prompt: PromptDetail }) {
         <span className="flex-1" />
         {ordered.length > 1 && (
           <a href="#diff" className={cn(BUTTON_BASE, BUTTON_SIZES.sm, 'min-h-[34px]', BUTTON_VARIANTS.secondary)}>
-            Compare versions
+            {t('Compare versions')}
           </a>
         )}
         <Link to="/labs/prompt" className={cn(BUTTON_BASE, BUTTON_SIZES.sm, 'min-h-[34px]', BUTTON_VARIANTS.secondary)}>
-          Try in Prompt lab
+          {t('Try in Prompt lab')}
         </Link>
       </div>
       <p className="text-xs text-ink-muted">
@@ -174,7 +175,7 @@ function PromptPanel({ prompt }: { prompt: PromptDetail }) {
         <Template text={version.template} />
       </pre>
       <div className="flex flex-col gap-2">
-        <Eyebrow>Used by</Eyebrow>
+        <Eyebrow>{t('Used by')}</Eyebrow>
         <div className="flex flex-wrap gap-2">
           {version.used_by?.length ? (
             version.used_by.map((ref) => {
@@ -187,10 +188,10 @@ function PromptPanel({ prompt }: { prompt: PromptDetail }) {
               );
             })
           ) : (
-            <span className="rounded-[10px] bg-well px-3 py-2 text-[13px] text-ink-muted">no agent version</span>
+            <span className="rounded-[10px] bg-well px-3 py-2 text-[13px] text-ink-muted">{t('no agent version')}</span>
           )}
           <span className="rounded-[10px] bg-well px-3 py-2 text-[13px] text-ink-muted">
-            hash {version.content_hash.slice(0, 8)} · {version.created_by ?? 'unknown'}
+            {t('hash')} {version.content_hash.slice(0, 8)} · {version.created_by ?? t('unknown')}
           </span>
         </div>
       </div>
@@ -211,7 +212,7 @@ function PromptEditor({ prompt }: { prompt: PromptDetail }) {
       { name: prompt.name, text: { system, template, note } },
       {
         onSuccess: (version) => {
-          toast(version.created ? `${prompt.name} v${version.number} saved.` : `Same text as v${version.number}: no new version.`, 'success');
+          toast(version.created ? t('{0} v{1} saved.', prompt.name, version.number) : t('Same text as v{0}: no new version.', version.number), 'success');
           setNote('');
         },
       },
@@ -219,15 +220,15 @@ function PromptEditor({ prompt }: { prompt: PromptDetail }) {
   };
   return (
     <Card>
-      <CardHeader title={`New version of ${prompt.name}`} />
+      <CardHeader title={t('New version of {0}', prompt.name)} />
       <form onSubmit={submit} className="grid gap-3 px-5 pb-5 lg:grid-cols-2">
-        <TextAreaField label="System prompt" rows={3} value={system} onChange={(event) => setSystem(event.target.value)} />
-        <TextAreaField label="Template" rows={3} value={template} onChange={(event) => setTemplate(event.target.value)} />
-        <TextField label="Note" value={note} onChange={(event) => setNote(event.target.value)} hint="What changed and why." />
+        <TextAreaField label={t('System prompt')} rows={3} value={system} onChange={(event) => setSystem(event.target.value)} />
+        <TextAreaField label={t('Template')} rows={3} value={template} onChange={(event) => setTemplate(event.target.value)} />
+        <TextField label={t('Note')} value={note} onChange={(event) => setNote(event.target.value)} hint={t('What changed and why.')} />
         <div className="flex items-end gap-3">
           {save.error && <ErrorState error={save.error} />}
           <Button type="submit" busy={save.isPending} disabled={!template.trim()}>
-            <Save aria-hidden className="size-4" /> Save version
+            <Save aria-hidden className="size-4" /> {t('Save version')}
           </Button>
         </div>
       </form>
@@ -248,7 +249,7 @@ function NewPrompt({ onSaved }: { onSaved: (id: number) => void }) {
       { name, text: { system, template } },
       {
         onSuccess: async (version) => {
-          toast(`${name} v${version.number} saved.`, 'success');
+          toast(t('{0} v{1} saved.', name, version.number), 'success');
           const list = await prompts.refetch();
           const saved = list.data?.find((prompt) => prompt.name === name);
           if (saved) onSaved(saved.id);
@@ -259,20 +260,20 @@ function NewPrompt({ onSaved }: { onSaved: (id: number) => void }) {
   };
   return (
     <Card>
-      <CardHeader title="New prompt" actions={<WritesTo />} />
+      <CardHeader title={t('New prompt')} actions={<WritesTo />} />
       <form onSubmit={submit} className="space-y-3 p-4">
         <TextField
-          label="Name"
+          label={t('Name')}
           required
           value={name}
           onChange={(event) => setName(event.target.value)}
-          hint="Lower case, digits, dot, dash or underscore, e.g. refund-answer."
+          hint={t('Lower case, digits, dot, dash or underscore, e.g. refund-answer.')}
         />
-        <TextAreaField label="System prompt" rows={3} value={system} onChange={(event) => setSystem(event.target.value)} />
-        <TextAreaField label="Template" rows={2} value={template} onChange={(event) => setTemplate(event.target.value)} hint="{field} takes a dataset field." />
+        <TextAreaField label={t('System prompt')} rows={3} value={system} onChange={(event) => setSystem(event.target.value)} />
+        <TextAreaField label={t('Template')} rows={2} value={template} onChange={(event) => setTemplate(event.target.value)} hint={t('{field} takes a dataset field.')} />
         {save.error && <ErrorState error={save.error} />}
         <Button type="submit" variant="primary" busy={save.isPending} disabled={!name.trim() || !template.trim()}>
-          <Plus aria-hidden className="size-4" /> Save prompt
+          <Plus aria-hidden className="size-4" /> {t('Save prompt')}
         </Button>
       </form>
     </Card>
@@ -285,14 +286,14 @@ function InUse() {
   if (!inUse.data?.length) return null;
   return (
     <Card>
-      <CardHeader title="In agent versions" />
+      <CardHeader title={t('In agent versions')} />
       <Table>
         <thead>
           <tr>
-            <Th>Prompt</Th>
-            <Th>Team</Th>
-            <Th>Version</Th>
-            <Th>Used by</Th>
+            <Th>{t('Prompt')}</Th>
+            <Th>{t('Team')}</Th>
+            <Th>{t('Version')}</Th>
+            <Th>{t('Used by')}</Th>
           </tr>
         </thead>
         <tbody>

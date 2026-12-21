@@ -21,11 +21,12 @@ import { cn } from '../lib/utils';
 import { useCanWrite } from '../projects/ProjectContext';
 import { WritesTo } from '../projects/WritesTo';
 import { RecordPath } from './recordPath';
+import { t } from '../i18n';
 
 const FORMATS: { value: TraceFormat; label: string }[] = [
-  { value: 'langfuse', label: 'Langfuse export (JSON or JSONL)' },
-  { value: 'otel', label: 'OpenTelemetry OTLP JSON' },
-  { value: 'jsonl', label: 'JSONL, one object per line' },
+  { value: 'langfuse', label: t('Langfuse export (JSON or JSONL)') },
+  { value: 'otel', label: t('OpenTelemetry OTLP JSON') },
+  { value: 'jsonl', label: t('JSONL, one object per line') },
 ];
 const FILTERS: (CandidateStatus | 'all')[] = ['pending', 'accepted', 'rejected', 'all'];
 
@@ -52,24 +53,24 @@ export function TraceImports() {
         <Spinner />
       ) : imports.data.length === 0 ? (
         <Card>
-          <EmptyState title="No trace imports yet.">
-            Export traces from Langfuse or an OpenTelemetry collector, then upload the file above. Studio reads the file only: it does not connect to the tool.
+          <EmptyState title={t('No trace imports yet.')}>
+            {t('Export traces from Langfuse or an OpenTelemetry collector, then upload the file above. Studio reads the file only: it does not connect to the tool.')}
           </EmptyState>
         </Card>
       ) : (
         <>
           <Card>
-            <CardHeader title="Imports" />
+            <CardHeader title={t('Imports')} />
             <Table>
               <thead>
                 <tr>
-                  <Th>File</Th>
-                  <Th>Format</Th>
-                  <Th>Records</Th>
-                  <Th>Pending</Th>
-                  <Th>Accepted</Th>
-                  <Th>Rejected</Th>
-                  <Th>Uploaded</Th>
+                  <Th>{t('File')}</Th>
+                  <Th>{t('Format')}</Th>
+                  <Th>{t('Records')}</Th>
+                  <Th>{t('Pending')}</Th>
+                  <Th>{t('Accepted')}</Th>
+                  <Th>{t('Rejected')}</Th>
+                  <Th>{t('Uploaded')}</Th>
                 </tr>
               </thead>
               <tbody>
@@ -85,13 +86,13 @@ export function TraceImports() {
                     <Td>{item.format}</Td>
                     <Td>
                       {item.records}
-                      {item.skipped > 0 && <span className="text-xs text-ink-muted"> ({item.skipped} skipped)</span>}
+                      {item.skipped > 0 && <span className="text-xs text-ink-muted"> ({item.skipped} {t('skipped)')}</span>}
                     </Td>
                     <Td>{item.counts.pending}</Td>
                     <Td>{item.counts.accepted}</Td>
                     <Td>{item.counts.rejected}</Td>
                     <Td>
-                      {formatDate(item.created_at)} · {item.created_by ?? 'unknown'}
+                      {formatDate(item.created_at)} · {item.created_by ?? t('unknown')}
                     </Td>
                   </tr>
                 ))}
@@ -117,7 +118,7 @@ function UploadTraces({ onUploaded }: { onUploaded: (id: number) => void }) {
       { format, file },
       {
         onSuccess: (detail) => {
-          toast(`${detail.records} records read${detail.skipped ? `, ${detail.skipped} skipped` : ''}. Next: map the fields.`, 'success');
+          toast(t('{0} records read{1}. Next: map the fields.', detail.records, detail.skipped ? `, ${detail.skipped} skipped` : ''), 'success');
           onUploaded(detail.id);
         },
         onError: (error) => toast(error.message, 'error'),
@@ -126,9 +127,9 @@ function UploadTraces({ onUploaded }: { onUploaded: (id: number) => void }) {
   };
   return (
     <Card>
-      <CardHeader title="Import traces" actions={<WritesTo />} />
+      <CardHeader title={t('Import traces')} actions={<WritesTo />} />
       <form onSubmit={submit} className="grid gap-4 p-4 sm:grid-cols-[18rem_1fr_auto] sm:items-end">
-        <SelectField label="Format" value={format} onChange={(event) => setFormat(event.target.value as TraceFormat)}>
+        <SelectField label={t('Format')} value={format} onChange={(event) => setFormat(event.target.value as TraceFormat)}>
           {FORMATS.map((item) => (
             <option key={item.value} value={item.value}>
               {item.label}
@@ -136,14 +137,14 @@ function UploadTraces({ onUploaded }: { onUploaded: (id: number) => void }) {
           ))}
         </SelectField>
         <TextField
-          label="Trace file"
+          label={t('Trace file')}
           type="file"
           accept=".json,.jsonl"
           onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-          hint="UTF-8, at most 10 MB and 20,000 records."
+          hint={t('UTF-8, at most 10 MB and 20,000 records.')}
         />
         <Button type="submit" variant="primary" busy={upload.isPending} disabled={!file}>
-          <Upload aria-hidden className="size-4" /> Upload
+          <Upload aria-hidden className="size-4" /> {t('Upload')}
         </Button>
       </form>
     </Card>
@@ -158,11 +159,11 @@ function ImportPanel({ id, canWrite }: { id: number; canWrite: boolean }) {
     <>
       {detail.data.skipped_records.length > 0 && (
         <Card>
-          <CardHeader title={`Skipped records (${detail.data.skipped})`} />
+          <CardHeader title={t('Skipped records ({0})', detail.data.skipped)} />
           <ul className="space-y-1 p-4 text-sm text-ink-soft">
             {detail.data.skipped_records.map((skip) => (
               <li key={skip.position}>
-                Record {skip.position}: {skip.reason}
+                {t('Record')} {skip.position}: {skip.reason}
               </li>
             ))}
           </ul>
@@ -206,7 +207,7 @@ function MappingForm({ detail }: { detail: ImportDetail }) {
     event.preventDefault();
     map.mutate(Object.fromEntries(rows.map((row) => [row.target.trim(), row.path])), {
       onSuccess: (result) =>
-        toast(`${result.created} candidates${result.duplicates ? `; ${result.duplicates} records were candidates already` : ''}.`, 'success'),
+        toast(t('{0} candidates{1}.', result.created, result.duplicates ? `; ${result.duplicates} records were candidates already` : ''), 'success'),
       onError: (error) => toast(error.message, 'error'),
     });
   };
@@ -215,55 +216,55 @@ function MappingForm({ detail }: { detail: ImportDetail }) {
 
   return (
     <Card>
-      <CardHeader title={`Map ${detail.filename}`} />
+      <CardHeader title={t('Map {0}', detail.filename)} />
       <form onSubmit={submit} className="space-y-4 p-4">
         <div className="max-w-md">
-          <SelectField label="Fields of" value={source} onChange={(event) => setSource(event.target.value)} hint="The fields that the golden set needs.">
-            <option value="">Choose a suite or a dataset…</option>
+          <SelectField label={t('Fields of')} value={source} onChange={(event) => setSource(event.target.value)} hint={t('The fields that the golden set needs.')}>
+            <option value="">{t('Choose a suite or a dataset…')}</option>
             {(suites.data ?? []).map((name) => (
               <option key={name} value={`suite:${name}`}>
-                suite {name}
+                {t('suite')} {name}
               </option>
             ))}
             {projectDatasets.map((item) => (
               <option key={item.id} value={`dataset:${item.id}`}>
-                dataset {item.name}
+                {t('dataset')} {item.name}
               </option>
             ))}
           </SelectField>
         </div>
         {rows.map((row, index) => (
           <div key={index} className="grid gap-3 sm:grid-cols-[14rem_18rem_auto] sm:items-end">
-            <TextField label="Dataset field" required value={row.target} onChange={(event) => setRow(index, { target: event.target.value })} />
-            <SelectField label="From the trace" value={row.path} onChange={(event) => setRow(index, { path: event.target.value })}>
-              <option value="">Choose a path…</option>
+            <TextField label={t('Dataset field')} required value={row.target} onChange={(event) => setRow(index, { target: event.target.value })} />
+            <SelectField label={t('From the trace')} value={row.path} onChange={(event) => setRow(index, { path: event.target.value })}>
+              <option value="">{t('Choose a path…')}</option>
               {detail.paths.map((path) => (
                 <option key={path} value={path}>
                   {path}
                 </option>
               ))}
             </SelectField>
-            <Button type="button" variant="ghost" onClick={() => setRows((current) => current.filter((_, i) => i !== index))} aria-label={`Remove ${row.target || 'field'}`}>
+            <Button type="button" variant="ghost" onClick={() => setRows((current) => current.filter((_, i) => i !== index))} aria-label={t('Remove {0}', row.target || 'field')}>
               <X aria-hidden className="size-4" />
             </Button>
           </div>
         ))}
         <div className="flex gap-2">
           <Button type="button" onClick={() => setRows((current) => [...current, { target: '', path: '' }])}>
-            Add a field
+            {t('Add a field')}
           </Button>
           <Button type="submit" variant="primary" busy={map.isPending} disabled={!complete}>
-            {detail.mapping ? 'Map again' : 'Make candidates'}
+            {detail.mapping ? t('Map again') : t('Make candidates')}
           </Button>
         </div>
-        {detail.mapping && <p className="text-xs text-ink-muted">Mapping again replaces the pending candidates. Accepted and rejected rows stay.</p>}
+        {detail.mapping && <p className="text-xs text-ink-muted">{t('Mapping again replaces the pending candidates. Accepted and rejected rows stay.')}</p>}
         {rows.some((row) => row.path) && (
           <div>
-            <p className="mb-2 text-xs font-medium uppercase tracking-wider text-ink-muted">Preview of the first records</p>
+            <p className="mb-2 text-xs font-medium uppercase tracking-wider text-ink-muted">{t('Preview of the first records')}</p>
             <Table>
               <thead>
                 <tr>
-                  <Th>Trace</Th>
+                  <Th>{t('Trace')}</Th>
                   {rows.map((row, index) => (
                     <Th key={index}>{row.target || '?'}</Th>
                   ))}
@@ -277,7 +278,7 @@ function MappingForm({ detail }: { detail: ImportDetail }) {
                     </Td>
                     {rows.map((row, index) => {
                       const value = row.path ? RecordPath.text(RecordPath.value(record, row.path)) : '';
-                      return <Td key={index}>{value ? <span className="line-clamp-2">{value}</span> : <span className="text-warn">empty</span>}</Td>;
+                      return <Td key={index}>{value ? <span className="line-clamp-2">{value}</span> : <span className="text-warn">{t('empty')}</span>}</Td>;
                     })}
                   </tr>
                 ))}
@@ -310,9 +311,9 @@ function Candidates({ detail, canWrite }: { detail: ImportDetail; canWrite: bool
   return (
     <Card>
       <CardHeader
-        title={`Candidates · ${detail.counts.pending} pending, ${detail.counts.accepted} accepted, ${detail.counts.rejected} rejected`}
+        title={t('Candidates · {0} pending, {1} accepted, {2} rejected', detail.counts.pending, detail.counts.accepted, detail.counts.rejected)}
         actions={
-          <div role="tablist" aria-label="Status" className="flex gap-1">
+          <div role="tablist" aria-label={t('Status')} className="flex gap-1">
             {FILTERS.map((item) => (
               <button
                 key={item}
@@ -338,7 +339,7 @@ function Candidates({ detail, canWrite }: { detail: ImportDetail; canWrite: bool
       ) : candidates.isPending ? (
         <Spinner />
       ) : rows.length === 0 ? (
-        <EmptyState title={`No ${filter === 'all' ? '' : `${filter} `}candidates.`} />
+        <EmptyState title={t('No {0}candidates.', filter === 'all' ? '' : `${filter} `)} />
       ) : (
         <Table>
           <thead>
@@ -347,17 +348,17 @@ function Candidates({ detail, canWrite }: { detail: ImportDetail; canWrite: bool
                 <Th>
                   <input
                     type="checkbox"
-                    aria-label="Select every pending row"
+                    aria-label={t('Select every pending row')}
                     checked={pending.length > 0 && pending.every((row) => chosen.has(row.id))}
                     onChange={(event) => setChosen(new Set(event.target.checked ? pending.map((row) => row.id) : []))}
                   />
                 </Th>
               )}
-              <Th>Trace</Th>
+              <Th>{t('Trace')}</Th>
               {fields.map((field) => (
                 <Th key={field}>{field}</Th>
               ))}
-              <Th>Status</Th>
+              <Th>{t('Status')}</Th>
               {canWrite && <Th>{''}</Th>}
             </tr>
           </thead>
@@ -399,7 +400,7 @@ function CandidateRow({
   return (
     <tr className="align-top hover:bg-raised/50">
       {canWrite && (
-        <Td>{pending && <input type="checkbox" aria-label={`Select ${row.trace_id}`} checked={chosen} onChange={onToggle} disabled={row.missing.length > 0} />}</Td>
+        <Td>{pending && <input type="checkbox" aria-label={t('Select {0}', row.trace_id)} checked={chosen} onChange={onToggle} disabled={row.missing.length > 0} />}</Td>
       )}
       <Td>
         <Mono>{row.trace_id.slice(0, 16)}</Mono>
@@ -408,13 +409,13 @@ function CandidateRow({
         <Td key={field}>
           {draft ? (
             <textarea
-              aria-label={`${field} of ${row.trace_id}`}
+              aria-label={t('{0} of {1}', field, row.trace_id)}
               value={draft[field] ?? ''}
               onChange={(event) => setDraft({ ...draft, [field]: event.target.value })}
               className="h-16 w-full min-w-40 rounded-md border border-line-strong bg-canvas p-1.5 text-sm"
             />
           ) : row.missing.includes(field) ? (
-            <span className="text-warn">empty</span>
+            <span className="text-warn">{t('empty')}</span>
           ) : (
             <span className="line-clamp-3">{RecordPath.text(row.fields[field])}</span>
           )}
@@ -422,18 +423,18 @@ function CandidateRow({
       ))}
       <Td>
         {row.status}
-        {row.missing.length > 0 && pending && <p className="text-xs text-warn">fill {row.missing.join(', ')} to accept</p>}
-        {row.reviewed_by && <p className="text-xs text-ink-muted">by {row.reviewed_by}</p>}
+        {row.missing.length > 0 && pending && <p className="text-xs text-warn">{t('fill')} {row.missing.join(', ')} {t('to accept')}</p>}
+        {row.reviewed_by && <p className="text-xs text-ink-muted">{t('by')} {row.reviewed_by}</p>}
       </Td>
       {canWrite && (
         <Td>
           <div className="flex justify-end gap-1">
             {draft ? (
               <>
-                <Button size="sm" variant="primary" onClick={save} busy={update.isPending} aria-label={`Save ${row.trace_id}`}>
+                <Button size="sm" variant="primary" onClick={save} busy={update.isPending} aria-label={t('Save {0}', row.trace_id)}>
                   <Check aria-hidden className="size-4" />
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => setDraft(null)} aria-label="Cancel">
+                <Button size="sm" variant="ghost" onClick={() => setDraft(null)} aria-label={t('Cancel')}>
                   <X aria-hidden className="size-4" />
                 </Button>
               </>
@@ -443,16 +444,16 @@ function CandidateRow({
                   size="sm"
                   variant="ghost"
                   onClick={() => setDraft(Object.fromEntries(fields.map((field) => [field, RecordPath.text(row.fields[field])])))}
-                  aria-label={`Edit ${row.trace_id}`}
+                  aria-label={t('Edit {0}', row.trace_id)}
                 >
                   <Pencil aria-hidden className="size-4" />
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => update.mutate({ id: row.id, status: 'rejected' }, { onError: fail })} aria-label={`Reject ${row.trace_id}`}>
+                <Button size="sm" variant="ghost" onClick={() => update.mutate({ id: row.id, status: 'rejected' }, { onError: fail })} aria-label={t('Reject {0}', row.trace_id)}>
                   <X aria-hidden className="size-4" />
                 </Button>
               </>
             ) : row.status === 'rejected' ? (
-              <Button size="sm" variant="ghost" onClick={() => update.mutate({ id: row.id, status: 'pending' }, { onError: fail })} aria-label={`Undo ${row.trace_id}`}>
+              <Button size="sm" variant="ghost" onClick={() => update.mutate({ id: row.id, status: 'pending' }, { onError: fail })} aria-label={t('Undo {0}', row.trace_id)}>
                 <Undo2 aria-hidden className="size-4" />
               </Button>
             ) : null}
@@ -488,7 +489,7 @@ function AcceptForm({ detail, rows, onDone }: { detail: ImportDetail; rows: Cand
       },
       {
         onSuccess: (result) => {
-          toast(`${result.accepted} rows added: version ${result.number} of the dataset.`, 'success');
+          toast(t('{0} rows added: version {1} of the dataset.', result.accepted, result.number), 'success');
           onDone();
         },
         onError: (error) => toast(error.message, 'error'),
@@ -498,8 +499,8 @@ function AcceptForm({ detail, rows, onDone }: { detail: ImportDetail; rows: Cand
 
   return (
     <form onSubmit={submit} className="grid gap-4 border-t border-line p-4 md:grid-cols-[14rem_12rem_12rem_1fr_auto] md:items-end">
-      <SelectField label="Add to" value={target} onChange={(event) => setTarget(event.target.value)}>
-        <option value={NEW}>A new dataset</option>
+      <SelectField label={t('Add to')} value={target} onChange={(event) => setTarget(event.target.value)}>
+        <option value={NEW}>{t('A new dataset')}</option>
         {projectDatasets.map((item) => (
           <option key={item.id} value={item.id}>
             {item.name}
@@ -508,22 +509,22 @@ function AcceptForm({ detail, rows, onDone }: { detail: ImportDetail; rows: Cand
       </SelectField>
       {target === NEW ? (
         <>
-          <TextField label="Dataset name" required pattern="[a-z0-9][a-z0-9._-]*" value={name} onChange={(event) => setName(event.target.value)} />
-          <SelectField label="Check fields of" value={suite} onChange={(event) => setSuite(event.target.value)}>
-            <option value="">No suite</option>
+          <TextField label={t('Dataset name')} required pattern="[a-z0-9][a-z0-9._-]*" value={name} onChange={(event) => setName(event.target.value)} />
+          <SelectField label={t('Check fields of')} value={suite} onChange={(event) => setSuite(event.target.value)}>
+            <option value="">{t('No suite')}</option>
             {(suites.data ?? []).map((item) => (
               <option key={item} value={item}>
-                suite {item}
+                {t('suite')} {item}
               </option>
             ))}
           </SelectField>
         </>
       ) : (
-        <p className="text-xs text-ink-muted md:col-span-2">The rows go after the rows of the latest version, as one new version.</p>
+        <p className="text-xs text-ink-muted md:col-span-2">{t('The rows go after the rows of the latest version, as one new version.')}</p>
       )}
-      <TextField label="Note" value={note} onChange={(event) => setNote(event.target.value)} />
+      <TextField label={t('Note')} value={note} onChange={(event) => setNote(event.target.value)} />
       <Button type="submit" variant="primary" busy={accept.isPending}>
-        Add {rows.length} to dataset
+        {t('Add')} {rows.length} {t('to dataset')}
       </Button>
     </form>
   );

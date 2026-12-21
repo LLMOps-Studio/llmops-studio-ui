@@ -4,6 +4,7 @@ import { useWritableProjects } from '../projects/ProjectContext';
 import { Card, EmptyState, ErrorState, Mono, PageHeader, Spinner } from '../components/ui';
 import { Page } from '../layout/AppShell';
 import { RegisterAgent } from './AgentForms';
+import { t } from '../i18n';
 
 export function AgentsPage() {
   const { data: agents = [], isPending, error } = useAgents();
@@ -11,7 +12,7 @@ export function AgentsPage() {
 
   return (
     <Page>
-      <PageHeader title="Agents" description="The agents of the selected project, with their production and latest version." />
+      <PageHeader title={t('Agents')} description={t('The agents of the selected project, with their production and latest version.')} />
       {writable.length > 0 && <RegisterAgent key={writable[0].slug} projects={writable} />}
       {error ? (
         <ErrorState error={error} />
@@ -19,12 +20,12 @@ export function AgentsPage() {
         <Spinner />
       ) : agents.length === 0 ? (
         <Card>
-          <EmptyState title="No agents yet.">
-            {writable.length ? 'Next step: register an agent with the form above.' : 'Ask a lead of the team to register an agent.'}
+          <EmptyState title={t('No agents yet.')}>
+            {writable.length ? t('Next step: register an agent with the form above.') : t('Ask a lead of the team to register an agent.')}
           </EmptyState>
         </Card>
       ) : (
-        <ul aria-label="Agents" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <ul aria-label={t('Agents')} className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {agents.map((agent) => (
             <li key={`${agent.project}/${agent.slug}`}>
               <Link
@@ -45,20 +46,20 @@ export function AgentsPage() {
                 {agent.description && <p className="line-clamp-2 text-sm text-ink-soft">{agent.description}</p>}
                 <dl className="mt-auto grid grid-cols-2 gap-2 border-t border-line pt-3 text-xs">
                   <div>
-                    <dt className="text-ink-muted">Production</dt>
-                    <dd className="mt-0.5">{agent.production ? <Mono className="text-ink">v{agent.production}</Mono> : <span className="text-ink-muted">none</span>}</dd>
+                    <dt className="text-ink-muted">{t('Production')}</dt>
+                    <dd className="mt-0.5">{agent.production ? <Mono className="text-ink">v{agent.production}</Mono> : <span className="text-ink-muted">{t('none')}</span>}</dd>
                   </div>
                   <div>
-                    <dt className="text-ink-muted">Latest</dt>
-                    <dd className="mt-0.5">{agent.latest ? <Mono className="text-ink">v{agent.latest}</Mono> : <span className="text-ink-muted">none</span>}</dd>
+                    <dt className="text-ink-muted">{t('Latest')}</dt>
+                    <dd className="mt-0.5">{agent.latest ? <Mono className="text-ink">v{agent.latest}</Mono> : <span className="text-ink-muted">{t('none')}</span>}</dd>
                   </div>
                   <div>
-                    <dt className="text-ink-muted">Owner</dt>
-                    <dd className="mt-0.5 text-ink-soft">{agent.owner ?? <span className="text-ink-muted">none</span>}</dd>
+                    <dt className="text-ink-muted">{t('Owner')}</dt>
+                    <dd className="mt-0.5 text-ink-soft">{agent.owner ?? <span className="text-ink-muted">{t('none')}</span>}</dd>
                   </div>
                   <div>
-                    <dt className="text-ink-muted">On call</dt>
-                    <dd className="mt-0.5 text-ink-soft">{agent.on_call || <span className="text-ink-muted">none</span>}</dd>
+                    <dt className="text-ink-muted">{t('On call')}</dt>
+                    <dd className="mt-0.5 text-ink-soft">{agent.on_call || <span className="text-ink-muted">{t('none')}</span>}</dd>
                   </div>
                 </dl>
               </Link>

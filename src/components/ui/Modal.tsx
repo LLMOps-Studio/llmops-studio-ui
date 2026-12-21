@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '../../lib/utils';
+import { t } from '../../i18n';
 
 /**
  * A pop-up window over the page. It is in document.body, so no card hides it.
@@ -48,7 +49,7 @@ export function Modal({ title, onClose, children, wide = false, bare = false }: 
             <button
               type="button"
               data-close
-              aria-label="Close"
+              aria-label={t('Close')}
               onClick={onClose}
               className="absolute top-3 right-3 z-10 grid size-8 place-items-center rounded-lg text-ink-muted hover:bg-well hover:text-ink"
             >
@@ -63,7 +64,7 @@ export function Modal({ title, onClose, children, wide = false, bare = false }: 
                 {title}
               </h2>
               <span className="flex-1" />
-              <button type="button" data-close aria-label="Close" onClick={onClose} className="grid size-8 place-items-center rounded-lg text-ink-muted hover:bg-well hover:text-ink">
+              <button type="button" data-close aria-label={t('Close')} onClick={onClose} className="grid size-8 place-items-center rounded-lg text-ink-muted hover:bg-well hover:text-ink">
                 <X aria-hidden className="size-4" />
               </button>
             </div>

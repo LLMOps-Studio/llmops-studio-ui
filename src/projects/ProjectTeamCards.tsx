@@ -3,12 +3,13 @@ import { useProjectActivity, useProjectMembers, useRemoveProjectMember, useSetPr
 import type { Project, ProjectRole } from '../api/types';
 import { useAccess } from '../auth/session';
 import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, SelectField, Spinner, Table, Td, TextField, Th, useToast } from '../components/ui';
+import { t } from '../i18n';
 
 const ROLES: { value: ProjectRole; label: string }[] = [
-  { value: 'viewer', label: 'viewer: reads' },
-  { value: 'reviewer', label: 'reviewer: reads, runs gates, writes notes' },
-  { value: 'engineer', label: 'engineer: builds agents, datasets, runs, labs' },
-  { value: 'lead', label: 'lead: promotes, manages members' },
+  { value: 'viewer', label: t('viewer: reads') },
+  { value: 'reviewer', label: t('reviewer: reads, runs gates, writes notes') },
+  { value: 'engineer', label: t('engineer: builds agents, datasets, runs, labs') },
+  { value: 'lead', label: t('lead: promotes, manages members') },
 ];
 
 const KINDS = ['', 'agent', 'version', 'gate', 'asset', 'prompt', 'workflow', 'run', 'note', 'project', 'provider'];
@@ -40,7 +41,7 @@ export function ProjectMembersCard({ project }: { project: Project }) {
       { username, role },
       {
         onSuccess: () => {
-          toast(`${username} is ${role} in ${project.name}.`, 'success');
+          toast(t('{0} is {1} in {2}.', username, role, project.name), 'success');
           setUsername('');
         },
         onError: fail,
@@ -50,19 +51,19 @@ export function ProjectMembersCard({ project }: { project: Project }) {
 
   return (
     <Card className="mt-2">
-      <CardHeader title={`Members of ${project.name}`} />
+      <CardHeader title={t('Members of {0}', project.name)} />
       {members.error ? (
         <ErrorState error={members.error} />
       ) : members.isPending ? (
         <Spinner />
       ) : members.data.length === 0 ? (
-        <EmptyState title="No members." />
+        <EmptyState title={t('No members.')} />
       ) : (
         <Table>
           <thead>
             <tr>
-              <Th>User</Th>
-              <Th>Role</Th>
+              <Th>{t('User')}</Th>
+              <Th>{t('Role')}</Th>
               <Th>{''}</Th>
             </tr>
           </thead>
@@ -74,10 +75,10 @@ export function ProjectMembersCard({ project }: { project: Project }) {
                 </Td>
                 <Td>
                   {member.team_lead || !canManage ? (
-                    <span>{member.team_lead ? 'lead (team lead)' : member.role}</span>
+                    <span>{member.team_lead ? t('lead (team lead)') : member.role}</span>
                   ) : (
                     <SelectField
-                      label={`Role of ${member.username}`}
+                      label={t('Role of {0}', member.username)}
                       value={member.role}
                       onChange={(event) =>
                         setMember.mutate(
@@ -100,7 +101,7 @@ export function ProjectMembersCard({ project }: { project: Project }) {
                 <Td>
                   {canManage && !member.team_lead && (
                     <Button size="sm" variant="ghost" busy={removeMember.isPending} onClick={() => removeMember.mutate(member.username, { onError: fail })}>
-                      Remove
+                      {t('Remove')}
                     </Button>
                   )}
                 </Td>
@@ -111,15 +112,15 @@ export function ProjectMembersCard({ project }: { project: Project }) {
       )}
       {canManage && (
         <form onSubmit={add} className="grid gap-3 border-t border-line p-4 md:grid-cols-[14rem_1fr_auto] md:items-start">
-          <SelectField label="Team member" required value={username} onChange={(event) => setUsername(event.target.value)} hint="Add the user to the team first.">
-            <option value="">Choose a user</option>
+          <SelectField label={t('Team member')} required value={username} onChange={(event) => setUsername(event.target.value)} hint={t('Add the user to the team first.')}>
+            <option value="">{t('Choose a user')}</option>
             {candidates.map((name) => (
               <option key={name} value={name}>
                 {name}
               </option>
             ))}
           </SelectField>
-          <SelectField label="Project role" value={role} onChange={(event) => setRole(event.target.value as ProjectRole)}>
+          <SelectField label={t('Project role')} value={role} onChange={(event) => setRole(event.target.value as ProjectRole)}>
             {ROLES.map((item) => (
               <option key={item.value} value={item.value}>
                 {item.label}
@@ -128,7 +129,7 @@ export function ProjectMembersCard({ project }: { project: Project }) {
           </SelectField>
           <div className="md:pt-[26px]">
             <Button type="submit" variant="primary" busy={setMember.isPending} disabled={!username}>
-              Add
+              {t('Add')}
             </Button>
           </div>
         </form>
@@ -145,13 +146,13 @@ export function ProjectActivityCard({ project }: { project: Project }) {
 
   return (
     <Card className="mt-2">
-      <CardHeader title={`Activity of ${project.name}`} />
+      <CardHeader title={t('Activity of {0}', project.name)} />
       <div className="grid gap-3 p-4 md:grid-cols-[14rem_14rem]">
-        <TextField label="User" value={user} onChange={(event) => setUser(event.target.value)} placeholder="every user" />
-        <SelectField label="Kind" value={kind} onChange={(event) => setKind(event.target.value)}>
+        <TextField label={t('User')} value={user} onChange={(event) => setUser(event.target.value)} placeholder={t('every user')} />
+        <SelectField label={t('Kind')} value={kind} onChange={(event) => setKind(event.target.value)}>
           {KINDS.map((item) => (
             <option key={item} value={item}>
-              {item || 'every kind'}
+              {item || t('every kind')}
             </option>
           ))}
         </SelectField>
@@ -161,23 +162,23 @@ export function ProjectActivityCard({ project }: { project: Project }) {
       ) : activity.isPending ? (
         <Spinner />
       ) : activity.data.length === 0 ? (
-        <EmptyState title="No activity." />
+        <EmptyState title={t('No activity.')} />
       ) : (
         <Table>
           <thead>
             <tr>
-              <Th>When</Th>
-              <Th>Who</Th>
-              <Th>What</Th>
-              <Th>Object</Th>
-              <Th>Reason</Th>
+              <Th>{t('When')}</Th>
+              <Th>{t('Who')}</Th>
+              <Th>{t('What')}</Th>
+              <Th>{t('Object')}</Th>
+              <Th>{t('Reason')}</Th>
             </tr>
           </thead>
           <tbody>
             {activity.data.map((entry) => (
               <tr key={entry.id}>
                 <Td className="whitespace-nowrap">{new Date(entry.at).toLocaleString()}</Td>
-                <Td>{entry.actor ?? 'system'}</Td>
+                <Td>{entry.actor ?? t('system')}</Td>
                 <Td>
                   <Mono>{entry.action}</Mono>
                 </Td>

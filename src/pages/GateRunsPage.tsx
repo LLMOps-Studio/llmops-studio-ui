@@ -6,6 +6,7 @@ import { Card, EmptyState, ErrorState, IntervalTrack, PageHeader, Segmented, Spi
 import { Page } from '../layout/AppShell';
 import { formatAgo } from '../lib/format';
 import { NightlyChecks } from './NightlyChecks';
+import { t } from '../i18n';
 
 type Tab = 'all' | 'nightly' | 'ci';
 const TONE = { PASS: 'pass', FAIL: 'fail', NOT_ENOUGH_DATA: 'nd', ERROR: 'fail' } as const;
@@ -19,17 +20,17 @@ export function GateRunsPage() {
   return (
     <Page>
       <PageHeader
-        title="Gate runs"
-        description="Every gate of this project: by hand, from CI and from the nightly check."
+        title={t('Gate runs')}
+        description={t('Every gate of this project: by hand, from CI and from the nightly check.')}
         actions={
           <Segmented
-            label="Gate views"
+            label={t('Gate views')}
             value={tab}
             onChange={(value) => setParams(value === 'all' ? {} : { tab: value })}
             options={[
-              { value: 'all', label: 'All' },
-              { value: 'nightly', label: 'Nightly' },
-              { value: 'ci', label: 'From CI' },
+              { value: 'all', label: t('All') },
+              { value: 'nightly', label: t('Nightly') },
+              { value: 'ci', label: t('From CI') },
             ]}
           />
         }
@@ -48,14 +49,14 @@ function GateList({ trigger }: { trigger: 'nightly' | 'ci' | null }) {
   if (shown.length === 0) {
     return (
       <Card>
-        <EmptyState title={trigger ? `No ${TRIGGER[trigger]} gate runs yet.` : 'No gate runs yet.'}>
-          Start a gate from the page of an agent version, from CI or with the evenbeam CLI.
+        <EmptyState title={trigger ? t('No {0} gate runs yet.', TRIGGER[trigger]) : t('No gate runs yet.')}>
+          {t('Start a gate from the page of an agent version, from CI or with the evenbeam CLI.')}
         </EmptyState>
       </Card>
     );
   }
   return (
-    <ul aria-label="Gate runs" className="flex flex-col gap-2.5">
+    <ul aria-label={t('Gate runs')} className="flex flex-col gap-2.5">
       {shown.map((gate) => (
         <GateRow key={gate.id} gate={gate} />
       ))}
@@ -90,7 +91,7 @@ function GateRow({ gate }: { gate: GateRun }) {
             #{gate.id} · {gate.version}
           </span>
           <span className="text-xs text-ink-muted">
-            {gate.suite} · {detail} · {gate.created_by ?? 'schedule'}
+            {gate.suite} · {detail} · {gate.created_by ?? t('schedule')}
           </span>
         </div>
         <div className="w-[220px]">
@@ -100,7 +101,7 @@ function GateRow({ gate }: { gate: GateRun }) {
             upper={gate.verdict === null ? 0.9 : (rate?.upper ?? 0)}
             threshold={check?.threshold}
             tone={rate || gate.verdict === null ? tone : 'nd'}
-            label={rate ? `interval ${rate.lower.toFixed(2)} to ${rate.upper.toFixed(2)}` : 'no rate'}
+            label={rate ? t('interval {0} to {1}', rate.lower.toFixed(2), rate.upper.toFixed(2)) : t('no rate')}
           />
         </div>
         <Tag className="text-xs">{TRIGGER[gate.trigger]}</Tag>

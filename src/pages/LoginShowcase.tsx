@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BrandMark } from '../components/ui';
+import { t } from '../i18n';
 
 const PHRASES = ['Gate every release.', 'Prove that v2 beats v1.', 'Ship agents without guesswork.', 'Keep your data at home.'];
 
@@ -74,7 +75,7 @@ export function LoginShowcase() {
   const typed = useTypedHeadline();
   return (
     <section
-      aria-label="Evenbeam"
+      aria-label={t('Evenbeam')}
       className="relative hidden min-h-screen flex-[1_1_620px] flex-col justify-between overflow-hidden bg-[#0b1220] px-14 py-12 text-slate-200 lg:flex"
     >
       <div
@@ -108,36 +109,36 @@ export function LoginShowcase() {
 
       <div className="relative flex items-center gap-3">
         <BrandMark className="size-9 text-white" />
-        <span className="text-[22px] font-semibold text-white">Evenbeam</span>
+        <span className="text-[22px] font-semibold text-white">{t('Evenbeam')}</span>
       </div>
 
       <div className="relative flex max-w-xl flex-col gap-6">
-        <span className="text-[13px] font-semibold tracking-[0.08em] text-[#fcd34d]">BUILD · EVALUATE · SHIP</span>
+        <span className="text-[13px] font-semibold tracking-[0.08em] text-[#fcd34d]">{t('BUILD · EVALUATE · SHIP')}</span>
         <p className="min-h-[104px] text-[44px] leading-[1.15] font-semibold text-white" aria-live="off">
           {typed}
           <span aria-hidden className="eb-motion ml-1 inline-block h-10 w-[3px] align-[-6px] bg-[#f59e0b]" style={{ animation: 'eb-blink 1s steps(1) infinite' }} />
         </p>
         <p className="text-base leading-relaxed text-slate-300">
-          Open-source platform to build, evaluate and safely ship LLM agents. Self-hosted: your prompts and data stay on your machine.
+          {t('Open-source platform to build, evaluate and safely ship LLM agents. Self-hosted: your prompts and data stay on your machine.')}
         </p>
         <div className="flex max-w-md flex-col gap-2.5 rounded-2xl border border-slate-800 bg-[#111a2e]/85 px-5 py-4">
           <div className="flex items-center gap-2 text-[13px]">
-            <span className="font-mono text-slate-200">refund-bot@v3 · chat@1</span>
+            <span className="font-mono text-slate-200">{t('refund-bot@v3 · chat@1')}</span>
             <span className="flex-1" />
-            <span className="rounded-full bg-[#14532d] px-2.5 py-0.5 text-[11px] font-bold text-[#bbf7d0]">PASS</span>
+            <span className="rounded-full bg-[#14532d] px-2.5 py-0.5 text-[11px] font-bold text-[#bbf7d0]">{t('PASS')}</span>
           </div>
           <div className="relative h-2.5 rounded-full bg-slate-800">
             <div className="absolute -top-1 -bottom-1 left-[70%] w-0.5 bg-[#f87171]" />
             <div className="absolute top-0.5 left-[77%] h-1.5 w-[19%] rounded-full bg-[#4ade80]" />
           </div>
-          <span className="text-xs text-slate-400">lower bound 0.79 ≥ threshold 0.70 · 40 items · 2 runs</span>
+          <span className="text-xs text-slate-400">{t('lower bound 0.79 ≥ threshold 0.70 · 40 items · 2 runs')}</span>
         </div>
       </div>
 
       <div className="relative flex flex-wrap gap-5 text-xs text-slate-400">
-        <span>Apache 2.0</span>
-        <span>Runs on one machine</span>
-        <span>Local models or your own providers</span>
+        <span>{t('Apache 2.0')}</span>
+        <span>{t('Runs on one machine')}</span>
+        <span>{t('Local models or your own providers')}</span>
       </div>
     </section>
   );

@@ -4,6 +4,7 @@ import type { Version } from '../api/types';
 import { Button, Card, CardHeader, useToast } from '../components/ui';
 import { cn } from '../lib/utils';
 import { VersionSnippets } from '../release/VersionSnippets';
+import { t } from '../i18n';
 
 type Tab = 'python' | 'curl' | 'yaml' | 'json';
 
@@ -27,20 +28,20 @@ export function VersionExport({ version }: { version: Version }) {
   return (
     <Card>
       <CardHeader
-        title={`Export ${version.ref}`}
+        title={t('Export {0}', version.ref)}
         actions={
           <div className="flex gap-2">
             <Button size="sm" onClick={() => download('yaml')}>
-              <Download aria-hidden className="size-4" /> YAML
+              <Download aria-hidden className="size-4" /> {t('YAML')}
             </Button>
             <Button size="sm" onClick={() => download('json')}>
-              <Download aria-hidden className="size-4" /> JSON
+              <Download aria-hidden className="size-4" /> {t('JSON')}
             </Button>
           </div>
         }
       />
       <div className="space-y-3 p-4">
-        <div role="tablist" aria-label="Export format" className="flex gap-1">
+        <div role="tablist" aria-label={t('Export format')} className="flex gap-1">
           {(['python', 'curl', 'yaml', 'json'] as Tab[]).map((item) => (
             <button
               key={item}
@@ -50,22 +51,22 @@ export function VersionExport({ version }: { version: Version }) {
               onClick={() => setTab(item)}
               className={cn('rounded-md px-3 py-1 text-xs', tab === item ? 'bg-raised text-ink' : 'text-ink-muted hover:text-ink')}
             >
-              {item === 'python' ? 'Python' : item === 'curl' ? 'curl' : item.toUpperCase()}
+              {item === 'python' ? t('Python') : item === 'curl' ? t('curl') : item.toUpperCase()}
             </button>
           ))}
           <Button
             size="sm"
             variant="ghost"
             className="ml-auto"
-            onClick={() => void navigator.clipboard.writeText(text).then(() => toast('Copied.', 'success'))}
+            onClick={() => void navigator.clipboard.writeText(text).then(() => toast(t('Copied.'), 'success'))}
           >
-            <Copy aria-hidden className="size-4" /> Copy
+            <Copy aria-hidden className="size-4" /> {t('Copy')}
           </Button>
         </div>
-        <pre aria-label="Export text" className="max-h-80 overflow-auto rounded-lg bg-canvas p-3 font-mono text-xs text-ink-soft">
+        <pre aria-label={t('Export text')} className="max-h-80 overflow-auto rounded-lg bg-canvas p-3 font-mono text-xs text-ink-soft">
           {text}
         </pre>
-        <p className="text-xs text-ink-muted">The code calls the gateway with the model and prompt of this version. The gateway key is your own.</p>
+        <p className="text-xs text-ink-muted">{t('The code calls the gateway with the model and prompt of this version. The gateway key is your own.')}</p>
       </div>
     </Card>
   );

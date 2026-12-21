@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { Mono } from '../components/ui';
 import { Page } from '../layout/AppShell';
 import type { LabApi } from './labApi';
+import { t } from '../i18n';
 
 export interface LabInfo {
   title: string;
@@ -19,11 +20,11 @@ export interface LabInfo {
 export function LabShell({ info, children }: { info: LabInfo; children: ReactNode }) {
   return (
     <Page>
-      <nav aria-label="Breadcrumb" className="mb-2 text-xs text-ink-muted">
+      <nav aria-label={t('Breadcrumb')} className="mb-2 text-xs text-ink-muted">
         <Link to="/fleet" className="hover:text-ink">
-          Fleet
+          {t('Fleet')}
         </Link>{' '}
-        / Labs / <span className="text-ink-soft">{info.title}</span>
+        {t('/ Labs /')} <span className="text-ink-soft">{info.title}</span>
       </nav>
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-3xl">
@@ -45,13 +46,13 @@ export function LabShell({ info, children }: { info: LabInfo; children: ReactNod
             rel="noreferrer"
             className="inline-flex h-8 items-center gap-2 rounded-lg border border-line-strong px-3 text-sm text-ink hover:bg-raised"
           >
-            <BookOpen aria-hidden className="size-4" /> API docs <ExternalLink aria-hidden className="size-3" />
+            <BookOpen aria-hidden className="size-4" /> {t('API docs')} <ExternalLink aria-hidden className="size-3" />
           </a>
           <Link
             to={`/studio?add=${info.node}`}
             className="inline-flex h-8 items-center gap-2 rounded-lg bg-primary-600 px-3 text-sm font-medium text-on-primary hover:bg-primary-400"
           >
-            <Workflow aria-hidden className="size-4" /> Open as Studio node
+            <Workflow aria-hidden className="size-4" /> {t('Open as Studio node')}
           </Link>
         </div>
       </header>

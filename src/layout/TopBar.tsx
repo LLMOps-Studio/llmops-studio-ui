@@ -12,6 +12,8 @@ import { ProjectPicker } from '../projects/ProjectPicker';
 import { Theme, useTheme } from '../theme/theme';
 import { NAVIGATION, type NavGroup, type NavItem } from './navigation';
 import { SystemStatusBadge } from './SystemStatusBadge';
+import { t } from '../i18n';
+import { LanguageButton } from '../i18n/LanguageButton';
 
 const NAV_ITEM = 'flex items-center gap-1 rounded-lg px-3 py-2 text-sm whitespace-nowrap transition-colors';
 const NAV_ON = 'bg-chip font-semibold text-chip-ink';
@@ -22,14 +24,15 @@ export function TopBar() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-[var(--eb-glass)] backdrop-blur-md">
       <div className="mx-auto flex min-h-14 max-w-[1440px] flex-wrap items-center gap-x-4 gap-y-2 px-6 py-2.5">
-        <Link to="/fleet" className="flex items-center gap-2.5 rounded-lg" aria-label="Evenbeam home">
+        <Link to="/fleet" className="flex items-center gap-2.5 rounded-lg" aria-label={t('Evenbeam home')}>
           <BrandMark className="size-[26px] text-strong" />
-          <span className="text-base font-semibold text-strong">Evenbeam</span>
+          <span className="text-base font-semibold text-strong">{t('Evenbeam')}</span>
         </Link>
         <MainNav />
         <span className="flex-1" />
         <ProjectPicker />
         <SystemStatusBadge />
+        <LanguageButton />
         <ThemeButton />
         <HelpMenu />
         <UserBadge />
@@ -60,7 +63,7 @@ function MainNav() {
   })).filter((group) => group.items.length > 0);
 
   return (
-    <nav ref={nav} aria-label="Main" className="flex flex-wrap items-center gap-0.5" onKeyDown={(event) => event.key === 'Escape' && setOpen(null)}>
+    <nav ref={nav} aria-label={t('Main')} className="flex flex-wrap items-center gap-0.5" onKeyDown={(event) => event.key === 'Escape' && setOpen(null)}>
       {groups.map((group) =>
         group.items.length === 1 ? (
           <TopLink key={group.label} item={group.items[0]} />
@@ -124,7 +127,7 @@ function TopMenu({ group, open, active, onToggle }: { group: NavGroup; open: boo
 
 function ThemeButton() {
   const theme = useTheme();
-  const label = theme === 'dark' ? 'Light theme' : 'Dark theme';
+  const label = theme === 'dark' ? t('Light theme') : t('Dark theme');
   return (
     <button
       type="button"
@@ -181,8 +184,8 @@ function HelpMenu() {
     <div ref={box} className="relative" onKeyDown={(event) => event.key === 'Escape' && setOpen(false)}>
       <button
         type="button"
-        aria-label="Help"
-        title="Help (?)"
+        aria-label={t('Help')}
+        title={t('Help (?)')}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
         className="grid size-6 place-items-center rounded-full border border-line-strong text-xs font-bold text-ink transition-colors hover:border-primary-500"
@@ -190,11 +193,11 @@ function HelpMenu() {
         ?
       </button>
       {open && (
-        <div role="dialog" aria-label="Help" className="eb-pop absolute top-full right-0 z-50 mt-3 flex w-[270px] flex-col gap-2.5 rounded-xl border border-line-strong bg-pop p-3.5 text-sm shadow-[0_12px_32px_rgba(2,6,23,.35)]">
-          <span className="font-semibold text-strong">Help</span>
+        <div role="dialog" aria-label={t('Help')} className="eb-pop absolute top-full right-0 z-50 mt-3 flex w-[270px] flex-col gap-2.5 rounded-xl border border-line-strong bg-pop p-3.5 text-sm shadow-[0_12px_32px_rgba(2,6,23,.35)]">
+          <span className="font-semibold text-strong">{t('Help')}</span>
           {page && (
             <button type="button" className={item} aria-expanded={explain} onClick={() => setExplain(!explain)}>
-              Explain this page
+              {t('Explain this page')}
             </button>
           )}
           {page && explain && (
@@ -203,7 +206,7 @@ function HelpMenu() {
             </p>
           )}
           <button type="button" className={item} onClick={() => HelpIcons.toggle()}>
-            {icons ? 'Hide the help icons (?)' : 'Show the help icons (?)'}
+            {icons ? t('Hide the help icons (?)') : t('Show the help icons (?)')}
           </button>
           <button
             type="button"
@@ -213,12 +216,12 @@ function HelpMenu() {
               navigate('/fleet');
             }}
           >
-            Take the 5-step tour again
+            {t('Take the 5-step tour again')}
           </button>
           <Link to="/help" className={item}>
-            Documentation
+            {t('Documentation')}
           </Link>
-          <span className="text-xs text-ink-muted">Shortcut: press ? on any page</span>
+          <span className="text-xs text-ink-muted">{t('Shortcut: press ? on any page')}</span>
         </div>
       )}
     </div>
@@ -246,8 +249,8 @@ function UserBadge() {
         type="button"
         onClick={signOut}
         disabled={logout.isPending}
-        aria-label="Sign out"
-        title="Sign out"
+        aria-label={t('Sign out')}
+        title={t('Sign out')}
         className="grid size-8 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-raised hover:text-ink"
       >
         <LogOut aria-hidden className="size-4" />

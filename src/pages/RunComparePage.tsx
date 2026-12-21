@@ -5,6 +5,7 @@ import { Card, CardHeader, EmptyState, ErrorState, Mono, PageHeader, Spinner, Ta
 import { Page } from '../layout/AppShell';
 import { formatSeconds } from '../lib/format';
 import { CompareTable } from '../runs/CompareTable';
+import { t } from '../i18n';
 
 function label(run: RunSummary, side: string): string {
   return `${side} · ${run.workflow_version ?? run.workflow_name}`;
@@ -22,12 +23,12 @@ export function RunComparePage() {
 
   return (
     <Page>
-      <PageHeader title="Compare runs" description="Settings that differ, then the results of the nodes with the same id. A run is A, the other is B." />
+      <PageHeader title={t('Compare runs')} description={t('Settings that differ, then the results of the nodes with the same id. A run is A, the other is B.')} />
       {!a || !b ? (
         <Card>
-          <EmptyState title="Choose two runs on the Runs page.">
+          <EmptyState title={t('Choose two runs on the Runs page.')}>
             <Link to="/runs" className="text-link">
-              Open Runs
+              {t('Open Runs')}
             </Link>
           </EmptyState>
         </Card>
@@ -45,22 +46,22 @@ export function RunComparePage() {
                   {run.workflow_version ?? run.workflow_name}
                 </Link>
                 <p className="mt-1 text-xs text-ink-muted">
-                  Run <Mono>{run.id.slice(0, 8)}</Mono> · {run.status}
+                  {t('Run')} <Mono>{run.id.slice(0, 8)}</Mono> · {run.status}
                   {comparison.data.duration_s[index] !== null && ` · ${formatSeconds(comparison.data.duration_s[index] as number)}`}
                 </p>
               </Card>
             ))}
           </div>
           <Card>
-            <CardHeader title={`Settings that differ (${comparison.data.settings.length})`} />
+            <CardHeader title={t('Settings that differ ({0})', comparison.data.settings.length)} />
             {comparison.data.settings.length === 0 ? (
-              <EmptyState title="The nodes have the same settings." />
+              <EmptyState title={t('The nodes have the same settings.')} />
             ) : (
               <Table>
                 <thead>
                   <tr>
-                    <Th>Node</Th>
-                    <Th>Setting</Th>
+                    <Th>{t('Node')}</Th>
+                    <Th>{t('Setting')}</Th>
                     <Th>A</Th>
                     <Th>B</Th>
                   </tr>
@@ -85,15 +86,15 @@ export function RunComparePage() {
             )}
             {(comparison.data.only_a.length > 0 || comparison.data.only_b.length > 0) && (
               <p className="border-t border-line px-4 py-2 text-xs text-ink-muted">
-                {comparison.data.only_a.length > 0 && `Only in A: ${comparison.data.only_a.join(', ')}. `}
-                {comparison.data.only_b.length > 0 && `Only in B: ${comparison.data.only_b.join(', ')}.`}
+                {comparison.data.only_a.length > 0 && t('Only in A: {0}. ', comparison.data.only_a.join(', '))}
+                {comparison.data.only_b.length > 0 && t('Only in B: {0}.', comparison.data.only_b.join(', '))}
               </p>
             )}
           </Card>
           <Card>
-            <CardHeader title="Results" />
+            <CardHeader title={t('Results')} />
             {comparison.data.metrics.length === 0 ? (
-              <EmptyState title="The runs have no numbers to compare." />
+              <EmptyState title={t('The runs have no numbers to compare.')} />
             ) : (
               <CompareTable metrics={comparison.data.metrics} labelA={label(comparison.data.a, 'A')} labelB={label(comparison.data.b, 'B')} />
             )}

@@ -4,6 +4,7 @@ import { useAsset, useAssets, useGateSettings, useSaveGateSettings, useSuite, us
 import type { Agent, GateSettingsView } from '../api/types';
 import { useAccess } from '../auth/session';
 import { Button, Card, CardHeader, ErrorState, Mono, SelectField, Spinner, TextField, useToast } from '../components/ui';
+import { t } from '../i18n';
 
 const RATES = ['json_valid', 'schema_valid', 'enum_valid', 'match', 'determinism', 'security_recall', 'finding_precision'] as const;
 
@@ -58,7 +59,7 @@ function GateSettingsForm({ agent, view }: { agent: Agent; view: GateSettingsVie
         margin: margin.trim() ? Number(margin) : null,
       },
       {
-        onSuccess: () => toast('Gate settings saved. The next gate uses them.', 'success'),
+        onSuccess: () => toast(t('Gate settings saved. The next gate uses them.'), 'success'),
       },
     );
   };
@@ -66,7 +67,7 @@ function GateSettingsForm({ agent, view }: { agent: Agent; view: GateSettingsVie
   return (
     <Card>
       <CardHeader
-        title="Gate settings"
+        title={t('Gate settings')}
         actions={
           view && (
             <span className="text-xs text-ink-muted">
@@ -77,8 +78,8 @@ function GateSettingsForm({ agent, view }: { agent: Agent; view: GateSettingsVie
       />
       <form onSubmit={submit} className="space-y-4 p-4">
         <div className="grid gap-4 sm:grid-cols-3">
-          <SelectField label="Agent suite" value={suite} disabled={!canEdit} onChange={(event) => (setSuite(event.target.value), setRates({}), setP95(''), setMargin(''))}>
-            <option value="">(choose a suite)</option>
+          <SelectField label={t('Agent suite')} value={suite} disabled={!canEdit} onChange={(event) => (setSuite(event.target.value), setRates({}), setP95(''), setMargin(''))}>
+            <option value="">{t('(choose a suite)')}</option>
             {(suites.data ?? []).map((name) => (
               <option key={name} value={name}>
                 {name}
@@ -86,7 +87,7 @@ function GateSettingsForm({ agent, view }: { agent: Agent; view: GateSettingsVie
             ))}
           </SelectField>
           <SelectField
-            label="Dataset"
+            label={t('Dataset')}
             value={assetId ?? (versionId || follow ? 'keep' : 'none')}
             disabled={!canEdit}
             onChange={(event) => {
@@ -96,10 +97,10 @@ function GateSettingsForm({ agent, view }: { agent: Agent; view: GateSettingsVie
               setVersionId(null);
               setFollow(null);
             }}
-            hint={view?.required_fields.length ? `Needs the fields ${view.required_fields.join(', ')}.` : undefined}
+            hint={view?.required_fields.length ? t('Needs the fields {0}.', view.required_fields.join(', ')) : undefined}
           >
-            {(versionId !== null || follow !== null) && assetId === null && <option value="keep">{view?.dataset} (current)</option>}
-            <option value="none">(the suite&apos;s own file)</option>
+            {(versionId !== null || follow !== null) && assetId === null && <option value="keep">{view?.dataset} {t('(current)')}</option>}
+            <option value="none">{t('(the suite&apos;s own file)')}</option>
             {(datasets.data ?? []).map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name}
@@ -108,7 +109,7 @@ function GateSettingsForm({ agent, view }: { agent: Agent; view: GateSettingsVie
           </SelectField>
           {asset.data && (
             <SelectField
-              label="Dataset version"
+              label={t('Dataset version')}
               value={follow ? 'follow' : (versionId ?? '')}
               disabled={!canEdit}
               onChange={(event) => {
@@ -116,13 +117,13 @@ function GateSettingsForm({ agent, view }: { agent: Agent; view: GateSettingsVie
                 setFollow(value === 'follow' ? asset.data!.name : null);
                 setVersionId(value === 'follow' ? null : Number(value) || null);
               }}
-              hint="The official version follows a new golden set; the nightly check sees the change."
+              hint={t('The official version follows a new golden set; the nightly check sees the change.')}
             >
-              <option value="">(choose a version)</option>
-              <option value="follow">Official, else latest</option>
+              <option value="">{t('(choose a version)')}</option>
+              <option value="follow">{t('Official, else latest')}</option>
               {asset.data.history.map((version) => (
                 <option key={version.id} value={version.id}>
-                  v{version.number} · {version.rows} rows
+                  v{version.number} · {version.rows} {t('rows')}
                   {version.note ? ` · ${version.note}` : ''}
                 </option>
               ))}
@@ -134,7 +135,7 @@ function GateSettingsForm({ agent, view }: { agent: Agent; view: GateSettingsVie
             {RATES.filter((name) => checks[name]).map((name) => (
               <TextField
                 key={name}
-                label={`${name} · min lower bound`}
+                label={t('{0} · min lower bound', name)}
                 type="number"
                 step="0.01"
                 min={checks[name]!.min_ci_lower}
@@ -148,12 +149,12 @@ function GateSettingsForm({ agent, view }: { agent: Agent; view: GateSettingsVie
                     [name]: event.target.value,
                   }))
                 }
-                hint={`Suite: ${checks[name]!.min_ci_lower}. Only higher is allowed.`}
+                hint={t('Suite: {0}. Only higher is allowed.', checks[name]!.min_ci_lower)}
               />
             ))}
             {checks.latency && (
               <TextField
-                label="p95 latency · max s"
+                label={t('p95 latency · max s')}
                 type="number"
                 step="0.1"
                 min={0.1}
@@ -162,12 +163,12 @@ function GateSettingsForm({ agent, view }: { agent: Agent; view: GateSettingsVie
                 placeholder={String(checks.latency.p95_max_s)}
                 value={p95}
                 onChange={(event) => setP95(event.target.value)}
-                hint={`Suite: ${checks.latency.p95_max_s} s. Only lower is allowed.`}
+                hint={t('Suite: {0} s. Only lower is allowed.', checks.latency.p95_max_s)}
               />
             )}
             {suiteMargin !== null && (
               <TextField
-                label="Margin vs production · max drop"
+                label={t('Margin vs production · max drop')}
                 type="number"
                 step="0.01"
                 min={0}
@@ -176,7 +177,7 @@ function GateSettingsForm({ agent, view }: { agent: Agent; view: GateSettingsVie
                 placeholder={String(suiteMargin)}
                 value={margin}
                 onChange={(event) => setMargin(event.target.value)}
-                hint={`Suite: ${suiteMargin}. Only lower is allowed.`}
+                hint={t('Suite: {0}. Only lower is allowed.', suiteMargin)}
               />
             )}
           </div>
@@ -184,10 +185,10 @@ function GateSettingsForm({ agent, view }: { agent: Agent; view: GateSettingsVie
         {save.error && <ErrorState error={save.error} />}
         {canEdit ? (
           <Button type="submit" busy={save.isPending} disabled={!suite || (assetId !== null && versionId === null && follow === null)}>
-            <Save aria-hidden className="size-4" /> Save gate settings
+            <Save aria-hidden className="size-4" /> {t('Save gate settings')}
           </Button>
         ) : (
-          <p className="text-xs text-ink-muted">A lead of the team changes these settings.</p>
+          <p className="text-xs text-ink-muted">{t('A lead of the team changes these settings.')}</p>
         )}
       </form>
     </Card>

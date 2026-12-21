@@ -8,6 +8,7 @@ import { useAccess } from '../auth/session';
 import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, PageHeader, SelectField, Spinner, TextField, useToast } from '../components/ui';
 import { cn } from '../lib/utils';
 import { Page } from '../layout/AppShell';
+import { t } from '../i18n';
 
 const ROLES: Role[] = ['viewer', 'engineer', 'lead'];
 const AVATAR = ['bg-[#fcd34d]', 'bg-[#a5b4fc]', 'bg-[#86efac]', 'bg-[#fda4af]'];
@@ -18,7 +19,7 @@ export function TeamsPage() {
 
   return (
     <Page>
-      <PageHeader title="Teams" description="Members and their roles. A role gives the same rights in every project of the team." />
+      <PageHeader title={t('Teams')} description={t('Members and their roles. A role gives the same rights in every project of the team.')} />
       {access?.canAdmin('team.create') && <CreateTeam />}
       {teams.error ? (
         <ErrorState error={teams.error} />
@@ -26,10 +27,10 @@ export function TeamsPage() {
         <Spinner />
       ) : teams.data.length === 0 ? (
         <Card>
-          <EmptyState title="You are not a member of a team." />
+          <EmptyState title={t('You are not a member of a team.')} />
         </Card>
       ) : (
-        <ul aria-label="Teams" className="grid gap-4 lg:grid-cols-2">
+        <ul aria-label={t('Teams')} className="grid gap-4 lg:grid-cols-2">
           {teams.data.map((team) => (
             <TeamCard key={team.slug} team={team} canManage={access?.can('team.members', team.slug) ?? false} />
           ))}
@@ -49,7 +50,7 @@ function CreateTeam() {
     onSuccess: () => {
       setSlug('');
       setName('');
-      toast(`Team ${slug} created.`, 'success');
+      toast(t('Team {0} created.', slug), 'success');
       void queryClient.invalidateQueries({ queryKey: keys.teams });
     },
   });
@@ -59,13 +60,13 @@ function CreateTeam() {
   };
   return (
     <Card>
-      <CardHeader title="New team" />
+      <CardHeader title={t('New team')} />
       <form onSubmit={submit} className="grid gap-4 px-5 pb-5 sm:grid-cols-[1fr_1fr_auto] sm:items-start">
-        <TextField label="Slug" required pattern="[a-z0-9-]+" hint="Lowercase letters, digits and dashes." value={slug} onChange={(e) => setSlug(e.target.value)} />
-        <TextField label="Name" required value={name} onChange={(e) => setName(e.target.value)} />
+        <TextField label={t('Slug')} required pattern="[a-z0-9-]+" hint={t('Lowercase letters, digits and dashes.')} value={slug} onChange={(e) => setSlug(e.target.value)} />
+        <TextField label={t('Name')} required value={name} onChange={(e) => setName(e.target.value)} />
         <div className="sm:pt-[26px]">
           <Button type="submit" variant="primary" busy={create.isPending}>
-            Create
+            {t('Create')}
           </Button>
         </div>
       </form>
@@ -85,7 +86,7 @@ function TeamCard({ team, canManage }: { team: Team; canManage: boolean }) {
   const [role, setRole] = useState<Role>('engineer');
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: keys.teams });
-  const fail = (error: Error) => toast(error instanceof ApiError ? error.message : 'The change failed.', 'error');
+  const fail = (error: Error) => toast(error instanceof ApiError ? error.message : t('The change failed.'), 'error');
 
   const setMember = useMutation({
     mutationFn: async (member: { username: string; role: Role }) =>
@@ -122,18 +123,18 @@ function TeamCard({ team, canManage }: { team: Team; canManage: boolean }) {
         <div className="flex flex-col gap-0.5">
           <h2 className="text-base font-semibold text-strong">{team.name}</h2>
           <span className="text-xs text-ink-muted">
-            team <Mono className="text-xs">{team.slug}</Mono> · {members.length} member{members.length === 1 ? '' : 's'}
+            {t('team')} <Mono className="text-xs">{team.slug}</Mono> · {members.length} {t('member')}{members.length === 1 ? '' : 's'}
           </span>
         </div>
         <span className="flex-1" />
         {!lead && (
-          <span className="rounded-full bg-amber-soft px-2.5 py-[3px] text-[11px] font-bold text-link" title="Add a lead: only a lead manages the members and the gate settings.">
-            no lead
+          <span className="rounded-full bg-amber-soft px-2.5 py-[3px] text-[11px] font-bold text-link" title={t('Add a lead: only a lead manages the members and the gate settings.')}>
+            {t('no lead')}
           </span>
         )}
       </div>
-      <ul aria-label={`Members of ${team.name}`} className="flex flex-col gap-2">
-        {members.length === 0 && <li className="text-[13px] text-ink-muted">No members.</li>}
+      <ul aria-label={t('Members of {0}', team.name)} className="flex flex-col gap-2">
+        {members.length === 0 && <li className="text-[13px] text-ink-muted">{t('No members.')}</li>}
         {members.map(([member, memberRole], index) => (
           <li key={member} className="flex items-center gap-3 rounded-[10px] bg-well px-3 py-2">
             <span aria-hidden className={cn('grid size-7 place-items-center rounded-full text-[10px] font-bold text-[#1e1b4b] uppercase', AVATAR[index % AVATAR.length])}>
@@ -144,7 +145,7 @@ function TeamCard({ team, canManage }: { team: Team; canManage: boolean }) {
             {canManage ? (
               <>
                 <label className="sr-only" htmlFor={`${team.slug}-${member}-role`}>
-                  Role of {member}
+                  {t('Role of')} {member}
                 </label>
                 <select
                   id={`${team.slug}-${member}-role`}
@@ -156,8 +157,8 @@ function TeamCard({ team, canManage }: { team: Team; canManage: boolean }) {
                     <option key={option}>{option}</option>
                   ))}
                 </select>
-                <Button size="sm" variant="ghost" onClick={() => removeMember.mutate(member)} aria-label={`Remove ${member}`}>
-                  Remove
+                <Button size="sm" variant="ghost" onClick={() => removeMember.mutate(member)} aria-label={t('Remove {0}', member)}>
+                  {t('Remove')}
                 </Button>
               </>
             ) : (
@@ -168,15 +169,15 @@ function TeamCard({ team, canManage }: { team: Team; canManage: boolean }) {
       </ul>
       {canManage && (
         <form onSubmit={add} className="grid gap-3 border-t border-line pt-3.5 sm:grid-cols-[1fr_10rem_auto] sm:items-start">
-          <TextField label="Username" required value={username} onChange={(e) => setUsername(e.target.value)} />
-          <SelectField label="Role" value={role} onChange={(e) => setRole(e.target.value as Role)}>
+          <TextField label={t('Username')} required value={username} onChange={(e) => setUsername(e.target.value)} />
+          <SelectField label={t('Role')} value={role} onChange={(e) => setRole(e.target.value as Role)}>
             {ROLES.map((option) => (
               <option key={option}>{option}</option>
             ))}
           </SelectField>
           <div className="sm:pt-[26px]">
             <Button type="submit" busy={setMember.isPending}>
-              Add member
+              {t('Add member')}
             </Button>
           </div>
         </form>

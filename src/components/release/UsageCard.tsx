@@ -1,6 +1,7 @@
 import type { LatencySummary, RunUsage } from '../../api/types';
 import { formatSeconds } from '../../lib/format';
 import { Card, CardHeader, Mono, Table, Td, Th } from '../ui';
+import { t } from '../../i18n';
 
 const tokens = new Intl.NumberFormat('en-US');
 
@@ -22,30 +23,30 @@ export function UsageCard({ latency, usage }: { latency?: LatencySummary | null;
   return (
     <Card>
       <CardHeader
-        title="Speed and tokens"
-        actions={<p className="text-xs text-ink-muted">Times are with the provider only: the gateway leaves out its queue and retry waits.</p>}
+        title={t('Speed and tokens')}
+        actions={<p className="text-xs text-ink-muted">{t('Times are with the provider only: the gateway leaves out its queue and retry waits.')}</p>}
       />
       {latency && (
         <dl className="grid grid-cols-2 gap-4 px-4 py-3 text-sm sm:grid-cols-4">
-          <Figure label={`Latency p50 / p95 (n=${latency.n})`} value={`${formatSeconds(latency.p50)} / ${formatSeconds(latency.p95)}`} />
+          <Figure label={t('Latency p50 / p95 (n={0})', latency.n)} value={`${formatSeconds(latency.p50)} / ${formatSeconds(latency.p95)}`} />
           <Figure
-            label={`Time to first token p50 / p95 (n=${latency.ttft_n})`}
+            label={t('Time to first token p50 / p95 (n={0})', latency.ttft_n)}
             value={latency.ttft_p50 != null && latency.ttft_p95 != null ? `${formatSeconds(latency.ttft_p50)} / ${formatSeconds(latency.ttft_p95)}` : '—'}
           />
-          <Figure label="Output tokens per second" value={latency.tokens_per_s != null ? latency.tokens_per_s.toFixed(1) : '—'} />
-          <Figure label="Cost" value={usage?.cost != null ? formatCost(usage.cost) : 'no price set'} />
+          <Figure label={t('Output tokens per second')} value={latency.tokens_per_s != null ? latency.tokens_per_s.toFixed(1) : '—'} />
+          <Figure label={t('Cost')} value={usage?.cost != null ? formatCost(usage.cost) : 'no price set'} />
         </dl>
       )}
       {usage && (
         <Table>
           <thead>
             <tr>
-              <Th>Model</Th>
-              <Th>Provider</Th>
-              <Th>Calls</Th>
-              <Th>Tokens in</Th>
-              <Th>Tokens out</Th>
-              <Th>Cost</Th>
+              <Th>{t('Model')}</Th>
+              <Th>{t('Provider')}</Th>
+              <Th>{t('Calls')}</Th>
+              <Th>{t('Tokens in')}</Th>
+              <Th>{t('Tokens out')}</Th>
+              <Th>{t('Cost')}</Th>
             </tr>
           </thead>
           <tbody>

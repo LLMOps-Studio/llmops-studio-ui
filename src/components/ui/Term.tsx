@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useHelpIcons } from '../../onboarding/HelpIcons';
 import { cn } from '../../lib/utils';
+import { t } from '../../i18n';
 
 /** Short explanations of the statistical terms on the pages. */
 export const GLOSSARY = {
@@ -104,7 +105,7 @@ export function HelpTip({ text, label, title, align = 'left' }: { text: ReactNod
             {title && <span className="text-sm font-semibold text-strong">{title}</span>}
             <span className="text-[13px] leading-normal text-ink">{text}</span>
             <Link to="/help" className="text-[13px] text-link hover:underline" onClick={() => setPlace(null)}>
-              Read more
+              {t('Read more')}
             </Link>
           </span>,
           document.body,
@@ -120,7 +121,7 @@ export function Term({ name, children }: { name: TermKey; children: ReactNode })
   return (
     <span className="inline-flex items-center gap-1">
       {children}
-      <HelpTip label={`What is ${String(children)}?`} text={GLOSSARY[name]} />
+      <HelpTip label={t('What is {0}?', String(children))} text={GLOSSARY[name]} />
     </span>
   );
 }

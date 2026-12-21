@@ -2,6 +2,7 @@ import { Handle, Position, type NodeProps } from '@xyflow/react';
 import { cn } from '../lib/utils';
 import { portColor, type StudioNode } from './model';
 import { nodeTag } from './nodeTag';
+import { t } from '../i18n';
 
 const STATUS: Record<string, string> = {
   succeeded: 'bg-pass-bar',
@@ -31,7 +32,7 @@ export function StudioNodeCard({ id, data, selected }: NodeProps<StudioNode>) {
           <span aria-hidden className="size-2 rounded-full" style={{ background: nodeTag(spec.category).colour }} />
           {nodeTag(spec.category).label}
         </span>
-        {status && <span title={status} aria-label={`status ${status}`} className={cn('size-2 rounded-full', STATUS[status] ?? 'bg-line-strong')} />}
+        {status && <span title={status} aria-label={t('status {0}', status)} className={cn('size-2 rounded-full', STATUS[status] ?? 'bg-line-strong')} />}
       </div>
       <div className="px-3 pt-1.5">
         <p className="truncate text-[13px] font-semibold text-strong">{spec.title}</p>

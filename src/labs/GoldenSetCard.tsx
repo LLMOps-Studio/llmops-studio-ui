@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useAppendAssetRows, useAssets, useCreateAsset } from '../api/queries';
 import { useCanWrite } from '../projects/ProjectContext';
 import { Button, Card, CardHeader, ErrorState, SelectField, TextField } from '../components/ui';
+import { t } from '../i18n';
 
 const NEW = 'new';
 
@@ -37,20 +38,20 @@ export function GoldenSetCard({ rows, note, what }: { rows: Record<string, unkno
 
   return (
     <Card>
-      <CardHeader title="Golden set" />
+      <CardHeader title={t('Golden set')} />
       <div className="space-y-3 p-4">
         <p className="text-sm text-ink-soft">
-          {rows.length === 0 ? `Mark ${what} as wrong to add them to a dataset.` : `${rows.length} ${what} marked wrong.`}
+          {rows.length === 0 ? t('Mark {0} as wrong to add them to a dataset.', what) : t('{0} {1} marked wrong.', rows.length, what)}
         </p>
-        <SelectField label="Dataset" value={target} onChange={(event) => setTarget(event.target.value)}>
-          <option value={NEW}>New dataset…</option>
+        <SelectField label={t('Dataset')} value={target} onChange={(event) => setTarget(event.target.value)}>
+          <option value={NEW}>{t('New dataset…')}</option>
           {(datasets.data ?? []).map((asset) => (
             <option key={asset.id} value={asset.id}>
               {asset.name} · v{asset.latest?.number}
             </option>
           ))}
         </SelectField>
-        {target === NEW && <TextField label="Dataset name" value={name} onChange={(event) => setName(event.target.value)} />}
+        {target === NEW && <TextField label={t('Dataset name')} value={name} onChange={(event) => setName(event.target.value)} />}
         <Button
           variant="primary"
           size="sm"
@@ -58,11 +59,11 @@ export function GoldenSetCard({ rows, note, what }: { rows: Record<string, unkno
           busy={append.isPending || create.isPending}
           disabled={rows.length === 0 || !name}
         >
-          <DatabaseZap aria-hidden className="size-4" /> Add to golden set
+          <DatabaseZap aria-hidden className="size-4" /> {t('Add to golden set')}
         </Button>
         {saved && <p className="text-sm text-pass">{saved}</p>}
         {(append.error ?? create.error) && <ErrorState error={append.error ?? create.error} />}
-        <p className="text-xs text-ink-muted">Each add is a new dataset version. Fill in the label of the new rows on the Datasets page.</p>
+        <p className="text-xs text-ink-muted">{t('Each add is a new dataset version. Fill in the label of the new rows on the Datasets page.')}</p>
       </div>
     </Card>
   );

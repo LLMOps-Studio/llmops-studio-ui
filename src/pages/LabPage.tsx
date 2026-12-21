@@ -9,6 +9,7 @@ import { EmptyState } from '../components/ui';
 import { useInstalledLabs } from '../labs/installed';
 import { Page } from '../layout/AppShell';
 import { NotFoundPage } from './NotFoundPage';
+import { t } from '../i18n';
 
 const LABS: Record<string, ComponentType> = {
   rag: RagLab,
@@ -26,8 +27,8 @@ export function LabPage() {
   if (!installed.isInstalled(lab)) {
     return (
       <Page>
-        <EmptyState title={`The ${lab} lab does not run in this deployment.`}>
-          Start it with <code>make up STACK="… {installed.profileOf(lab)}"</code> or choose it in <code>make configure</code>.
+        <EmptyState title={t('The {0} lab does not run in this deployment.', lab)}>
+          {t('Start it with')} <code>make up STACK="… {installed.profileOf(lab)}"</code> {t('or choose it in')} <code>make configure</code>.
         </EmptyState>
       </Page>
     );

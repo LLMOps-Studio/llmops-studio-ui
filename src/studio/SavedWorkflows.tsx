@@ -5,6 +5,7 @@ import { useSavedWorkflow, useSavedWorkflows } from '../api/queries';
 import { Button, Spinner } from '../components/ui';
 import { WritesTo } from '../projects/WritesTo';
 import { formatAgo } from '../lib/format';
+import { t } from '../i18n';
 
 /** The saved workflow version on the canvas. */
 export interface SavedRef {
@@ -22,14 +23,14 @@ export function OpenWorkflow({ onOpen }: { onOpen: (id: number, number: number) 
   return (
     <div className="relative">
       <Button size="sm" onClick={() => setOpen((value) => !value)} aria-expanded={open}>
-        <FolderOpen aria-hidden className="size-4" /> Open
+        <FolderOpen aria-hidden className="size-4" /> {t('Open')}
       </Button>
       {open && (
-        <div role="dialog" aria-label="Saved workflows" className="absolute right-0 z-20 mt-1 w-80 rounded-lg border border-line bg-surface p-1 shadow-lg">
+        <div role="dialog" aria-label={t('Saved workflows')} className="absolute right-0 z-20 mt-1 w-80 rounded-lg border border-line bg-surface p-1 shadow-lg">
           {workflows.isPending ? (
             <Spinner />
           ) : !workflows.data?.length ? (
-            <p className="p-3 text-sm text-ink-muted">No saved workflows yet. Click Save to keep this one.</p>
+            <p className="p-3 text-sm text-ink-muted">{t('No saved workflows yet. Click Save to keep this one.')}</p>
           ) : (
             <ul>
               {workflows.data.map((workflow) => (
@@ -62,7 +63,7 @@ export function VersionSwitch({ saved, onOpen }: { saved: SavedRef; onOpen: (id:
   return (
     <span className="flex items-center gap-2 text-xs text-ink-muted">
       <select
-        aria-label="Workflow version"
+        aria-label={t('Workflow version')}
         value={saved.number}
         onChange={(event) => onOpen(saved.id, Number(event.target.value))}
         className="h-7 rounded-md border border-line-strong bg-canvas px-1.5 text-xs text-ink"
@@ -75,7 +76,7 @@ export function VersionSwitch({ saved, onOpen }: { saved: SavedRef; onOpen: (id:
         ))}
       </select>
       <Link to={`/runs?workflow=${saved.id}`} className="inline-flex items-center gap-1 hover:text-ink">
-        <History aria-hidden className="size-3.5" /> Runs
+        <History aria-hidden className="size-3.5" /> {t('Runs')}
       </Link>
     </span>
   );
@@ -91,8 +92,8 @@ export function SaveForm({ busy, onSave, onCancel }: { busy: boolean; onSave: (n
   return (
     <form onSubmit={submit} className="flex items-center gap-2">
       <input
-        aria-label="Version note"
-        placeholder="What changed? (optional)"
+        aria-label={t('Version note')}
+        placeholder={t('What changed? (optional)')}
         value={note}
         autoFocus
         onChange={(event) => setNote(event.target.value)}
@@ -100,10 +101,10 @@ export function SaveForm({ busy, onSave, onCancel }: { busy: boolean; onSave: (n
       />
       <WritesTo />
       <Button size="sm" variant="primary" type="submit" busy={busy}>
-        <Save aria-hidden className="size-4" /> Save version
+        <Save aria-hidden className="size-4" /> {t('Save version')}
       </Button>
       <Button size="sm" variant="ghost" onClick={onCancel}>
-        Cancel
+        {t('Cancel')}
       </Button>
     </form>
   );

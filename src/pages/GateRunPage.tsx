@@ -12,6 +12,7 @@ import { formatDate, formatSeconds, suiteName } from '../lib/format';
 import { GateReport } from '../lib/gateReport';
 import { cn } from '../lib/utils';
 import { QueuePlace } from '../runs/QueuePlace';
+import { t } from '../i18n';
 
 export function GateRunPage() {
   const id = Number(useParams().id);
@@ -34,9 +35,9 @@ export function GateRunPage() {
 
   return (
     <Page>
-      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-[13px] text-ink-muted">
+      <nav aria-label={t('Breadcrumb')} className="flex flex-wrap items-center gap-2 text-[13px] text-ink-muted">
         <Link to="/gates" className="hover:text-ink">
-          Gate runs
+          {t('Gate runs')}
         </Link>
         <span>/</span>
         <span className="text-ink">
@@ -47,7 +48,7 @@ export function GateRunPage() {
       <GateFigures gate={gate.data} />
       {gate.data.summary && (
         <Card>
-          <CardHeader title="Checks" actions={<p className="text-xs text-ink-muted">A point estimate alone never passes: the 95% lower bound must clear the threshold.</p>} />
+          <CardHeader title={t('Checks')} actions={<p className="text-xs text-ink-muted">{t('A point estimate alone never passes: the 95% lower bound must clear the threshold.')}</p>} />
           <CheckTable summary={gate.data.summary} />
         </Card>
       )}
@@ -78,14 +79,14 @@ function GateHero({ gate }: { gate: GateRun }) {
           <Link to={`/agents/${project}/${agent}?v=${number}`} className="hover:text-link">
             {gate.version}
           </Link>{' '}
-          on{' '}
+          {t('on')}{' '}
           <Link to={`/suites?name=${suiteName(gate.suite)}`} className="hover:text-link">
             {gate.suite}
           </Link>
         </h1>
         <span className="text-[13px] text-ink-muted">
-          {gate.trigger} · {formatDate(gate.created_at)} · {gate.created_by ?? 'schedule'}
-          {gate.baseline && <> · vs {gate.baseline}</>}
+          {gate.trigger} · {formatDate(gate.created_at)} · {gate.created_by ?? t('schedule')}
+          {gate.baseline && <> {t('· vs')} {gate.baseline}</>}
           {gate.resolved?.candidate && (
             <>
               {' '}
@@ -99,8 +100,8 @@ function GateHero({ gate }: { gate: GateRun }) {
         {rate ? (
           <>
             <div className="flex items-center gap-1.5 text-[13px] text-ink-muted">
-              {metricLabel(rate.name)} {rate.k} / {rate.n} = {rate.proportion.toFixed(2)} · 95% interval [{rate.lower.toFixed(2)}, {rate.upper.toFixed(2)}]
-              <HelpTip label={`Why ${gate.verdict ?? 'running'}?`} title="Why this verdict?" text={GLOSSARY.wilson} align="right" />
+              {metricLabel(rate.name)} {rate.k} / {rate.n} = {rate.proportion.toFixed(2)} {t('· 95% interval [')}{rate.lower.toFixed(2)}, {rate.upper.toFixed(2)}]
+              <HelpTip label={t('Why {0}?', gate.verdict ?? 'running')} title={t('Why this verdict?')} text={GLOSSARY.wilson} align="right" />
             </div>
             <IntervalTrack
               size="lg"
@@ -110,11 +111,11 @@ function GateHero({ gate }: { gate: GateRun }) {
               point={rate.proportion}
               threshold={check?.threshold}
               tone={tone}
-              label={`interval ${rate.lower.toFixed(3)} to ${rate.upper.toFixed(3)}`}
+              label={t('interval {0} to {1}', rate.lower.toFixed(3), rate.upper.toFixed(3))}
             />
             <div className="flex justify-between text-xs text-ink-muted">
               <span>{min.toFixed(1)}</span>
-              {check?.threshold !== null && check?.threshold !== undefined && <span>threshold {check.threshold.toFixed(2)}</span>}
+              {check?.threshold !== null && check?.threshold !== undefined && <span>{t('threshold')} {check.threshold.toFixed(2)}</span>}
               <span>1.0</span>
             </div>
           </>
@@ -147,7 +148,7 @@ function VerdictReason({ gate }: { gate: GateRun }) {
     <div className="flex flex-wrap items-center gap-3 rounded-[10px] bg-amber-soft px-3 py-2.5 text-[13px] leading-normal">
       <p>
         {text}
-        {gate.reused && ' This result was reused: the version and the suite did not change.'}
+        {gate.reused && t(' This result was reused: the version and the suite did not change.')}
       </p>
       {gate.verdict === null && <QueuePlace runId={gate.run_id} />}
     </div>
@@ -163,21 +164,21 @@ function GateFigures({ gate }: { gate: GateRun }) {
   return (
     <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
       <Kpi
-        label="Latency p50 / p95"
+        label={t('Latency p50 / p95')}
         value={latency ? `${formatSeconds(latency.p50)} / ${formatSeconds(latency.p95)}` : '–'}
-        hint={latency ? `n = ${latency.n} calls` : 'no calls yet'}
+        hint={latency ? t('n = {0} calls', latency.n) : t('no calls yet')}
         help="p95"
       />
       <Kpi
-        label="Time to first token"
+        label={t('Time to first token')}
         value={latency?.ttft_p50 !== null && latency?.ttft_p50 !== undefined ? formatSeconds(latency.ttft_p50) : '–'}
-        hint={latency?.ttft_n ? `p50 · n = ${latency.ttft_n}` : 'not streamed'}
+        hint={latency?.ttft_n ? `p50 · n = ${latency.ttft_n}` : t('not streamed')}
       />
-      <Kpi label="Tokens" value={tokens !== null ? k(tokens) : '–'} hint={usage ? `in ${k(usage.prompt_tokens)} · out ${k(usage.completion_tokens)}` : 'no usage yet'} />
+      <Kpi label={t('Tokens')} value={tokens !== null ? k(tokens) : '–'} hint={usage ? t('in {0} · out {1}', k(usage.prompt_tokens), k(usage.completion_tokens)) : t('no usage yet')} />
       <Kpi
-        label="Dataset"
+        label={t('Dataset')}
         value={gate.resolved?.dataset_sha256 ? 'pinned' : 'built-in'}
-        hint={gate.resolved?.dataset_sha256 ? `sha256 ${gate.resolved.dataset_sha256.slice(0, 4)}…${gate.resolved.dataset_sha256.slice(-4)}` : `suite ${gate.suite}`}
+        hint={gate.resolved?.dataset_sha256 ? t('sha256 {0}…{1}', gate.resolved.dataset_sha256.slice(0, 4), gate.resolved.dataset_sha256.slice(-4)) : t('suite {0}', gate.suite)}
       />
     </div>
   );
@@ -203,15 +204,15 @@ function GateActions({ gate }: { gate: GateRun }) {
     <div className="flex flex-wrap gap-2.5">
       {gate.run_id && (
         <Link to={`/studio?run=${gate.run_id}`} className={cn(BUTTON_BASE, BUTTON_SIZES.sm, 'min-h-9', BUTTON_VARIANTS.secondary)}>
-          <Workflow aria-hidden className="size-4" /> Open in Studio
+          <Workflow aria-hidden className="size-4" /> {t('Open in Studio')}
         </Link>
       )}
       <Button size="sm" className="min-h-9" onClick={() => new GateReport(gate).download()} disabled={gate.verdict === null}>
-        <Download aria-hidden className="size-4" /> Export report
+        <Download aria-hidden className="size-4" /> {t('Export report')}
       </Button>
       {access?.canIn('gate.run', access.teamOf(project), project) && (
         <Button size="sm" className="min-h-9" onClick={rerun} busy={start.isPending} disabled={gate.verdict === null}>
-          <RotateCw aria-hidden className="size-4" /> Re-run
+          <RotateCw aria-hidden className="size-4" /> {t('Re-run')}
         </Button>
       )}
     </div>
@@ -230,15 +231,15 @@ function NodeTable({ run, live, lost }: { run: Run | undefined; live: Record<str
   if (!run) return null;
   return (
     <Card>
-      <CardHeader title={`Workflow nodes (${run.nodes.length})`} actions={lost && <p className="text-xs text-warn">Live updates stopped. Reload the page.</p>} />
+      <CardHeader title={t('Workflow nodes ({0})', run.nodes.length)} actions={lost && <p className="text-xs text-warn">{t('Live updates stopped. Reload the page.')}</p>} />
       <Table>
         <thead>
           <tr>
-            <Th>Node</Th>
-            <Th>Type</Th>
-            <Th>Status</Th>
-            <Th>Duration</Th>
-            <Th>Error</Th>
+            <Th>{t('Node')}</Th>
+            <Th>{t('Type')}</Th>
+            <Th>{t('Status')}</Th>
+            <Th>{t('Duration')}</Th>
+            <Th>{t('Error')}</Th>
           </tr>
         </thead>
         <tbody>

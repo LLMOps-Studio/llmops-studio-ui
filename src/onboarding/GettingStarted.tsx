@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { useAgents, useFleet, useProjects, useRecentGates } from '../api/queries';
 import { Card, CardHeader } from '../components/ui';
 import { cn } from '../lib/utils';
+import { t } from '../i18n';
 
 interface Step {
   title: string;
@@ -51,20 +52,20 @@ function useSetupSteps(): Step[] | null {
   const firstAgent = agents.data?.[0];
   const steps: Step[] = [
     {
-      title: 'Choose a project',
-      detail: 'Your personal project is ready. A team project is open to the members of its team.',
+      title: t('Choose a project'),
+      detail: t('Your personal project is ready. A team project is open to the members of its team.'),
       to: '/projects',
       done: (projects.data?.length ?? 0) > 0,
     },
-    { title: 'Register an agent', detail: 'An agent has a type (chat, extraction, rag) that picks its gate suite.', to: '/agents', done: Boolean(firstAgent) },
+    { title: t('Register an agent'), detail: t('An agent has a type (chat, extraction, rag) that picks its gate suite.'), to: '/agents', done: Boolean(firstAgent) },
     {
-      title: 'Push a version',
-      detail: 'A version is a model plus a prompt. The same spec gives the same version hash.',
+      title: t('Push a version'),
+      detail: t('A version is a model plus a prompt. The same spec gives the same version hash.'),
       to: firstAgent ? `/agents/${firstAgent.project}/${firstAgent.slug}` : '/agents',
       done: (fleet.data?.length ?? 0) > 0,
     },
-    { title: 'Run a release gate', detail: 'The gate scores the version on the suite and gives PASS, FAIL or NOT_ENOUGH_DATA.', to: '/gates', done: (gates.data?.length ?? 0) > 0 },
-    { title: 'Promote to production', detail: 'Only a version with a PASS gate can go to production.', to: '/fleet', done: (fleet.data ?? []).some((entry) => entry.stage === 'production') },
+    { title: t('Run a release gate'), detail: t('The gate scores the version on the suite and gives PASS, FAIL or NOT_ENOUGH_DATA.'), to: '/gates', done: (gates.data?.length ?? 0) > 0 },
+    { title: t('Promote to production'), detail: t('Only a version with a PASS gate can go to production.'), to: '/fleet', done: (fleet.data ?? []).some((entry) => entry.stage === 'production') },
   ];
   return steps;
 }
@@ -78,7 +79,7 @@ export function SetupProgress() {
   if (!next) return null;
   return (
     <span className="text-xs text-ink-muted">
-      Setup {done} of {steps.length} ·{' '}
+      {t('Setup')} {done} {t('of')} {steps.length} ·{' '}
       <Link to={next.to} className="text-link hover:underline">
         next: {next.title.toLowerCase()}
       </Link>
@@ -96,13 +97,13 @@ export function GettingStarted() {
   return (
     <Card className="eb-pop">
       <CardHeader
-        title={`Getting started · ${done} of ${steps.length} done`}
+        title={t('Getting started · {0} of {1} done', done, steps.length)}
         actions={
           <div className="flex items-center gap-3 text-xs">
             <Link to="/help" className="text-link hover:underline">
-              How to use
+              {t('How to use')}
             </Link>
-            <button type="button" onClick={() => GettingStartedCard.hide()} aria-label="Close the tour" className="text-ink-muted hover:text-ink">
+            <button type="button" onClick={() => GettingStartedCard.hide()} aria-label={t('Close the tour')} className="text-ink-muted hover:text-ink">
               <X aria-hidden className="size-4" />
             </button>
           </div>
@@ -116,7 +117,7 @@ export function GettingStarted() {
               <Link to={step.to} className="flex h-full flex-col gap-1.5 rounded-lg p-1 transition-colors hover:bg-raised/50">
                 <span aria-hidden className={cn('h-1.5 rounded-[3px]', step.done ? 'bg-done' : current ? 'bg-primary-500' : 'bg-track')} />
                 <span className={cn('flex items-center gap-1.5 text-[13px] font-semibold', step.done || current ? 'text-strong' : 'text-ink-muted')}>
-                  {step.done ? <CheckCircle2 aria-label="done" className="size-3.5 text-done" /> : <Circle aria-label="to do" className="size-3.5" />}
+                  {step.done ? <CheckCircle2 aria-label={t('done')} className="size-3.5 text-done" /> : <Circle aria-label={t('to do')} className="size-3.5" />}
                   {index + 1}. {step.title}
                 </span>
                 <span className="text-xs text-ink-muted">{step.detail}</span>

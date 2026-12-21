@@ -1,6 +1,7 @@
 import type { MetricPair, MetricValue } from '../api/types';
 import { Mono, Table, Td, Th } from '../components/ui';
 import { cn } from '../lib/utils';
+import { t } from '../i18n';
 
 /** Higher is better unless the metric is a time; used for the colour of the change. */
 function lowerIsBetter(metric: string): boolean {
@@ -24,7 +25,7 @@ function change(pair: MetricPair): { text: string; tone: 'better' | 'worse' | 's
   const a = pair.a?.value;
   const b = pair.b?.value;
   if (pair.a?.text || pair.b?.text) {
-    return pair.a?.text === pair.b?.text ? { text: 'same', tone: 'same' } : { text: 'changed', tone: 'none' };
+    return pair.a?.text === pair.b?.text ? { text: t('same'), tone: 'same' } : { text: t('changed'), tone: 'none' };
   }
   if (a === null || a === undefined || b === null || b === undefined) return { text: '', tone: 'none' };
   const delta = b - a;
@@ -42,11 +43,11 @@ export function CompareTable({ metrics, labelA, labelB }: { metrics: MetricPair[
     <Table>
       <thead>
         <tr>
-          <Th>Node</Th>
-          <Th>Metric</Th>
+          <Th>{t('Node')}</Th>
+          <Th>{t('Metric')}</Th>
           <Th>{labelA}</Th>
           <Th>{labelB}</Th>
-          <Th>Change</Th>
+          <Th>{t('Change')}</Th>
         </tr>
       </thead>
       <tbody>

@@ -1,5 +1,6 @@
 import type { GateRun } from '../../api/types';
 import { Card, CardHeader, Mono, Table, Td, Term, Th } from '../ui';
+import { t } from '../../i18n';
 
 type Resolved = NonNullable<GateRun['resolved']>;
 type Model = Resolved['candidate'];
@@ -17,18 +18,18 @@ export function ResolvedInputs({ resolved }: { resolved: Resolved }) {
   return (
     <Card>
       <CardHeader
-        title="Resolved inputs"
-        actions={<p className="text-xs text-ink-muted">A gate reuses an earlier result only when all of these are the same.</p>}
+        title={t('Resolved inputs')}
+        actions={<p className="text-xs text-ink-muted">{t('A gate reuses an earlier result only when all of these are the same.')}</p>}
       />
       <Table>
         <thead>
           <tr>
-            <Th>Role</Th>
-            <Th>Model</Th>
-            <Th>Provider</Th>
-            <Th>Upstream model</Th>
+            <Th>{t('Role')}</Th>
+            <Th>{t('Model')}</Th>
+            <Th>{t('Provider')}</Th>
+            <Th>{t('Upstream model')}</Th>
             <Th>
-              <Term name="digest">Digest</Term>
+              <Term name="digest">{t('Digest')}</Term>
             </Th>
           </tr>
         </thead>
@@ -51,14 +52,14 @@ export function ResolvedInputs({ resolved }: { resolved: Resolved }) {
         </tbody>
       </Table>
       <p className="border-t border-line px-4 py-2 text-xs text-ink-muted">
-        Dataset <Mono>{short(resolved.dataset_sha256)}</Mono>
+        {t('Dataset')} <Mono>{short(resolved.dataset_sha256)}</Mono>
         {resolved.corpus_sha256 && (
           <>
             {' '}
-            · corpus <Mono>{short(resolved.corpus_sha256)}</Mono>
+            {t('· corpus')} <Mono>{short(resolved.corpus_sha256)}</Mono>
           </>
         )}
-        {resolved.prompt_ref && <> · saved prompt version #{resolved.prompt_ref}</>}
+        {resolved.prompt_ref && <> {t('· saved prompt version #')}{resolved.prompt_ref}</>}
       </p>
     </Card>
   );

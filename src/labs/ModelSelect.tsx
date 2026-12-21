@@ -1,5 +1,6 @@
 import { useModels } from '../api/queries';
 import { SelectField, TextField } from '../components/ui';
+import { t } from '../i18n';
 
 /**
  * The model of a lab call, from the gateway's model list. Without the
@@ -13,15 +14,15 @@ export function ModelSelect({ value, onChange, label = 'Model' }: { value: strin
       <TextField
         label={label}
         value={value}
-        placeholder="default model of the lab"
-        hint={models.isPending ? 'Loading the models of the gateway…' : 'The gateway does not list models. Type a name, or leave empty.'}
+        placeholder={t('default model of the lab')}
+        hint={models.isPending ? t('Loading the models of the gateway…') : t('The gateway does not list models. Type a name, or leave empty.')}
         onChange={(event) => onChange(event.target.value)}
       />
     );
   }
   return (
-    <SelectField label={label} value={value} onChange={(event) => onChange(event.target.value)} hint="Sent to the lab API with each call.">
-      <option value="">default model of the lab</option>
+    <SelectField label={label} value={value} onChange={(event) => onChange(event.target.value)} hint={t('Sent to the lab API with each call.')}>
+      <option value="">{t('default model of the lab')}</option>
       {names.map((name) => (
         <option key={name} value={name}>
           {name}

@@ -32,6 +32,7 @@ import { StudioNodeCard } from '../studio/StudioNodeCard';
 import { UndoHistory } from '../studio/UndoHistory';
 import { useDebounced } from '../studio/useDebounced';
 import { WorkflowGraph } from '../studio/WorkflowGraph';
+import { t } from '../i18n';
 
 const NODE_TYPES = { studio: StudioNodeCard };
 const DRAFT_KEY = 'evenbeam.studio.draft';
@@ -45,7 +46,7 @@ export function StudioPage() {
       </div>
     );
   }
-  if (specs.isPending) return <Spinner label="Loading the node catalog" />;
+  if (specs.isPending) return <Spinner label={t('Loading the node catalog')} />;
   return (
     <ReactFlowProvider>
       <StudioEditor specs={specs.data} />
@@ -108,7 +109,7 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
   const load = useCallback(
     (workflowName: string, workflow: Draft['workflow'], positions?: Positions) => {
       const result = place(workflow, positions);
-      if (result.unknown.length) toast(`Unknown node types left out: ${result.unknown.join(', ')}.`, 'error');
+      if (result.unknown.length) toast(t('Unknown node types left out: {0}.', result.unknown.join(', ')), 'error');
       setName(workflowName);
       setSelected(null);
       history.current.reset();
@@ -262,7 +263,7 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
     if (!addParam || readOnly || added.current === addParam) return;
     added.current = addParam;
     if (specs.some((spec) => spec.type === addParam)) add(addParam, { x: 120, y: 120 });
-    else toast(`Unknown node type: ${addParam}.`, 'error');
+    else toast(t('Unknown node type: {0}.', addParam), 'error');
     setParams(
       (current) => {
         current.delete('add');
@@ -303,7 +304,7 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
           openedVersion.current = `${workflowId}@${version.number}`;
           setRunId(null);
           setParams({ workflow: String(workflowId), version: String(version.number) }, { replace: true });
-          toast(version.created ? `${name} v${version.number} saved.` : `No change: ${name} v${version.number} is the same workflow.`);
+          toast(version.created ? t('{0} v{1} saved.', name, version.number) : t('No change: {0} v{1} is the same workflow.', name, version.number));
         },
         onError: (error) => toast(error.message, 'error'),
       },
@@ -332,7 +333,7 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
       setBaseline(null);
       load(imported.name, imported);
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'The file could not be read.', 'error');
+      toast(error instanceof Error ? error.message : t('The file could not be read.'), 'error');
     }
   };
 
@@ -357,54 +358,54 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
     <div className="flex h-[calc(100vh-57px)] w-full flex-col gap-3 px-3 py-3 sm:px-5">
       <header className="flex flex-wrap items-center gap-3">
         <input
-          aria-label="Workflow name"
+          aria-label={t('Workflow name')}
           className="w-72 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-[22px] font-semibold text-strong hover:border-line focus:border-primary-500 focus:outline-none"
           value={name}
           readOnly={readOnly}
           onChange={(event) => setName(event.target.value)}
         />
         <ValidationChip result={validation.data} empty={nodes.length === 0} nodes={nodes.length} />
-        {readOnly && <span className="text-xs text-ink-muted">Read-only: the graph of a run.</span>}
+        {readOnly && <span className="text-xs text-ink-muted">{t('Read-only: the graph of a run.')}</span>}
         {readOnly && runParam && access?.can('version.create') && (
           <Link to={`/runs/${runParam}/version`} className="text-xs text-link hover:underline">
-            Create a version from this run
+            {t('Create a version from this run')}
           </Link>
         )}
         {!readOnly && saved && <VersionSwitch saved={saved} onOpen={openSaved} />}
-        {!readOnly && saved && !unsaved && <span className="rounded-md border border-line bg-surface px-2 py-0.5 text-xs text-ink-muted">v{saved.number} · saved</span>}
-        {!readOnly && unsaved && <span className="rounded-full bg-run-bg px-2.5 py-0.5 text-xs text-run">Unsaved changes</span>}
+        {!readOnly && saved && !unsaved && <span className="rounded-md border border-line bg-surface px-2 py-0.5 text-xs text-ink-muted">v{saved.number} {t('· saved')}</span>}
+        {!readOnly && unsaved && <span className="rounded-full bg-run-bg px-2.5 py-0.5 text-xs text-run">{t('Unsaved changes')}</span>}
         {!readOnly && (
           <div className="flex gap-1">
-            <Button size="sm" variant="ghost" onClick={undo} disabled={!history.current.canUndo} aria-label="Undo" title="Undo (Ctrl+Z)">
+            <Button size="sm" variant="ghost" onClick={undo} disabled={!history.current.canUndo} aria-label={t('Undo')} title={t('Undo (Ctrl+Z)')}>
               <Undo2 aria-hidden className="size-4" />
             </Button>
-            <Button size="sm" variant="ghost" onClick={redo} disabled={!history.current.canRedo} aria-label="Redo" title="Redo (Ctrl+Shift+Z or Ctrl+Y)">
+            <Button size="sm" variant="ghost" onClick={redo} disabled={!history.current.canRedo} aria-label={t('Redo')} title={t('Redo (Ctrl+Shift+Z or Ctrl+Y)')}>
               <Redo2 aria-hidden className="size-4" />
             </Button>
           </div>
         )}
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <OpenWorkflow onOpen={openSaved} />
-          <input ref={fileInput} type="file" accept=".yaml,.yml" className="hidden" aria-label="Import YAML file" onChange={(event) => event.target.files?.[0] && void importYaml(event.target.files[0])} />
+          <input ref={fileInput} type="file" accept=".yaml,.yml" className="hidden" aria-label={t('Import YAML file')} onChange={(event) => event.target.files?.[0] && void importYaml(event.target.files[0])} />
           <Button size="sm" onClick={() => fileInput.current?.click()}>
-            <Upload aria-hidden className="size-4" /> Import YAML
+            <Upload aria-hidden className="size-4" /> {t('Import YAML')}
           </Button>
           <Button size="sm" onClick={exportYaml} disabled={nodes.length === 0}>
-            <Download aria-hidden className="size-4" /> Export YAML
+            <Download aria-hidden className="size-4" /> {t('Export YAML')}
           </Button>
-          <Button size="sm" variant="ghost" onClick={clear} aria-label="New workflow">
-            <Trash2 aria-hidden className="size-4" /> New
+          <Button size="sm" variant="ghost" onClick={clear} aria-label={t('New workflow')}>
+            <Trash2 aria-hidden className="size-4" /> {t('New')}
           </Button>
           {!readOnly && <NodeMenu specs={specs} onAdd={(type) => add(type)} />}
           {canRun && !readOnly && saving && <SaveForm busy={saveWorkflow.isPending} onSave={save} onCancel={() => setSaving(false)} />}
           {canRun && !readOnly && !saving && (
             <Button className="min-h-[38px]" onClick={() => setSaving(true)} disabled={nodes.length === 0}>
-              <Save aria-hidden className="size-4" /> Save
+              <Save aria-hidden className="size-4" /> {t('Save')}
             </Button>
           )}
           {canRun && (
             <Button variant="primary" className="min-h-[38px]" onClick={run} busy={start.isPending || running} disabled={readOnly || !validation.data?.valid || nodes.length === 0}>
-              <Play aria-hidden className="size-4" /> Run
+              <Play aria-hidden className="size-4" /> {t('Run')}
             </Button>
           )}
         </div>
@@ -438,7 +439,7 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
             </ReactFlow>
             {nodes.length === 0 && (
               <p className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 text-sm text-ink-muted">
-                Add a node with + Node, or import a workflow YAML file.
+                {t('Add a node with + Node, or import a workflow YAML file.')}
               </p>
             )}
           </div>
@@ -478,8 +479,8 @@ function useIssues(result: ValidationResult | undefined, setNodes: ReturnType<ty
 }
 
 function ValidationChip({ result, empty, nodes }: { result: ValidationResult | undefined; empty: boolean; nodes: number }) {
-  if (empty) return <span className="text-xs text-ink-muted">Empty workflow</span>;
-  if (!result) return <span className="text-xs text-ink-muted">Checking…</span>;
+  if (empty) return <span className="text-xs text-ink-muted">{t('Empty workflow')}</span>;
+  if (!result) return <span className="text-xs text-ink-muted">{t('Checking…')}</span>;
   const general = result.issues.filter((issue) => !issue.node);
   return (
     <span
@@ -487,8 +488,8 @@ function ValidationChip({ result, empty, nodes }: { result: ValidationResult | u
       title={result.issues.map((issue) => issue.message).join('\n')}
     >
       {result.valid
-        ? `Graph valid · ${nodes} node${nodes === 1 ? '' : 's'} · types match`
-        : `${result.issues.length} problem${result.issues.length === 1 ? '' : 's'}${general.length ? `: ${general[0].message}` : ''}`}
+        ? t('Graph valid · {0} node{1} · types match', nodes, nodes === 1 ? '' : 's')
+        : t('{0} problem{1}{2}', result.issues.length, result.issues.length === 1 ? '' : 's', general.length ? `: ${general[0].message}` : '')}
     </span>
   );
 }

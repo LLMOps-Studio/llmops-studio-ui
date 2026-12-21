@@ -9,12 +9,13 @@ import { formatAgo, formatSeconds } from '../lib/format';
 import { cn } from '../lib/utils';
 import { QueuePlace } from '../runs/QueuePlace';
 import { RunQueueCard } from '../runs/RunQueueCard';
+import { t } from '../i18n';
 
 const PILL = {
-  succeeded: { label: 'DONE', className: 'bg-pass-bg text-pass', tone: 'pass', value: 1 },
-  failed: { label: 'FAILED', className: 'bg-fail-bg text-fail', tone: 'fail', value: 1 },
-  running: { label: 'RUNNING', className: 'bg-run-bg text-run', tone: 'run', value: 0.6 },
-  queued: { label: 'QUEUED', className: 'bg-nd-bg text-nd', tone: 'nd', value: 0 },
+  succeeded: { label: t('DONE'), className: 'bg-pass-bg text-pass', tone: 'pass', value: 1 },
+  failed: { label: t('FAILED'), className: 'bg-fail-bg text-fail', tone: 'fail', value: 1 },
+  running: { label: t('RUNNING'), className: 'bg-run-bg text-run', tone: 'run', value: 0.6 },
+  queued: { label: t('QUEUED'), className: 'bg-nd-bg text-nd', tone: 'nd', value: 0 },
 } as const;
 
 /** Workflow runs as cards; two chosen runs open the compare page (canvas: Runs). */
@@ -35,27 +36,27 @@ export function RunsPage() {
   return (
     <Page>
       <PageHeader
-        title="Runs"
-        description="Workflow runs of this project, from Studio and gates. Choose two to compare."
+        title={t('Runs')}
+        description={t('Workflow runs of this project, from Studio and gates. Choose two to compare.')}
         actions={
           queue && (
             <span className="flex items-center gap-2.5 rounded-[10px] border border-line bg-surface px-3 py-2 text-[13px]">
               <span aria-hidden className="size-2 rounded-full bg-primary-500" />
-              Queue: {queue.running} running · {queue.waiting} waiting
+              {t('Queue:')} {queue.running} {t('running ·')} {queue.waiting} {t('waiting')}
             </span>
           )
         }
       />
       <div className="max-w-xs">
         <SelectField
-          label="Workflow"
+          label={t('Workflow')}
           value={workflowId ?? ''}
           onChange={(event) => {
             setChosen([]);
             setParams(event.target.value ? { workflow: event.target.value } : {});
           }}
         >
-          <option value="">All runs</option>
+          <option value="">{t('All runs')}</option>
           {(workflows.data ?? []).map((workflow) => (
             <option key={workflow.id} value={workflow.id}>
               {workflow.name}
@@ -69,10 +70,10 @@ export function RunsPage() {
         <Spinner />
       ) : runs.data.length === 0 ? (
         <Card>
-          <EmptyState title="No runs yet.">Run a workflow in Studio. Save it first to see its runs here by workflow.</EmptyState>
+          <EmptyState title={t('No runs yet.')}>{t('Run a workflow in Studio. Save it first to see its runs here by workflow.')}</EmptyState>
         </Card>
       ) : (
-        <ul aria-label="Runs" className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">
+        <ul aria-label={t('Runs')} className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">
           {runs.data.map((run) => {
             const pill = PILL[run.status];
             const on = chosen.includes(run.id);
@@ -83,35 +84,35 @@ export function RunsPage() {
                 className={cn('eb-enter flex flex-col gap-2.5 rounded-[14px] border bg-surface p-4 backdrop-blur-sm transition', on ? 'border-primary-500' : 'border-line hover:border-line-strong')}
               >
                 <div className="flex items-center gap-2">
-                  <input type="checkbox" aria-label={`Choose run ${short}`} checked={on} onChange={() => toggle(run.id)} className="size-[18px] accent-[#f59e0b]" />
+                  <input type="checkbox" aria-label={t('Choose run {0}', short)} checked={on} onChange={() => toggle(run.id)} className="size-[18px] accent-[#f59e0b]" />
                   <Mono className="text-sm font-semibold text-strong">Run {short}</Mono>
                   <span className="flex-1" />
                   <span className={cn('rounded-full px-2.5 py-[3px] text-[11px] font-bold', pill.className)}>{pill.label}</span>
                 </div>
-                <Progress value={pill.value} tone={pill.tone} label={`Run ${short}: ${run.status}`} />
+                <Progress value={pill.value} tone={pill.tone} label={t('Run {0}: {1}', short, run.status)} />
                 <div className="flex flex-wrap gap-3 text-xs text-ink-muted">
                   <span>
                     <Mono className="text-xs">{run.workflow_version ?? run.workflow_name}</Mono>
-                    {!run.workflow_version && <span className="ml-1.5">not saved</span>}
+                    {!run.workflow_version && <span className="ml-1.5">{t('not saved')}</span>}
                   </span>
                   <span>
                     {formatAgo(run.created_at)}
                     {run.finished_at && ` · ${formatSeconds((Date.parse(run.finished_at) - Date.parse(run.created_at)) / 1000)}`}
                   </span>
                 </div>
-                <div className="text-[13px]">{run.status === 'queued' ? <QueuePlace runId={run.id} /> : run.status === 'running' ? 'running now' : run.status === 'failed' ? 'stopped with an error' : 'finished'}</div>
+                <div className="text-[13px]">{run.status === 'queued' ? <QueuePlace runId={run.id} /> : run.status === 'running' ? t('running now') : run.status === 'failed' ? t('stopped with an error') : t('finished')}</div>
                 <div className="mt-auto flex flex-wrap items-center justify-end gap-3 border-t border-line pt-2.5">
                   {canVersion && run.status === 'succeeded' && (
                     <Link to={`/runs/${run.id}/version`} className="text-xs text-link hover:underline">
-                      Create version
+                      {t('Create version')}
                     </Link>
                   )}
                   <Link
                     to={`/studio?run=${run.id}`}
-                    aria-label={`Open run ${short} in Studio`}
+                    aria-label={t('Open run {0} in Studio', short)}
                     className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-line-strong px-2.5 text-xs text-ink transition-colors hover:border-primary-500"
                   >
-                    <Workflow aria-hidden className="size-3.5" /> Open in Studio
+                    <Workflow aria-hidden className="size-3.5" /> {t('Open in Studio')}
                   </Link>
                 </div>
               </li>
@@ -120,18 +121,18 @@ export function RunsPage() {
         </ul>
       )}
       <section
-        aria-label="Chosen runs"
+        aria-label={t('Chosen runs')}
         className={cn('flex flex-wrap items-center gap-4 rounded-[14px] border bg-surface px-5 py-[18px] backdrop-blur-sm', picked.length === 2 ? 'border-primary-500' : 'border-line')}
       >
         <span className="text-[15px] font-semibold text-strong">
-          {picked.length} run{picked.length === 1 ? '' : 's'} chosen
+          {picked.length} {t('run')}{picked.length === 1 ? '' : 's'} {t('chosen')}
         </span>
         <span className="text-[13px] text-ink-muted">
-          {picked.length === 2 ? picked.map((run) => run.workflow_version ?? run.workflow_name).join(' and ') : 'Choose two runs to compare their settings and results.'}
+          {picked.length === 2 ? picked.map((run) => run.workflow_version ?? run.workflow_name).join(' and ') : t('Choose two runs to compare their settings and results.')}
         </span>
         <span className="flex-1" />
         <Button variant="primary" disabled={chosen.length !== 2} onClick={() => navigate(`/runs/compare?a=${chosen[0]}&b=${chosen[1]}`)}>
-          <GitCompareArrows aria-hidden className="size-4" /> Compare
+          <GitCompareArrows aria-hidden className="size-4" /> {t('Compare')}
         </Button>
       </section>
       <RunQueueCard />

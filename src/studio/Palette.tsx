@@ -4,6 +4,7 @@ import { Button } from '../components/ui';
 import { nodeTag } from './nodeTag';
 import type { NodeDescription } from '../api/types';
 import { useInstalledLabs } from '../labs/installed';
+import { t } from '../i18n';
 
 export const DRAG_TYPE = 'application/x-studio-node';
 
@@ -20,10 +21,10 @@ export function NodeMenu({ specs, onAdd }: { specs: NodeDescription[]; onAdd: (t
   return (
     <div ref={box} className="relative" onKeyDown={(event) => event.key === 'Escape' && setOpen(false)}>
       <Button className="min-h-[38px]" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Plus aria-hidden className="size-4" /> Node
+        <Plus aria-hidden className="size-4" /> {t('Node')}
       </Button>
       {open && (
-        <div role="dialog" aria-label="Add a node" className="eb-pop absolute top-full right-0 z-30 mt-2 flex h-[480px] w-72 flex-col overflow-hidden rounded-xl border border-line-strong bg-pop shadow-[0_12px_32px_rgba(2,6,23,.35)]">
+        <div role="dialog" aria-label={t('Add a node')} className="eb-pop absolute top-full right-0 z-30 mt-2 flex h-[480px] w-72 flex-col overflow-hidden rounded-xl border border-line-strong bg-pop shadow-[0_12px_32px_rgba(2,6,23,.35)]">
           <Palette
             specs={specs}
             onAdd={(type) => {
@@ -57,8 +58,8 @@ export function Palette({ specs, onAdd }: { specs: NodeDescription[]; onAdd: (ty
         <label className="flex items-center gap-2 rounded-lg border border-line-strong bg-well px-2">
           <Search aria-hidden className="size-3.5 text-ink-muted" />
           <input
-            aria-label="Search nodes"
-            placeholder="Search nodes"
+            aria-label={t('Search nodes')}
+            placeholder={t('Search nodes')}
             autoFocus
             className="h-8 w-full bg-transparent text-sm text-ink placeholder:text-ink-muted focus:outline-none"
             value={query}
@@ -95,7 +96,7 @@ export function Palette({ specs, onAdd }: { specs: NodeDescription[]; onAdd: (ty
             </ul>
           </section>
         ))}
-        <p className="text-[11px] text-ink-muted">Drag a node onto the canvas, or click it.</p>
+        <p className="text-[11px] text-ink-muted">{t('Drag a node onto the canvas, or click it.')}</p>
       </div>
     </div>
   );

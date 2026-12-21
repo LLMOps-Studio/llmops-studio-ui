@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { cn } from '../lib/utils';
 import type { JsonSchema } from './model';
 import { SchemaDefaults } from './SchemaDefaults';
+import { t } from '../i18n';
 
 /** Fields with long text get a text area. */
 const LONG_TEXT = /template|text|snippet|message|system|query/i;
@@ -20,7 +21,7 @@ interface SchemaFormProps {
 export function SchemaForm({ schema, value, onChange }: SchemaFormProps) {
   const root = schema as JsonSchema;
   const fields = Object.entries(root.properties ?? {});
-  if (fields.length === 0) return <p className="text-xs text-ink-muted">This node has no settings.</p>;
+  if (fields.length === 0) return <p className="text-xs text-ink-muted">{t('This node has no settings.')}</p>;
 
   const set = (name: string, next: unknown) => {
     const copy = { ...value };
@@ -67,7 +68,7 @@ function SchemaField({ name, field, root, required, value, onChange }: SchemaFie
   if (schema.enum) {
     control = (
       <select id={id} className={INPUT} value={value === undefined ? '' : String(value)} onChange={(event) => onChange(event.target.value || undefined)}>
-        {optional && <option value="">(default)</option>}
+        {optional && <option value="">{t('(default)')}</option>}
         {schema.enum.map((option) => (
           <option key={String(option)} value={String(option)}>
             {String(option)}
@@ -116,7 +117,7 @@ function SchemaField({ name, field, root, required, value, onChange }: SchemaFie
       </label>
       {control}
       {schema.description && <p className="mt-1 text-[11px] text-ink-muted">{schema.description}</p>}
-      {missing && <p className="mt-1 text-[11px] text-fail">Required.</p>}
+      {missing && <p className="mt-1 text-[11px] text-fail">{t('Required.')}</p>}
     </div>
   );
 }
@@ -132,7 +133,7 @@ function ListInput({ id, numeric, value, onChange }: { id: string; numeric: bool
   return (
     <>
       <textarea id={id} rows={3} className={cn(INPUT, 'font-mono text-xs')} value={text} onChange={(event) => commit(event.target.value)} />
-      <p className="mt-0.5 text-[10px] text-ink-muted">One item per line.</p>
+      <p className="mt-0.5 text-[10px] text-ink-muted">{t('One item per line.')}</p>
     </>
   );
 }

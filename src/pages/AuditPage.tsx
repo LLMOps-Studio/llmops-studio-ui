@@ -6,6 +6,7 @@ import type { AuditEntry } from '../api/types';
 import { Button, Card, EmptyState, ErrorState, Mono, PageHeader, Spinner, Table, Td, TextField, Th } from '../components/ui';
 import { Page } from '../layout/AppShell';
 import { formatDate } from '../lib/format';
+import { t } from '../i18n';
 
 const PAGE_SIZE = 50;
 
@@ -26,9 +27,9 @@ export function AuditPage() {
 
   return (
     <Page>
-      <PageHeader title="Audit log" description="Every change and sign-in, newest first. Only platform admins see this page." />
+      <PageHeader title={t('Audit log')} description={t('Every change and sign-in, newest first. Only platform admins see this page.')} />
       <div className="max-w-xs">
-        <TextField label="Action" placeholder="version.gate_override" value={action} onChange={(e) => {
+        <TextField label={t('Action')} placeholder="version.gate_override" value={action} onChange={(e) => {
             setAction(e.target.value.trim());
             setCursors([undefined]);
           }} />
@@ -41,45 +42,45 @@ export function AuditPage() {
         ) : entries.isPending ? (
           <Spinner />
         ) : shown.length === 0 ? (
-          <EmptyState title="No entries." />
+          <EmptyState title={t('No entries.')} />
         ) : (
           <Table>
             <thead>
               <tr>
-                <Th>Time</Th>
-                <Th>Actor</Th>
-                <Th>Action</Th>
-                <Th>Target</Th>
-                <Th>Reason</Th>
+                <Th>{t('Time')}</Th>
+                <Th>{t('Actor')}</Th>
+                <Th>{t('Action')}</Th>
+                <Th>{t('Target')}</Th>
+                <Th>{t('Reason')}</Th>
               </tr>
             </thead>
             <tbody>
               {shown.map((entry) => (
                 <tr key={entry.id}>
                   <Td className="whitespace-nowrap">{formatDate(entry.at)}</Td>
-                  <Td>{entry.actor ?? 'system'}</Td>
+                  <Td>{entry.actor ?? t('system')}</Td>
                   <Td>
                     <Mono>{entry.action}</Mono>
                   </Td>
                   <Td>
                     <Mono>{entry.target}</Mono>
                   </Td>
-                  <Td>{entry.reason || <span className="text-ink-muted">none</span>}</Td>
+                  <Td>{entry.reason || <span className="text-ink-muted">{t('none')}</span>}</Td>
                 </tr>
               ))}
             </tbody>
           </Table>
         )}
         {(page > 1 || more) && (
-          <nav aria-label="Audit pages" className="flex items-center justify-end gap-3 border-t border-line px-5 py-3 text-sm text-ink-muted">
+          <nav aria-label={t('Audit pages')} className="flex items-center justify-end gap-3 border-t border-line px-5 py-3 text-sm text-ink-muted">
             <span>
-              Page {page} · entries {(page - 1) * PAGE_SIZE + 1}–{(page - 1) * PAGE_SIZE + shown.length}
+              {t('Page')} {page} {t('· entries')} {(page - 1) * PAGE_SIZE + 1}–{(page - 1) * PAGE_SIZE + shown.length}
             </span>
             <Button size="sm" disabled={page === 1} onClick={() => setCursors(cursors.slice(0, -1))}>
-              Newer
+              {t('Newer')}
             </Button>
             <Button size="sm" disabled={!more || entries.isPlaceholderData} onClick={() => setCursors([...cursors, shown[shown.length - 1].id])}>
-              Older
+              {t('Older')}
             </Button>
           </nav>
         )}

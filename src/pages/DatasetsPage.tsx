@@ -10,6 +10,7 @@ import { BUTTON_BASE, BUTTON_SIZES, BUTTON_VARIANTS, Button, Card, CardHeader, C
 import { Page } from '../layout/AppShell';
 import { formatDate } from '../lib/format';
 import { cn } from '../lib/utils';
+import { t } from '../i18n';
 
 type Tab = 'all' | AssetKind | 'built-in' | 'imports';
 const TABS: Tab[] = ['all', 'dataset', 'corpus', 'built-in', 'imports'];
@@ -28,29 +29,29 @@ export function DatasetsPage() {
   return (
     <Page>
       <PageHeader
-        title="Datasets"
-        description="Golden sets, corpora and suites. Each edit is a new version with its own sha256, so an edit never changes an earlier gate result."
+        title={t('Datasets')}
+        description={t('Golden sets, corpora and suites. Each edit is a new version with its own sha256, so an edit never changes an earlier gate result.')}
         actions={
           <>
-            <Button onClick={() => setParams({ tab: 'imports' })}>Import traces</Button>
+            <Button onClick={() => setParams({ tab: 'imports' })}>{t('Import traces')}</Button>
             {canWrite && tab !== 'built-in' && tab !== 'imports' && (
               <a href="#upload" className={cn(BUTTON_BASE, BUTTON_SIZES.md, BUTTON_VARIANTS.primary)}>
-                Upload
+                {t('Upload')}
               </a>
             )}
           </>
         }
       />
       <Chips
-        label="Kind"
+        label={t('Kind')}
         value={tab}
         onChange={(value) => setParams(value === 'all' ? {} : { tab: value })}
         options={[
-          { value: 'all', label: `All${datasets.data && corpora.data ? ` ${datasets.data.length + corpora.data.length}` : ''}` },
-          { value: 'dataset', label: `Golden sets${count(datasets.data)}` },
-          { value: 'corpus', label: `Corpora${count(corpora.data)}` },
-          { value: 'built-in', label: `Built-in suites${count(builtIn.data)}` },
-          { value: 'imports', label: 'Trace candidates' },
+          { value: 'all', label: t('All{0}', datasets.data && corpora.data ? ` ${datasets.data.length + corpora.data.length}` : '') },
+          { value: 'dataset', label: t('Golden sets{0}', count(datasets.data)) },
+          { value: 'corpus', label: t('Corpora{0}', count(corpora.data)) },
+          { value: 'built-in', label: t('Built-in suites{0}', count(builtIn.data)) },
+          { value: 'imports', label: t('Trace candidates') },
         ]}
       />
       {tab === 'built-in' ? <BuiltIn /> : tab === 'imports' ? <TraceImports /> : <Assets key={tab} kinds={tab === 'all' ? ['dataset', 'corpus'] : [tab]} />}
@@ -87,15 +88,15 @@ function Assets({ kinds }: { kinds: AssetKind[] }) {
         <Spinner />
       ) : assets.length === 0 ? (
         <Card>
-          <EmptyState title={kinds.length > 1 ? 'No datasets or corpora yet.' : kinds[0] === 'dataset' ? 'No datasets yet.' : 'No corpora yet.'}>
+          <EmptyState title={kinds.length > 1 ? t('No datasets or corpora yet.') : kinds[0] === 'dataset' ? t('No datasets yet.') : t('No corpora yet.')}>
             {kinds.includes('dataset')
-              ? 'Upload a JSONL golden set below. An agent can then gate on it (Gate settings on the agent page).'
-              : 'Upload a PDF or text document below. The RAG lab and workflows read it by its sha256.'}
+              ? t('Upload a JSONL golden set below. An agent can then gate on it (Gate settings on the agent page).')
+              : t('Upload a PDF or text document below. The RAG lab and workflows read it by its sha256.')}
           </EmptyState>
         </Card>
       ) : (
         <div className="grid gap-4 lg:grid-cols-3">
-          <ul aria-label="Datasets" className="grid content-start gap-3.5 sm:grid-cols-2 lg:col-span-2">
+          <ul aria-label={t('Datasets')} className="grid content-start gap-3.5 sm:grid-cols-2 lg:col-span-2">
             {assets.map((asset) => (
               <li key={asset.id}>
                 <button
@@ -109,14 +110,14 @@ function Assets({ kinds }: { kinds: AssetKind[] }) {
                 >
                   <span className="flex w-full items-center gap-2">
                     <Mono className="truncate text-[15px] font-semibold text-strong">{asset.name}</Mono>
-                    <Tag>{asset.kind === 'dataset' ? 'golden set' : 'corpus'}</Tag>
+                    <Tag>{asset.kind === 'dataset' ? t('golden set') : t('corpus')}</Tag>
                     <span className="flex-1" />
-                    {asset.official && <span className="rounded-full bg-amber-soft px-2 py-0.5 text-[11px] font-bold text-link">official v{asset.official}</span>}
+                    {asset.official && <span className="rounded-full bg-amber-soft px-2 py-0.5 text-[11px] font-bold text-link">{t('official v')}{asset.official}</span>}
                   </span>
                   <span className="flex gap-3.5 text-xs text-ink-muted">
-                    <span>{asset.kind === 'dataset' ? `${asset.latest?.rows ?? '–'} rows` : asset.latest?.media_type}</span>
+                    <span>{asset.kind === 'dataset' ? t('{0} rows', asset.latest?.rows ?? '–') : asset.latest?.media_type}</span>
                     <span>v{asset.latest?.number ?? asset.versions}</span>
-                    <span>{asset.versions} versions</span>
+                    <span>{asset.versions} {t('versions')}</span>
                     {asset.latest && <span>{formatDate(asset.latest.created_at)}</span>}
                   </span>
                   <Mono className="text-[11px] text-ink-muted" title={asset.latest?.sha256}>
@@ -156,17 +157,17 @@ function Versions({ asset, selected, onSelect }: { asset: AssetDetail; selected:
     mark.mutate(
       { version, reason: '' },
       {
-        onSuccess: () => toast(version === null ? `${asset.name} has no official version.` : `${asset.name} v${version} is official.`, 'success'),
+        onSuccess: () => toast(version === null ? t('{0} has no official version.', asset.name) : t('{0} v{1} is official.', asset.name, version), 'success'),
         onError: (error) => toast(error.message, 'error'),
       },
     );
   const latest = asset.history[0];
   return (
-    <Card aria-label={`${asset.name}, versions`} className="flex flex-col gap-3.5 self-start p-[18px]">
+    <Card aria-label={t('{0}, versions', asset.name)} className="flex flex-col gap-3.5 self-start p-[18px]">
       <div className="flex items-center gap-2">
         <Mono className="text-[15px] font-semibold text-strong">{asset.name}</Mono>
         <span className="text-xs text-ink-muted">
-          {asset.kind === 'dataset' ? `golden set · ${latest?.rows ?? '–'} rows` : `corpus · ${latest?.media_type ?? ''}`}
+          {asset.kind === 'dataset' ? t('golden set · {0} rows', latest?.rows ?? '–') : t('corpus · {0}', latest?.media_type ?? '')}
         </span>
       </div>
       <ol className="flex flex-col">
@@ -181,15 +182,15 @@ function Versions({ asset, selected, onSelect }: { asset: AssetDetail; selected:
               </span>
               <button type="button" onClick={() => onSelect(version.number)} aria-pressed={chosen} className="flex flex-col gap-0.5 pb-3.5 text-left">
                 <span className={cn('text-[13px] font-semibold', chosen ? 'text-link' : 'text-strong')}>
-                  v{version.number} · {version.note || 'upload'}
+                  v{version.number} · {version.note || t('upload')}
                 </span>
                 <span className="text-xs text-ink-muted">
-                  {version.created_by ?? 'unknown'} · {formatDate(version.created_at)}
-                  {version.used_by?.length ? ` · gates of ${version.used_by.join(', ')}` : ''}
-                  {official ? ' · official' : ''}
+                  {version.created_by ?? t('unknown')} · {formatDate(version.created_at)}
+                  {version.used_by?.length ? t(' · gates of {0}', version.used_by.join(', ')) : ''}
+                  {official ? t(' · official') : ''}
                 </span>
                 <Mono className="text-[11px] text-ink-muted" title={version.sha256}>
-                  {version.sha256.slice(0, 12)}… · {asset.kind === 'dataset' ? `${version.rows} rows` : `${Math.ceil(version.size_bytes / 1024)} KB`}
+                  {version.sha256.slice(0, 12)}… · {asset.kind === 'dataset' ? t('{0} rows', version.rows) : t('{0} KB', Math.ceil(version.size_bytes / 1024))}
                 </Mono>
               </button>
             </li>
@@ -199,18 +200,18 @@ function Versions({ asset, selected, onSelect }: { asset: AssetDetail; selected:
       <div className="flex flex-wrap gap-2">
         {asset.kind === 'dataset' && (
           <a href="#rows" className={cn(BUTTON_BASE, BUTTON_SIZES.sm, 'min-h-[34px]', BUTTON_VARIANTS.secondary)}>
-            Open rows
+            {t('Open rows')}
           </a>
         )}
         {canMark &&
           selected !== null &&
           (asset.official === selected ? (
             <Button size="sm" className="min-h-[34px]" busy={mark.isPending} onClick={() => setOfficial(null)}>
-              Clear official
+              {t('Clear official')}
             </Button>
           ) : (
             <Button size="sm" className="min-h-[34px]" busy={mark.isPending} onClick={() => setOfficial(selected)}>
-              Make official
+              {t('Make official')}
             </Button>
           ))}
       </div>
@@ -229,23 +230,23 @@ function BuiltIn() {
   if (datasets.data.length === 0) {
     return (
       <Card>
-        <EmptyState title="No built-in datasets.">The suites of this install have no dataset files.</EmptyState>
+        <EmptyState title={t('No built-in datasets.')}>{t('The suites of this install have no dataset files.')}</EmptyState>
       </Card>
     );
   }
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader title="Built-in datasets" />
+        <CardHeader title={t('Built-in datasets')} />
         <Table>
           <thead>
             <tr>
-              <Th>Dataset</Th>
-              <Th>Items</Th>
-              <Th>Fields</Th>
-              <Th>Expected field</Th>
-              <Th>Content hash</Th>
-              <Th>Used by</Th>
+              <Th>{t('Dataset')}</Th>
+              <Th>{t('Items')}</Th>
+              <Th>{t('Fields')}</Th>
+              <Th>{t('Expected field')}</Th>
+              <Th>{t('Content hash')}</Th>
+              <Th>{t('Used by')}</Th>
             </tr>
           </thead>
           <tbody>
@@ -269,7 +270,7 @@ function BuiltIn() {
                     sha {dataset.sha256.slice(0, 8)}…
                   </Mono>
                 </Td>
-                <Td>{dataset.suites.length ? dataset.suites.join(', ') : <span className="text-ink-muted">no suite</span>}</Td>
+                <Td>{dataset.suites.length ? dataset.suites.join(', ') : <span className="text-ink-muted">{t('no suite')}</span>}</Td>
               </tr>
             ))}
           </tbody>
@@ -278,11 +279,11 @@ function BuiltIn() {
       {selected && (
         <Card>
           <CardHeader
-            title={`${selected} · sample`}
+            title={t('{0} · sample', selected)}
             actions={
               sample.data && (
                 <span className="text-xs text-ink-muted">
-                  first {sample.data.rows.length} of {sample.data.total}
+                  {t('first')} {sample.data.rows.length} {t('of')} {sample.data.total}
                 </span>
               )
             }
