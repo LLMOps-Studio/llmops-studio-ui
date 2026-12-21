@@ -356,10 +356,10 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
 
   return (
     <div className="flex h-[calc(100vh-57px)] w-full flex-col gap-3 px-3 py-3 sm:px-5">
-      <header className="flex flex-wrap items-center gap-3">
+      <header className="flex flex-wrap items-center gap-2">
         <input
           aria-label={t('Workflow name')}
-          className="w-72 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-[22px] font-semibold text-strong hover:border-line focus:border-primary-500 focus:outline-none"
+          className="w-52 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-[22px] font-semibold text-strong hover:border-line focus:border-primary-500 focus:outline-none"
           value={name}
           readOnly={readOnly}
           onChange={(event) => setName(event.target.value)}
@@ -432,7 +432,7 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
               colorMode={theme}
               className="[--xy-background-color:transparent]"
               fitView
-              fitViewOptions={{ maxZoom: 1.25, padding: 0.15 }}
+              fitViewOptions={{ maxZoom: 1.4, padding: 0.08 }}
               proOptions={{ hideAttribution: true }}
             >
               <Background variant={BackgroundVariant.Dots} gap={20} size={1.2} color="var(--eb-line-strong)" />

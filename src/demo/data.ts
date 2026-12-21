@@ -385,13 +385,13 @@ export class DemoData {
 
   static readonly gateLayout: Record<string, { x: number; y: number }> = {
     golden: { x: 0, y: 0 },
-    model: { x: 0, y: 150 },
-    prompt: { x: 0, y: 300 },
-    answers: { x: 300, y: 150 },
-    match: { x: 600, y: 60 },
-    latency: { x: 600, y: 250 },
-    gate: { x: 900, y: 60 },
-    report: { x: 1200, y: 150 },
+    model: { x: 0, y: 120 },
+    prompt: { x: 0, y: 240 },
+    answers: { x: 250, y: 110 },
+    match: { x: 500, y: 40 },
+    latency: { x: 500, y: 190 },
+    gate: { x: 750, y: 40 },
+    report: { x: 1000, y: 120 },
   };
 
   static readonly ragWorkflow: Workflow = {
