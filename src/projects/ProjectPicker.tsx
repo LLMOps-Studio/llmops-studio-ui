@@ -43,14 +43,14 @@ export function ProjectPicker() {
   };
 
   return (
-    <div ref={panel} className="relative mr-auto">
+    <div ref={panel} className="relative">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`Project: ${label}`}
-        className="flex h-9 items-center gap-2 rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink hover:bg-raised"
+        className="flex h-8 items-center gap-2 rounded-lg border border-line-strong bg-surface px-2.5 text-sm text-ink hover:bg-raised"
       >
         <Layers aria-hidden className="size-4 text-ink-muted" />
         <span className="max-w-56 truncate">{label}</span>
@@ -58,7 +58,7 @@ export function ProjectPicker() {
         <ChevronsUpDown aria-hidden className="size-4 text-ink-muted" />
       </button>
       {open && (
-        <div className="absolute left-0 z-30 mt-1 w-80 rounded-lg border border-line-strong bg-surface p-2 shadow-lg">
+        <div className="eb-pop absolute right-0 z-50 mt-1 w-80 rounded-lg border border-line-strong bg-pop p-2 shadow-lg">
           <input
             autoFocus
             value={search}

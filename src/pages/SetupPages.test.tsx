@@ -50,10 +50,14 @@ describe('installed labs', () => {
     renderRoutes(routes, '/help');
 
     const nav = await screen.findByRole('navigation', { name: 'Main' });
-    await waitFor(() => expect(within(nav).queryByRole('link', { name: 'RAG' })).not.toBeInTheDocument());
+    // One lab only: the Labs group is a plain link.
+    await waitFor(() => expect(within(nav).queryByRole('button', { name: 'Labs' })).not.toBeInTheDocument());
+    expect(within(nav).queryByRole('link', { name: 'RAG' })).not.toBeInTheDocument();
     expect(within(nav).getByRole('link', { name: 'Prompt' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Prompt lab' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Review lab' })).not.toBeInTheDocument();
+    fireEvent.click(within(nav).getByRole('button', { name: 'Operate' }));
+    expect(within(nav).getByRole('link', { name: 'Teams' })).toBeInTheDocument();
     expect(within(nav).queryByRole('link', { name: 'Providers' })).not.toBeInTheDocument();
   });
 
@@ -84,7 +88,9 @@ describe('providers', () => {
     const groq = (await screen.findByText('api.groq.com')).closest('tr')!;
     expect(within(groq).getByText('set (GROQ_API_KEY)')).toBeInTheDocument();
     expect(screen.queryByText(/gsk_/)).not.toBeInTheDocument();
-    expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Providers' })).toBeInTheDocument();
+    const main = screen.getByRole('navigation', { name: 'Main' });
+    fireEvent.click(within(main).getByRole('button', { name: 'Operate' }));
+    expect(within(main).getByRole('link', { name: 'Providers' })).toBeInTheDocument();
 
     fireEvent.click(within(groq).getByRole('button', { name: 'Remove from allowlist' }));
     await waitFor(() => expect(stub.requests.some((request) => request.method === 'PUT' && request.url.endsWith('/admin/egress'))).toBe(true));

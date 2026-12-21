@@ -36,7 +36,7 @@ describe('fleet', () => {
     expect(within(row).getByText('[44.6, 73.7] · n=40')).toBeInTheDocument();
     expect(within(row).getByText('0.61 s / 1.71 s')).toBeInTheDocument();
     expect(within(row).getByRole('link', { name: /FAIL/ })).toHaveAttribute('href', '/gates/7');
-    expect(screen.getByText('Gateway · egress local-only')).toBeInTheDocument();
+    expect(screen.getByText('egress local-only')).toBeInTheDocument();
   });
 });
 

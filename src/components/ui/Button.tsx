@@ -4,7 +4,7 @@ import { cn } from '../../lib/utils';
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-primary-600 text-white hover:bg-primary-500 disabled:bg-primary-900',
+  primary: 'bg-primary-600 text-on-primary shadow-sm hover:bg-primary-400',
   secondary: 'border border-line-strong bg-surface text-ink hover:bg-raised',
   ghost: 'text-ink-soft hover:bg-raised hover:text-ink',
   danger: 'border border-fail/40 bg-fail-bg text-fail hover:border-fail',

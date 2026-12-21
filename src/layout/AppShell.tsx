@@ -3,8 +3,8 @@ import { useMe } from '../auth/session';
 import { ErrorState, Spinner } from '../components/ui';
 import { ProjectContext } from '../projects/ProjectContext';
 import { useProjectFrame } from '../projects/useProjectFrame';
-import { Header } from './Header';
-import { Sidebar } from './Sidebar';
+import { Aurora } from './Aurora';
+import { TopBar } from './TopBar';
 
 /** The signed-in frame. Without a session it sends the user to /login. */
 export function AppShell() {
@@ -24,15 +24,13 @@ export function AppShell() {
 
   return (
     <ProjectContext.Provider value={choice}>
-      <div className="flex h-screen overflow-hidden">
-        <Sidebar />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <Header />
-          {/* A new project mounts the page again: no data of the last one stays. */}
-          <main key={choice.selected ?? ''} className="flex-1 overflow-y-auto">
-            <Outlet />
-          </main>
-        </div>
+      <div className="relative isolate flex min-h-screen flex-col">
+        <Aurora />
+        <TopBar />
+        {/* A new project mounts the page again: no data of the last one stays. */}
+        <main key={choice.selected ?? ''} className="flex-1">
+          <Outlet />
+        </main>
       </div>
     </ProjectContext.Provider>
   );
@@ -40,5 +38,5 @@ export function AppShell() {
 
 /** Content width and padding of an ordinary page. */
 export function Page({ children }: { children: React.ReactNode }) {
-  return <div className="mx-auto max-w-7xl p-6">{children}</div>;
+  return <div className="mx-auto max-w-[1440px] px-4 py-6 lg:px-6 lg:py-8">{children}</div>;
 }

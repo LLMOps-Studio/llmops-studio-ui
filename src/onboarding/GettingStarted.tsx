@@ -1,5 +1,5 @@
 import { CheckCircle2, Circle, X } from 'lucide-react';
-import { useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { Link } from 'react-router';
 import { useAgents, useFleet, useProjects, useRecentGates } from '../api/queries';
 import { Card, CardHeader } from '../components/ui';
@@ -12,7 +12,30 @@ interface Step {
   done: boolean;
 }
 
-const HIDDEN_KEY = 'evenbeam.getting-started.hidden';
+/** Whether the user hid the card; the ? menu of the top bar shows it again. */
+export class GettingStartedCard {
+  static readonly HIDDEN_KEY = 'evenbeam.getting-started.hidden';
+  private static listeners = new Set<() => void>();
+
+  static isHidden(): boolean {
+    return window.localStorage.getItem(GettingStartedCard.HIDDEN_KEY) === '1';
+  }
+
+  static hide(): void {
+    window.localStorage.setItem(GettingStartedCard.HIDDEN_KEY, '1');
+    GettingStartedCard.listeners.forEach((listener) => listener());
+  }
+
+  static show(): void {
+    window.localStorage.removeItem(GettingStartedCard.HIDDEN_KEY);
+    GettingStartedCard.listeners.forEach((listener) => listener());
+  }
+
+  static subscribe(listener: () => void): () => void {
+    GettingStartedCard.listeners.add(listener);
+    return () => GettingStartedCard.listeners.delete(listener);
+  }
+}
 
 /**
  * The first five steps of a release, each ticked from real data. It shows
@@ -23,7 +46,7 @@ export function GettingStarted() {
   const agents = useAgents();
   const fleet = useFleet();
   const gates = useRecentGates(50);
-  const [hidden, setHidden] = useState(() => window.localStorage.getItem(HIDDEN_KEY) === '1');
+  const hidden = useSyncExternalStore(GettingStartedCard.subscribe, GettingStartedCard.isHidden, () => false);
 
   if (hidden || projects.isPending || agents.isPending || fleet.isPending || gates.isPending) return null;
 
@@ -48,11 +71,6 @@ export function GettingStarted() {
   const done = steps.filter((step) => step.done).length;
   if (done === steps.length) return null;
 
-  const hide = () => {
-    window.localStorage.setItem(HIDDEN_KEY, '1');
-    setHidden(true);
-  };
-
   return (
     <Card className="mb-6">
       <CardHeader
@@ -62,7 +80,7 @@ export function GettingStarted() {
             <Link to="/help" className="text-primary-300 hover:underline">
               How to use
             </Link>
-            <button type="button" onClick={hide} aria-label="Hide getting started" className="text-ink-muted hover:text-ink">
+            <button type="button" onClick={() => GettingStartedCard.hide()} aria-label="Hide getting started" className="text-ink-muted hover:text-ink">
               <X aria-hidden className="size-4" />
             </button>
           </div>

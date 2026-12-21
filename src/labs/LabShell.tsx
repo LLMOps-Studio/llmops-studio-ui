@@ -49,7 +49,7 @@ export function LabShell({ info, children }: { info: LabInfo; children: ReactNod
           </a>
           <Link
             to={`/studio?add=${info.node}`}
-            className="inline-flex h-8 items-center gap-2 rounded-lg bg-primary-600 px-3 text-sm font-medium text-white hover:bg-primary-500"
+            className="inline-flex h-8 items-center gap-2 rounded-lg bg-primary-600 px-3 text-sm font-medium text-on-primary hover:bg-primary-400"
           >
             <Workflow aria-hidden className="size-4" /> Open as Studio node
           </Link>

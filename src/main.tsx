@@ -6,9 +6,10 @@ import { queryClient } from './app/queryClient';
 import { router } from './app/router';
 import { ToastProvider } from './components/ui';
 import './index.css';
+import { Theme } from './theme/theme';
 
-// The design is dark only; the lab tabs still use Tailwind's dark variant.
-document.documentElement.classList.add('dark');
+// Dark is the default theme; a stored choice is applied before the first render.
+Theme.apply();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
