@@ -372,10 +372,10 @@ test.describe('stage 2 acceptance', () => {
 
     await test.step('N1. the gate shows in the gate runs of its project only', async () => {
       await session.chooseProject(DOCS);
-      await session.open('Gate runs', 'Gate runs');
+      await session.open('Gates', 'Gate runs');
       await expect(page.getByText(`${DOCS}/${BOT_B}@v1`).first()).toBeVisible();
       await session.chooseProject(personal);
-      await session.open('Gate runs', 'Gate runs');
+      await session.open('Gates', 'Gate runs');
       await expect(page.getByText(`${DOCS}/${BOT_B}@v1`)).toHaveCount(0);
     });
   });

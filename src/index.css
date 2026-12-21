@@ -33,6 +33,19 @@
   --color-ink-soft: var(--eb-text-soft);
   --color-ink-muted: var(--eb-text-muted);
   --color-on-primary: var(--eb-on-primary);
+  /* Canvas names: titles, links, inset wells, bar tracks, the chosen chip. */
+  --color-strong: var(--eb-strong);
+  --color-link: var(--eb-link);
+  --color-well: var(--eb-well);
+  --color-track: var(--eb-track);
+  --color-chip: var(--eb-chip);
+  --color-chip-ink: var(--eb-chip-ink);
+  --color-amber-soft: var(--eb-amber-soft);
+  --color-done: var(--eb-done);
+  --color-pass-bar: var(--eb-pass-bar);
+  --color-fail-bar: var(--eb-fail-bar);
+  --color-nd-bg: var(--eb-nd-bg);
+  --color-nd: var(--eb-nd);
 
   /* Verdict colours: also told by text and icon, never by colour alone. */
   --color-pass-bg: var(--eb-pass-bg);
@@ -72,7 +85,7 @@
   --eb-on-primary: #1e1b4b;
 
   --eb-canvas: #0b1220;
-  --eb-surface: rgb(17 26 46 / 0.86);
+  --eb-surface: rgb(17 26 46 / 0.88);
   --eb-raised: #1a2540;
   --eb-pop: #16213a;
   --eb-line: #1e293b;
@@ -80,14 +93,27 @@
   --eb-text: #e2e8f0;
   --eb-text-soft: #cbd5e1;
   --eb-text-muted: #94a3b8;
-  --eb-glass: rgb(15 23 42 / 0.72);
+  --eb-glass: rgb(15 23 42 / 0.78);
+
+  --eb-strong: #ffffff;
+  --eb-link: #fcd34d;
+  --eb-well: #0b1220;
+  --eb-track: #1e293b;
+  --eb-chip: #1e293b;
+  --eb-chip-ink: #ffffff;
+  --eb-amber-soft: #3b2a0a;
+  --eb-done: #4ade80;
 
   --eb-pass-bg: #14532d;
-  --eb-pass: #86efac;
+  --eb-pass: #bbf7d0;
+  --eb-pass-bar: #4ade80;
   --eb-fail-bg: #7f1d1d;
-  --eb-fail: #fca5a5;
-  --eb-run-bg: #312e81;
-  --eb-run: #c7d2fe;
+  --eb-fail: #fecaca;
+  --eb-fail-bar: #f87171;
+  --eb-nd-bg: #334155;
+  --eb-nd: #e2e8f0;
+  --eb-run-bg: #3b2a0a;
+  --eb-run: #fcd34d;
   --eb-warn: #fbbf24;
 
   --eb-aurora-1: rgb(99 102 241 / 0.55);
@@ -122,12 +148,25 @@
   --eb-text-muted: #475569;
   --eb-glass: rgb(255 255 255 / 0.8);
 
+  --eb-strong: #1e1b4b;
+  --eb-link: #1e1b4b;
+  --eb-well: #f1f5f9;
+  --eb-track: #e2e8f0;
+  --eb-chip: #fef3c7;
+  --eb-chip-ink: #1e1b4b;
+  --eb-amber-soft: #fef3c7;
+  --eb-done: #16a34a;
+
   --eb-pass-bg: #dcfce7;
   --eb-pass: #166534;
+  --eb-pass-bar: #16a34a;
   --eb-fail-bg: #fee2e2;
   --eb-fail: #991b1b;
-  --eb-run-bg: #e0e7ff;
-  --eb-run: #3730a3;
+  --eb-fail-bar: #dc2626;
+  --eb-nd-bg: #e2e8f0;
+  --eb-nd: #334155;
+  --eb-run-bg: #fef3c7;
+  --eb-run: #92400e;
   --eb-warn: #b45309;
 
   --eb-aurora-1: rgb(129 140 248 / 0.45);
@@ -217,4 +256,24 @@
 }
 .eb-rows > tbody > tr:hover > td {
   background: var(--eb-raised);
+}
+
+/* A running figure: the bar slides back and forth (canvas: eb-slide). */
+@keyframes eb-slide {
+  from { transform: translateX(-18px); }
+  to { transform: translateX(0); }
+}
+@utility eb-slide {
+  animation: eb-slide 1.6s ease-in-out infinite alternate;
+}
+/* Cards come in with a short rise when a page opens. */
+@keyframes eb-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@utility eb-enter {
+  animation: eb-enter 320ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .eb-slide, .eb-enter { animation: none; }
 }

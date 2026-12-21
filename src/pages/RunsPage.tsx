@@ -1,4 +1,4 @@
-import { GitCompareArrows } from 'lucide-react';
+import { GitCompareArrows, Workflow } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useRuns, useSavedWorkflows } from '../api/queries';
@@ -73,11 +73,9 @@ export function RunsPage() {
                 <Th>Status</Th>
                 <Th>Duration</Th>
                 <Th>Started</Th>
-                {canVersion && (
-                  <Th>
-                    <span className="sr-only">Version</span>
-                  </Th>
-                )}
+                <Th>
+                  <span className="sr-only">Actions</span>
+                </Th>
               </tr>
             </thead>
             <tbody>
@@ -100,15 +98,22 @@ export function RunsPage() {
                   </Td>
                   <Td>{run.finished_at ? formatSeconds((Date.parse(run.finished_at) - Date.parse(run.created_at)) / 1000) : '—'}</Td>
                   <Td>{formatAgo(run.created_at)}</Td>
-                  {canVersion && (
-                    <Td>
-                      {run.status === 'succeeded' && (
+                  <Td>
+                    <div className="flex items-center justify-end gap-3 whitespace-nowrap">
+                      {canVersion && run.status === 'succeeded' && (
                         <Link to={`/runs/${run.id}/version`} className="text-xs text-primary-300 hover:text-primary-200">
                           Create version
                         </Link>
                       )}
-                    </Td>
-                  )}
+                      <Link
+                        to={`/studio?run=${run.id}`}
+                        aria-label={`Open run ${run.id.slice(0, 8)} in Studio`}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong px-2.5 text-xs text-ink-soft hover:border-primary-400 hover:text-primary-300"
+                      >
+                        <Workflow aria-hidden className="size-3.5" /> Open in Studio
+                      </Link>
+                    </div>
+                  </Td>
                 </tr>
               ))}
             </tbody>

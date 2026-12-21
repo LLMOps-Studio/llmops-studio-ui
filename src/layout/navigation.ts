@@ -4,6 +4,7 @@ import {
   Cloud,
   Database,
   FileSearch,
+  FlaskConical,
   Gauge,
   GitPullRequestArrow,
   History,
@@ -43,17 +44,12 @@ export interface NavGroup {
 export const NAVIGATION: NavGroup[] = [
   { label: 'Fleet', items: [{ label: 'Fleet', to: '/fleet', icon: Gauge }] },
   { label: 'Agents', items: [{ label: 'Agents', to: '/agents', icon: Boxes }] },
-  {
-    label: 'Gates',
-    items: [
-      { label: 'Gate runs', to: '/gates', icon: GitPullRequestArrow, hint: 'Results, nightly checks, CI' },
-      { label: 'Suites', to: '/suites', icon: ListTodo, hint: 'The checks of each agent type' },
-    ],
-  },
+  { label: 'Gates', items: [{ label: 'Gates', to: '/gates', icon: GitPullRequestArrow }] },
   {
     label: 'Data',
     items: [
       { label: 'Datasets', to: '/datasets', icon: Database, hint: 'Golden sets and corpora with versions' },
+      { label: 'Suites', to: '/suites', icon: ListTodo, hint: 'The checks of each agent type' },
       { label: 'Prompts', to: '/prompts', icon: NotebookText, hint: 'Templates and the versions that use them' },
     ],
   },
@@ -62,16 +58,7 @@ export const NAVIGATION: NavGroup[] = [
     items: [
       { label: 'Workflow Studio', to: '/studio', icon: Workflow, hint: 'Connect labs and checks as nodes' },
       { label: 'Runs', to: '/runs', icon: History, hint: 'The queue and earlier runs' },
-    ],
-  },
-  {
-    label: 'Labs',
-    items: [
-      { label: 'RAG', to: '/labs/rag', icon: FileSearch, lab: 'rag', hint: 'Chunking, retrieval, faithfulness' },
-      { label: 'Prompt', to: '/labs/prompt', icon: MessageSquareText, lab: 'prompt', hint: 'A/B test prompt versions' },
-      { label: 'Schema', to: '/labs/schema', icon: ListChecks, lab: 'schema', hint: 'Answers that fit a JSON schema' },
-      { label: 'Memory', to: '/labs/memory', icon: BrainCircuit, lab: 'memory', hint: 'Recall between turns' },
-      { label: 'Review', to: '/labs/review', icon: ShieldCheck, lab: 'review', hint: 'Code review with team rules' },
+      { label: 'Labs', to: '/labs', icon: FlaskConical, hint: 'RAG, prompt, schema, memory and review' },
     ],
   },
   {
@@ -81,10 +68,19 @@ export const NAVIGATION: NavGroup[] = [
       { label: 'Observability', to: '/observability', icon: LineChart, hint: 'Latency, tokens and errors' },
       { label: 'Access', to: '/access', icon: KeyRound, hint: 'API keys for CI and scripts' },
       { label: 'Teams', to: '/teams', icon: Users, hint: 'Members and roles' },
-      { label: 'Audit log', to: '/audit', icon: ScrollText, visible: (access) => access.canAdmin('audit.read') },
-      { label: 'Providers', to: '/providers', icon: Cloud, visible: (access) => access.canAdmin('platform.admin') },
+      { label: 'Audit log', to: '/audit', icon: ScrollText, hint: 'Who changed what', visible: (access) => access.canAdmin('audit.read') },
+      { label: 'Providers', to: '/providers', icon: Cloud, hint: 'Model providers and keys', visible: (access) => access.canAdmin('platform.admin') },
     ],
   },
+];
+
+/** The labs of the Labs page; each is hidden when the deployment does not run it. */
+export const LABS: (NavItem & { lab: string; nodes: string[]; what: string })[] = [
+  { label: 'RAG', to: '/labs/rag', icon: FileSearch, lab: 'rag', nodes: ['rag_benchmark'], what: 'Compare chunking, retrieval and the faithfulness of answers on a corpus.' },
+  { label: 'Prompt', to: '/labs/prompt', icon: MessageSquareText, lab: 'prompt', nodes: ['prompt_evaluate'], what: 'A/B test prompt versions on a dataset with an LLM judge.' },
+  { label: 'Schema', to: '/labs/schema', icon: ListChecks, lab: 'schema', nodes: ['schema_extract'], what: 'Check that answers fit a JSON schema; field accuracy for extraction agents.' },
+  { label: 'Memory', to: '/labs/memory', icon: BrainCircuit, lab: 'memory', nodes: ['memory_chat'], what: 'Test what an agent keeps between turns: recall and leaks.' },
+  { label: 'Review', to: '/labs/review', icon: ShieldCheck, lab: 'review', nodes: ['code_review'], what: 'Code review with team rules; security recall and finding precision.' },
 ];
 
 export const HOME_PATH = '/fleet';

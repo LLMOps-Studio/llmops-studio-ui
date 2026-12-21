@@ -1,103 +1,111 @@
 import { Link, useSearchParams } from 'react-router';
 import { useRecentGates } from '../api/queries';
-import { Card, EmptyState, ErrorState, Mono, PageHeader, Spinner, Table, Td, Th, VerdictBadge } from '../components/ui';
+import type { GateRun } from '../api/types';
+import { headlineRate } from '../components/release';
+import { Card, EmptyState, ErrorState, IntervalTrack, PageHeader, Segmented, Spinner, Tag, VerdictBadge } from '../components/ui';
 import { Page } from '../layout/AppShell';
-import { formatAgo, suiteName } from '../lib/format';
-import { cn } from '../lib/utils';
+import { formatAgo } from '../lib/format';
 import { NightlyChecks } from './NightlyChecks';
 
-type Tab = 'runs' | 'nightly';
+type Tab = 'all' | 'nightly' | 'ci';
+const TONE = { PASS: 'pass', FAIL: 'fail', NOT_ENOUGH_DATA: 'nd', ERROR: 'fail' } as const;
+const TRIGGER = { manual: 'manual', ci: 'CI', nightly: 'nightly' } as const;
 
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'runs', label: 'Gate runs' },
-  { id: 'nightly', label: 'Nightly' },
-];
-
+/** Every gate of the project as rows of cards (canvas: Gate runs). */
 export function GateRunsPage() {
   const [params, setParams] = useSearchParams();
-  const tab: Tab = params.get('tab') === 'nightly' ? 'nightly' : 'runs';
+  const raw = params.get('tab');
+  const tab: Tab = raw === 'nightly' || raw === 'ci' ? raw : 'all';
   return (
     <Page>
       <PageHeader
         title="Gate runs"
-        description="The newest release gates of your teams. A gate runs a suite against a version and compares it with production."
+        description="Every gate of this project: by hand, from CI and from the nightly check."
+        actions={
+          <Segmented
+            label="Gate views"
+            value={tab}
+            onChange={(value) => setParams(value === 'all' ? {} : { tab: value })}
+            options={[
+              { value: 'all', label: 'All' },
+              { value: 'nightly', label: 'Nightly' },
+              { value: 'ci', label: 'From CI' },
+            ]}
+          />
+        }
       />
-      <div role="tablist" aria-label="Gate views" className="mb-6 flex gap-1 border-b border-line">
-        {TABS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === item.id}
-            onClick={() => setParams(item.id === 'runs' ? {} : { tab: item.id })}
-            className={cn(
-              '-mb-px border-b-2 px-4 py-2 text-sm',
-              tab === item.id ? 'border-primary-400 text-ink' : 'border-transparent text-ink-muted hover:text-ink',
-            )}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-      {tab === 'nightly' ? <NightlyChecks /> : <RecentGates />}
+      {tab === 'nightly' && <NightlyChecks />}
+      <GateList trigger={tab === 'all' ? null : tab} />
     </Page>
   );
 }
 
-function RecentGates() {
+function GateList({ trigger }: { trigger: 'nightly' | 'ci' | null }) {
   const gates = useRecentGates(100);
+  if (gates.error) return <ErrorState error={gates.error} />;
+  if (gates.isPending) return <Spinner />;
+  const shown = gates.data.filter((gate) => !trigger || gate.trigger === trigger);
+  if (shown.length === 0) {
+    return (
+      <Card>
+        <EmptyState title={trigger ? `No ${TRIGGER[trigger]} gate runs yet.` : 'No gate runs yet.'}>
+          Start a gate from the page of an agent version, from CI or with the evenbeam CLI.
+        </EmptyState>
+      </Card>
+    );
+  }
   return (
-    <>
-      {gates.error ? (
-        <ErrorState error={gates.error} />
-      ) : gates.isPending ? (
-        <Spinner />
-      ) : gates.data.length === 0 ? (
-        <Card>
-          <EmptyState title="No gate runs yet.">Start a gate from the page of an agent version, from CI or with the evenbeam CLI.</EmptyState>
-        </Card>
-      ) : (
-        <Card>
-          <Table>
-            <thead>
-              <tr>
-                <Th>Run</Th>
-                <Th>Version</Th>
-                <Th>vs baseline</Th>
-                <Th>Suite</Th>
-                <Th>Started by</Th>
-                <Th>Started</Th>
-                <Th>Verdict</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {gates.data.map((gate) => (
-                <tr key={gate.id} className="hover:bg-raised/50">
-                  <Td>
-                    <Link to={`/gates/${gate.id}`} className="text-ink hover:text-primary-300">
-                      <Mono>#{gate.id}</Mono>
-                    </Link>
-                  </Td>
-                  <Td>
-                    <Mono>{gate.version}</Mono>
-                  </Td>
-                  <Td>{gate.baseline ? <Mono>{gate.baseline}</Mono> : <span className="text-ink-muted">none</span>}</Td>
-                  <Td>
-                    <Link to={`/suites?name=${suiteName(gate.suite)}`} className="hover:text-primary-300">
-                      {gate.suite}
-                    </Link>
-                  </Td>
-                  <Td>{gate.created_by ?? <span className="text-ink-muted">schedule</span>}</Td>
-                  <Td>{formatAgo(gate.created_at)}</Td>
-                  <Td>
-                    <VerdictBadge verdict={gate.verdict} />
-                  </Td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        </Card>
-      )}
-    </>
+    <ul aria-label="Gate runs" className="flex flex-col gap-2.5">
+      {shown.map((gate) => (
+        <GateRow key={gate.id} gate={gate} />
+      ))}
+    </ul>
+  );
+}
+
+function GateRow({ gate }: { gate: GateRun }) {
+  const rate = headlineRate(gate.summary, 'match', 'schema_valid', 'json_valid');
+  const check = gate.summary?.checks.find((item) => item.name === rate?.name);
+  const short = gate.summary?.checks.find((item) => item.n_needed);
+  const tone = gate.verdict === null ? 'run' : (TONE[gate.verdict as keyof typeof TONE] ?? 'nd');
+  const detail =
+    gate.verdict === null
+      ? 'running'
+      : gate.verdict === 'NOT_ENOUGH_DATA' && short?.n_needed
+        ? `${short.n} of ${short.n_needed} items needed`
+        : rate
+          ? `${rate.k} / ${rate.n}${gate.baseline ? ` · vs ${gate.baseline}` : ''}`
+          : gate.baseline
+            ? `vs ${gate.baseline}`
+            : 'thresholds only';
+  return (
+    <li>
+      <Link
+        to={`/gates/${gate.id}`}
+        className="eb-enter flex flex-wrap items-center gap-4 rounded-xl border border-line bg-surface px-[18px] py-3.5 text-ink backdrop-blur-sm transition hover:border-line-strong hover:shadow-lg"
+      >
+        <VerdictBadge verdict={gate.verdict} className="w-[132px] py-1" />
+        <div className="flex min-w-[220px] flex-1 flex-col gap-0.5">
+          <span className="text-sm font-semibold text-strong">
+            #{gate.id} · {gate.version}
+          </span>
+          <span className="text-xs text-ink-muted">
+            {gate.suite} · {detail} · {gate.created_by ?? 'schedule'}
+          </span>
+        </div>
+        <div className="w-[220px]">
+          <IntervalTrack
+            size="sm"
+            lower={gate.verdict === null ? 0.5 : (rate?.lower ?? 0)}
+            upper={gate.verdict === null ? 0.9 : (rate?.upper ?? 0)}
+            threshold={check?.threshold}
+            tone={rate || gate.verdict === null ? tone : 'nd'}
+            label={rate ? `interval ${rate.lower.toFixed(2)} to ${rate.upper.toFixed(2)}` : 'no rate'}
+          />
+        </div>
+        <Tag className="text-xs">{TRIGGER[gate.trigger]}</Tag>
+        <span className="w-20 text-right text-xs text-ink-muted">{formatAgo(gate.created_at)}</span>
+      </Link>
+    </li>
   );
 }

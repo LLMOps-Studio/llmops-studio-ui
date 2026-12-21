@@ -12,22 +12,25 @@ interface Step {
   done: boolean;
 }
 
-/** Whether the user hid the card; the ? menu of the top bar shows it again. */
+/**
+ * Whether the five-step card is open on Fleet. It is closed by default: the
+ * Fleet header shows "Setup n of 5"; the tour item of the ? menu opens it.
+ */
 export class GettingStartedCard {
-  static readonly HIDDEN_KEY = 'evenbeam.getting-started.hidden';
+  static readonly OPEN_KEY = 'evenbeam.getting-started.open';
   private static listeners = new Set<() => void>();
 
   static isHidden(): boolean {
-    return window.localStorage.getItem(GettingStartedCard.HIDDEN_KEY) === '1';
+    return window.localStorage.getItem(GettingStartedCard.OPEN_KEY) !== '1';
   }
 
   static hide(): void {
-    window.localStorage.setItem(GettingStartedCard.HIDDEN_KEY, '1');
+    window.localStorage.removeItem(GettingStartedCard.OPEN_KEY);
     GettingStartedCard.listeners.forEach((listener) => listener());
   }
 
   static show(): void {
-    window.localStorage.removeItem(GettingStartedCard.HIDDEN_KEY);
+    window.localStorage.setItem(GettingStartedCard.OPEN_KEY, '1');
     GettingStartedCard.listeners.forEach((listener) => listener());
   }
 
@@ -37,18 +40,13 @@ export class GettingStartedCard {
   }
 }
 
-/**
- * The first five steps of a release, each ticked from real data. It shows
- * on the Fleet page until every step is done or the user hides it.
- */
-export function GettingStarted() {
+/** The first five steps of a release, each ticked from real data; null while loading. */
+function useSetupSteps(): Step[] | null {
   const projects = useProjects();
   const agents = useAgents();
   const fleet = useFleet();
   const gates = useRecentGates(50);
-  const hidden = useSyncExternalStore(GettingStartedCard.subscribe, GettingStartedCard.isHidden, () => false);
-
-  if (hidden || projects.isPending || agents.isPending || fleet.isPending || gates.isPending) return null;
+  if (projects.isPending || agents.isPending || fleet.isPending || gates.isPending) return null;
 
   const firstAgent = agents.data?.[0];
   const steps: Step[] = [
@@ -68,36 +66,64 @@ export function GettingStarted() {
     { title: 'Run a release gate', detail: 'The gate scores the version on the suite and gives PASS, FAIL or NOT_ENOUGH_DATA.', to: '/gates', done: (gates.data?.length ?? 0) > 0 },
     { title: 'Promote to production', detail: 'Only a version with a PASS gate can go to production.', to: '/fleet', done: (fleet.data ?? []).some((entry) => entry.stage === 'production') },
   ];
+  return steps;
+}
+
+/** "Setup 3 of 5 · next: run a gate" in the Fleet header (canvas: Fleet). */
+export function SetupProgress() {
+  const steps = useSetupSteps();
+  if (!steps) return null;
   const done = steps.filter((step) => step.done).length;
-  if (done === steps.length) return null;
+  const next = steps.find((step) => !step.done);
+  if (!next) return null;
+  return (
+    <span className="text-xs text-ink-muted">
+      Setup {done} of {steps.length} ·{' '}
+      <Link to={next.to} className="text-link hover:underline">
+        next: {next.title.toLowerCase()}
+      </Link>
+    </span>
+  );
+}
+
+/** The five steps as a card on Fleet, when the user opens the tour from the ? menu. */
+export function GettingStarted() {
+  const steps = useSetupSteps();
+  const hidden = useSyncExternalStore(GettingStartedCard.subscribe, GettingStartedCard.isHidden, () => true);
+  if (hidden || !steps) return null;
+  const done = steps.filter((step) => step.done).length;
 
   return (
-    <Card className="mb-6">
+    <Card className="eb-pop">
       <CardHeader
         title={`Getting started · ${done} of ${steps.length} done`}
         actions={
           <div className="flex items-center gap-3 text-xs">
-            <Link to="/help" className="text-primary-300 hover:underline">
+            <Link to="/help" className="text-link hover:underline">
               How to use
             </Link>
-            <button type="button" onClick={() => GettingStartedCard.hide()} aria-label="Hide getting started" className="text-ink-muted hover:text-ink">
+            <button type="button" onClick={() => GettingStartedCard.hide()} aria-label="Close the tour" className="text-ink-muted hover:text-ink">
               <X aria-hidden className="size-4" />
             </button>
           </div>
         }
       />
-      <ol className="grid gap-px bg-line sm:grid-cols-5">
-        {steps.map((step, index) => (
-          <li key={step.title} className="bg-surface">
-            <Link to={step.to} className="block h-full p-4 hover:bg-raised/50">
-              <p className={cn('flex items-center gap-2 text-sm font-medium', step.done ? 'text-pass' : 'text-ink')}>
-                {step.done ? <CheckCircle2 aria-label="done" className="size-4" /> : <Circle aria-label="to do" className="size-4 text-ink-muted" />}
-                {index + 1}. {step.title}
-              </p>
-              <p className="mt-1 text-xs text-ink-muted">{step.detail}</p>
-            </Link>
-          </li>
-        ))}
+      <ol className="grid gap-2.5 px-5 pb-[18px] sm:grid-cols-5">
+        {steps.map((step, index) => {
+          const current = !step.done && steps.slice(0, index).every((item) => item.done);
+          return (
+            <li key={step.title}>
+              <Link to={step.to} className="flex h-full flex-col gap-1.5 rounded-lg p-1 transition-colors hover:bg-raised/50">
+                <span aria-hidden className={cn('h-1.5 rounded-[3px]', step.done ? 'bg-done' : current ? 'bg-primary-500' : 'bg-track')} />
+                <span className={cn('flex items-center gap-1.5 text-[13px] font-semibold', step.done || current ? 'text-strong' : 'text-ink-muted')}>
+                  {step.done ? <CheckCircle2 aria-label="done" className="size-3.5 text-done" /> : <Circle aria-label="to do" className="size-3.5" />}
+                  {index + 1}. {step.title}
+                </span>
+                <span className="text-xs text-ink-muted">{step.detail}</span>
+              </Link>
+            </li>
+          );
+        })}
       </ol>
     </Card>
   );

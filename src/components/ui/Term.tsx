@@ -1,4 +1,6 @@
-import { useId, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
+import { useHelpIcons } from '../../onboarding/HelpIcons';
 import { cn } from '../../lib/utils';
 
 /** Short explanations of the statistical terms on the pages. */
@@ -36,36 +38,56 @@ export const GLOSSARY = {
 export type TermKey = keyof typeof GLOSSARY;
 
 /**
- * The small ? of a figure or a term. Pointer or keyboard focus opens a short
- * explanation that grows from the icon.
+ * The small ? of a figure or a term (canvas: Fleet KPI tip). A click opens
+ * a card that grows from the icon; a click outside or Escape closes it.
+ * The ? menu of the top bar can hide every icon.
  */
-export function HelpTip({ text, label, align = 'left' }: { text: ReactNode; label: string; align?: 'left' | 'right' }) {
+export function HelpTip({ text, label, title, align = 'left' }: { text: ReactNode; label: string; title?: ReactNode; align?: 'left' | 'right' }) {
   const id = useId();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  const shown = useHelpIcons();
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: MouseEvent) => !box.current?.contains(event.target as Node) && setOpen(false);
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [open]);
+  if (!shown) return null;
   return (
-    <span className="group/tip relative inline-flex align-middle">
+    <span ref={box} className="relative inline-flex align-middle normal-case" onKeyDown={(event) => event.key === 'Escape' && setOpen(false)}>
       <button
         type="button"
         aria-label={label}
-        aria-describedby={id}
-        className="grid size-4 place-items-center rounded-full border border-line-strong text-[10px] leading-none font-bold text-ink-muted transition-colors hover:border-primary-400 hover:text-primary-300 focus:border-primary-400 focus:text-primary-300"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+        className="grid size-4 place-items-center rounded-full border border-line-strong p-0 text-[10px] leading-none font-bold text-ink-muted transition-colors hover:border-primary-500 hover:text-ink"
       >
         ?
       </button>
-      <span
-        id={id}
-        role="tooltip"
-        className={cn(
-          'pointer-events-none invisible absolute top-full z-50 mt-2 w-72 origin-top scale-95 rounded-xl border border-line-strong bg-pop p-3 text-xs font-normal leading-relaxed tracking-normal normal-case text-ink-soft opacity-0 shadow-xl transition duration-150 ease-out group-focus-within/tip:visible group-focus-within/tip:scale-100 group-focus-within/tip:opacity-100 group-hover/tip:visible group-hover/tip:scale-100 group-hover/tip:opacity-100',
-          align === 'left' ? '-left-2' : '-right-2',
-        )}
-      >
-        {text}
-      </span>
+      {open && (
+        <span
+          id={id}
+          role="dialog"
+          aria-label={typeof title === 'string' ? title : label}
+          className={cn(
+            'eb-pop absolute top-full z-50 mt-2 flex w-[340px] flex-col gap-2.5 rounded-xl border border-line-strong bg-pop p-4 text-left font-normal tracking-normal shadow-[0_12px_32px_rgba(2,6,23,.35)]',
+            align === 'left' ? '-left-2' : '-right-2',
+          )}
+        >
+          {title && <span className="text-sm font-semibold text-strong">{title}</span>}
+          <span className="text-[13px] leading-normal text-ink">{text}</span>
+          <Link to="/help" className="text-[13px] text-link hover:underline">
+            Read more
+          </Link>
+        </span>
+      )}
     </span>
   );
 }
 
-/** A term with a hover and focus explanation. */
+/** A term with an explanation behind a small ?. */
 export function Term({ name, children }: { name: TermKey; children: ReactNode }) {
   return (
     <span className="inline-flex items-center gap-1">

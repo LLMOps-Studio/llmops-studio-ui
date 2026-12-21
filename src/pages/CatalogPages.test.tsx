@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AppShell } from '../layout/AppShell';
 import { ME } from '../test/fixtures';
@@ -225,6 +225,11 @@ describe('getting started', () => {
       .on('GET', '/api/v1/gates', 200, [])
       .install();
     renderRoutes(routes, '/fleet');
+    // The header names the next step; the tour item of the ? menu opens the card.
+    expect(await screen.findByRole('link', { name: 'next: register an agent' })).toHaveAttribute('href', '/agents');
+    expect(screen.queryByText('Getting started · 1 of 5 done')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Help' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Take the 5-step tour again' }));
     expect(await screen.findByText('Getting started · 1 of 5 done')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /2\. Register an agent/ })).toHaveAttribute('href', '/agents');
     expect(screen.getByRole('link', { name: /1\. Choose a project/ })).toHaveAttribute('href', '/projects');

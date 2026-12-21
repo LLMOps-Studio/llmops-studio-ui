@@ -34,83 +34,74 @@ export function NightlyChecks() {
     });
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <p className="max-w-3xl text-sm text-ink-muted">
-          Each night the production versions are checked again. A gate runs only when an input changed (model, suite, dataset, corpus) or the last gate is old; otherwise the last result stays.
-        </p>
-        {canStart && (
-          <Button variant="primary" busy={start.isPending} onClick={runNow}>
-            <MoonStar aria-hidden className="size-4" /> Check now
-          </Button>
+    <>
+      <NextCheck canStart={canStart} busy={start.isPending} onRun={runNow} />
+      <Card>
+        <CardHeader title="Past checks" />
+        {nights.error ? (
+          <ErrorState error={nights.error} />
+        ) : nights.isPending ? (
+          <Spinner />
+        ) : nights.data.length === 0 ? (
+          <EmptyState title="No check yet.">The scheduler runs the first check tonight.</EmptyState>
+        ) : (
+          <NightTable nights={nights.data} chosen={shown} onChoose={setChosen} />
         )}
-      </div>
-        <PendingCard />
-        <Card>
-          <CardHeader title="Past checks" />
-          {nights.error ? (
-            <ErrorState error={nights.error} />
-          ) : nights.isPending ? (
-            <Spinner />
-          ) : nights.data.length === 0 ? (
-            <EmptyState title="No check yet.">The scheduler runs the first check tonight.</EmptyState>
-          ) : (
-            <NightTable nights={nights.data} chosen={shown} onChoose={setChosen} />
-          )}
-        </Card>
-        {shown !== null && <NightReportCard id={shown} />}
-    </div>
+      </Card>
+      {shown !== null && <NightReportCard id={shown} />}
+    </>
   );
 }
 
-function PendingCard() {
+/** The next nightly check: the affected versions and why (canvas: Gate runs, Nightly). */
+function NextCheck({ canStart, busy, onRun }: { canStart: boolean; busy: boolean; onRun: () => void }) {
   const pending = usePendingChanges();
+  const count = pending.data?.length ?? 0;
   return (
-    <Card>
-      <CardHeader title="Affected versions" actions={<p className="text-xs text-ink-muted">The next check runs a gate for these.</p>} />
-      {pending.error ? (
-        <ErrorState error={pending.error} />
-      ) : pending.isPending ? (
-        <Spinner />
-      ) : pending.data.length === 0 ? (
-        <p className="p-4 text-sm text-ink-muted">No production version has changed inputs.</p>
-      ) : (
-        <Table>
-          <thead>
-            <tr>
-              <Th>Version</Th>
-              <Th>Suite</Th>
-              <Th>What changed</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {pending.data.map((item) => (
-              <tr key={item.version}>
-                <Td>
-                  <Mono>{item.version}</Mono>
-                </Td>
-                <Td>
-                  <Mono className="text-xs">{item.suite}</Mono>
-                </Td>
-                <Td>{item.changes === null ? 'No gate yet' : <ChangeList changes={item.changes} />}</Td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
+    <section aria-label="Affected versions" className="eb-enter flex flex-wrap items-center gap-5 rounded-[14px] border border-primary-500 bg-surface px-5 py-[18px] backdrop-blur-sm">
+      <div className="flex min-w-[280px] flex-1 flex-col gap-1">
+        <span className="text-[15px] font-semibold text-strong">
+          Affected versions · {pending.isPending ? '…' : `${count} production version${count === 1 ? '' : 's'}`} at the next check
+        </span>
+        <span className="text-[13px] text-ink-muted">
+          A version runs again only when an input changed (model, suite, dataset, corpus) or its last gate is old; otherwise the last result stays.
+        </span>
+      </div>
+      <div className="flex flex-col gap-1.5 text-[13px]">
+        {pending.error ? (
+          <ErrorState error={pending.error} />
+        ) : pending.isPending ? (
+          <Spinner />
+        ) : count === 0 ? (
+          <span className="text-ink-muted">No production version has changed inputs.</span>
+        ) : (
+          pending.data.map((item) => (
+            <span key={item.version}>
+              <b className="font-semibold text-strong">{item.version}</b> · <Mono className="text-xs">{item.suite}</Mono> ·{' '}
+              {item.changes === null ? 'no gate yet' : <ChangeList changes={item.changes} />}
+            </span>
+          ))
+        )}
+      </div>
+      {canStart && (
+        <Button variant="primary" busy={busy} onClick={onRun}>
+          <MoonStar aria-hidden className="size-4" /> Check now
+        </Button>
       )}
-    </Card>
+    </section>
   );
 }
 
 function ChangeList({ changes }: { changes: InputChange[] }) {
   return (
-    <ul className="space-y-0.5 text-xs">
-      {changes.map((change) => (
-        <li key={change.field}>
-          {change.field}: <Mono className="text-xs">{change.before ?? '–'}</Mono> → <Mono className="text-xs">{change.after ?? '–'}</Mono>
-        </li>
+    <span className="text-xs">
+      {changes.map((change, index) => (
+        <span key={change.field}>
+          {index > 0 && ', '}
+          {change.field} changed (<Mono className="text-xs">{change.before ?? '–'}</Mono> → <Mono className="text-xs">{change.after ?? '–'}</Mono>)
+        </span>
       ))}
-    </ul>
+    </span>
   );
 }
 
@@ -185,7 +176,7 @@ function EntryRow({ entry }: { entry: RevalidationEntry }) {
       <Td className="text-xs">{entry.reason}</Td>
       <Td>
         {entry.gate_id ? (
-          <Link to={`/gates/${entry.gate_id}`} className="inline-flex items-center gap-2 hover:text-primary-300">
+          <Link to={`/gates/${entry.gate_id}`} className="inline-flex items-center gap-2 hover:text-link">
             #{entry.gate_id} <VerdictBadge verdict={entry.verdict} />
           </Link>
         ) : (

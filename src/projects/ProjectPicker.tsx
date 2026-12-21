@@ -1,4 +1,4 @@
-import { Check, ChevronsUpDown, Layers, Plus } from 'lucide-react';
+import { Check, ChevronDown, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useProjects } from '../api/queries';
@@ -50,12 +50,11 @@ export function ProjectPicker() {
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`Project: ${label}`}
-        className="flex h-8 items-center gap-2 rounded-lg border border-line-strong bg-surface px-2.5 text-sm text-ink hover:bg-raised"
+        title={current?.kind === 'team' ? `team ${current.team}` : undefined}
+        className="flex min-h-9 items-center gap-1.5 rounded-lg border border-line-strong bg-transparent px-3 text-[13px] text-ink transition-colors hover:bg-raised"
       >
-        <Layers aria-hidden className="size-4 text-ink-muted" />
         <span className="max-w-44 truncate">{label}</span>
-        {current?.kind === 'team' && <span className="text-xs text-ink-muted">team {current.team}</span>}
-        <ChevronsUpDown aria-hidden className="size-4 text-ink-muted" />
+        <ChevronDown aria-hidden className="size-3.5 text-ink-muted" />
       </button>
       {open && (
         <div className="eb-pop absolute right-0 z-50 mt-1 w-80 rounded-lg border border-line-strong bg-pop p-2 shadow-lg">

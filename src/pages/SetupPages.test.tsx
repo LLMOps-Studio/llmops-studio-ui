@@ -5,6 +5,7 @@ import { FetchStub, renderRoutes } from '../test/render';
 import { GateRunPage } from './GateRunPage';
 import { HelpPage } from './HelpPage';
 import { LabPage } from './LabPage';
+import { LabsPage } from './LabsPage';
 import { ProvidersPage } from './ProvidersPage';
 
 const LABS = ['memory', 'prompt', 'rag', 'review', 'schema'];
@@ -34,6 +35,7 @@ const routes = [
     element: <AppShell />,
     children: [
       { path: '/help', element: <HelpPage /> },
+      { path: '/labs', element: <LabsPage /> },
       { path: '/labs/:lab', element: <LabPage /> },
       { path: '/providers', element: <ProvidersPage /> },
       { path: '/gates/:id', element: <GateRunPage /> },
@@ -47,15 +49,13 @@ describe('installed labs', () => {
       .on('GET', '/api/v1/me', 200, ME)
       .on('GET', '/api/v1/system/status', 200, status(['prompt']))
       .install();
-    renderRoutes(routes, '/help');
+    renderRoutes(routes, '/labs');
 
-    const nav = await screen.findByRole('navigation', { name: 'Main' });
-    // One lab only: the Labs group is a plain link.
-    await waitFor(() => expect(within(nav).queryByRole('button', { name: 'Labs' })).not.toBeInTheDocument());
-    expect(within(nav).queryByRole('link', { name: 'RAG' })).not.toBeInTheDocument();
-    expect(within(nav).getByRole('link', { name: 'Prompt' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Prompt lab' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Review lab' })).not.toBeInTheDocument();
+    // The Labs page opens only the labs that run; the others tell how to start them.
+    expect(await screen.findByRole('link', { name: 'Open the Prompt lab' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Open the RAG lab' })).not.toBeInTheDocument());
+    expect(screen.getByText('stopped · profile lab-rag')).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: 'Main' });
     fireEvent.click(within(nav).getByRole('button', { name: 'Operate' }));
     expect(within(nav).getByRole('link', { name: 'Teams' })).toBeInTheDocument();
     expect(within(nav).queryByRole('link', { name: 'Providers' })).not.toBeInTheDocument();

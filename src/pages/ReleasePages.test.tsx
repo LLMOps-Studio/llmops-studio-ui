@@ -26,17 +26,18 @@ function stub(): FetchStub {
 }
 
 describe('fleet', () => {
-  it('shows each version with the figures of its latest gate', async () => {
+  it('shows each agent with the figures of its latest gate', async () => {
     stub().on('GET', '/api/v1/fleet', 200, FLEET).on('GET', '/api/v1/gates', 200, [FAILED_GATE]).install();
     renderRoutes(routes, '/fleet');
 
-    const row = (await screen.findByText('support/triage@v2')).closest('li')!;
-    expect(within(row).getByText('candidate')).toBeInTheDocument();
-    expect(within(row).getByText('60.0%')).toBeInTheDocument();
-    expect(within(row).getByText('[44.6, 73.7] · n=40')).toBeInTheDocument();
-    expect(within(row).getByText('0.61 s / 1.71 s')).toBeInTheDocument();
-    expect(within(row).getByRole('link', { name: /FAIL/ })).toHaveAttribute('href', '/gates/7');
-    expect(screen.getByText('egress local-only')).toBeInTheDocument();
+    // One card per agent: production v1 with its PASS, v2 waits as a candidate.
+    const card = (await screen.findByText('triage')).closest('li')!;
+    expect(within(card).getByText('PASS')).toBeInTheDocument();
+    expect(within(card).getByText('0.60 [0.45, 0.74] · n=40')).toBeInTheDocument();
+    expect(within(card).getByText('v2 is a candidate')).toBeInTheDocument();
+    expect(within(card).getByRole('img', { name: 'Release flow: 4 of 5 steps done' })).toBeInTheDocument();
+    expect(within(card).getByRole('link')).toHaveAttribute('href', '/agents/support/triage');
+    expect(screen.getAllByText('local-only').length).toBeGreaterThan(0);
   });
 });
 
