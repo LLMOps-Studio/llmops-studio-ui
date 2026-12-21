@@ -189,3 +189,7 @@ api/openapi.json  # API document of studio-core
 - The "API docs" link of a lab page opens the lab at its own port. The lab calls of the page go through the studio.
 - The workflow file has no node positions. An imported graph gets an automatic layout.
 - The canvas keeps one draft, in the browser.
+
+## License
+
+Evenbeam is licensed under the Apache License 2.0. Versions released before 2026-12-21 were published under the MIT License. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
