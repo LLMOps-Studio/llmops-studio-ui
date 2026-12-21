@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { fetchAssetFile, useAsset, useAssets } from '../api/queries';
 import { SelectField } from '../components/ui';
+import { t } from '../i18n';
 
 /**
  * Picks a corpus version of the project and gives its file. Shows nothing
@@ -21,8 +22,8 @@ export function CorpusPicker({ onPick }: { onPick: (file: File, label: string) =
 
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      <SelectField label="Saved corpus" value={id ?? ''} onChange={(event) => setId(event.target.value ? Number(event.target.value) : null)}>
-        <option value="">None</option>
+      <SelectField label={t('Saved corpus')} value={id ?? ''} onChange={(event) => setId(event.target.value ? Number(event.target.value) : null)}>
+        <option value="">{t('None')}</option>
         {corpora.data.map((asset) => (
           <option key={asset.id} value={asset.id}>
             {asset.name}
@@ -30,8 +31,8 @@ export function CorpusPicker({ onPick }: { onPick: (file: File, label: string) =
         ))}
       </SelectField>
       {detail.data && (
-        <SelectField label="Corpus version" defaultValue="" onChange={(event) => event.target.value && void pick(Number(event.target.value))}>
-          <option value="">Choose…</option>
+        <SelectField label={t('Corpus version')} defaultValue="" onChange={(event) => event.target.value && void pick(Number(event.target.value))}>
+          <option value="">{t('Choose…')}</option>
           {detail.data.history.map((version) => (
             <option key={version.number} value={version.number}>
               v{version.number} · {version.media_type} · {version.sha256.slice(0, 8)}

@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { useAddAssetRows, useAssetRows } from '../api/queries';
 import type { AssetVersionCreated } from '../api/types';
 import { Button, Card, CardHeader, ErrorState, Mono, Spinner, TextField, useToast } from '../components/ui';
+import { t } from '../i18n';
 
 type Row = Record<string, unknown>;
 
@@ -109,7 +110,7 @@ function EditableRows({
       { id: assetId, rows, note },
       {
         onSuccess: (version) => {
-          toast(version.created ? `Version ${version.number} saved.` : `Same rows as version ${version.number}: no new version.`, 'success');
+          toast(version.created ? t('Version {0} saved.', version.number) : t('Same rows as version {0}: no new version.', version.number), 'success');
           onSaved(version);
         },
       },
@@ -119,12 +120,12 @@ function EditableRows({
   return (
     <Card>
       <CardHeader
-        title={`Rows of version ${number}`}
-        actions={<span className="text-xs text-ink-muted">{changed ? `${rows.length} rows, not saved` : `${total} rows`}</span>}
+        title={t('Rows of version {0}', number)}
+        actions={<span className="text-xs text-ink-muted">{changed ? t('{0} rows, not saved', rows.length) : t('{0} rows', total)}</span>}
       />
       {canWrite && !complete && (
         <p className="px-4 pt-3 text-xs text-ink-muted">
-          This version has {total} rows; the editor shows the first {initial.length}. Upload a new file to change it.
+          {t('This version has')} {total} {t('rows; the editor shows the first')} {initial.length}{t('. Upload a new file to change it.')}
         </p>
       )}
       <ol className="max-h-[32rem] divide-y divide-line overflow-auto">
@@ -134,7 +135,7 @@ function EditableRows({
             {drafts[index] ? (
               <div className="flex-1 space-y-2">
                 <textarea
-                  aria-label={`Row ${index + 1} JSON`}
+                  aria-label={t('Row {0} JSON', index + 1)}
                   rows={Math.min(10, drafts[index].text.split('\n').length + 1)}
                   className="w-full rounded-md border border-line-strong bg-canvas p-2 font-mono text-xs text-ink focus:border-primary-400 focus:outline-none"
                   value={drafts[index].text}
@@ -147,7 +148,7 @@ function EditableRows({
                 />
                 {drafts[index].error && <p className="text-xs text-fail">{drafts[index].error}</p>}
                 <Button size="sm" onClick={() => apply(index)}>
-                  Apply
+                  {t('Apply')}
                 </Button>
               </div>
             ) : (
@@ -155,10 +156,10 @@ function EditableRows({
             )}
             {editable && !drafts[index] && (
               <div className="flex shrink-0 gap-1">
-                <Button size="sm" variant="ghost" aria-label={`Edit row ${index + 1}`} onClick={() => edit(index)}>
+                <Button size="sm" variant="ghost" aria-label={t('Edit row {0}', index + 1)} onClick={() => edit(index)}>
                   <Pencil aria-hidden className="size-4" />
                 </Button>
-                <Button size="sm" variant="ghost" aria-label={`Delete row ${index + 1}`} onClick={() => remove(index)}>
+                <Button size="sm" variant="ghost" aria-label={t('Delete row {0}', index + 1)} onClick={() => remove(index)}>
                   <Trash2 aria-hidden className="size-4" />
                 </Button>
               </div>
@@ -169,16 +170,16 @@ function EditableRows({
       {editable && (
         <form onSubmit={submit} className="flex flex-wrap items-end gap-3 border-t border-line p-4">
           <Button size="sm" onClick={add}>
-            <Plus aria-hidden className="size-4" /> Add row
+            <Plus aria-hidden className="size-4" /> {t('Add row')}
           </Button>
           <div className="min-w-64 flex-1">
-            <TextField label="Note" value={note} onChange={(event) => setNote(event.target.value)} placeholder="What changed and why" />
+            <TextField label={t('Note')} value={note} onChange={(event) => setNote(event.target.value)} placeholder={t('What changed and why')} />
           </div>
           <Button size="sm" variant="ghost" disabled={!changed} onClick={() => (setRows(initial), setDrafts({}))}>
-            <Undo2 aria-hidden className="size-4" /> Discard
+            <Undo2 aria-hidden className="size-4" /> {t('Discard')}
           </Button>
           <Button type="submit" variant="primary" busy={save.isPending} disabled={!changed || open || rows.length === 0}>
-            <Save aria-hidden className="size-4" /> Save as new version
+            <Save aria-hidden className="size-4" /> {t('Save as new version')}
           </Button>
           {save.error && (
             <div className="w-full">

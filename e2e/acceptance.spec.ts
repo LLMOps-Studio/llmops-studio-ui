@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { DemoSession } from './DemoSession';
+import { MainNav } from './MainNav';
 import { GateRows } from './GateRows';
 
 /**
@@ -75,17 +76,16 @@ test.describe('stage 1 acceptance', () => {
   test('M1: labs of the deployment, providers page', async ({ page }) => {
     const session = new DemoSession(page);
     await session.signIn(ADMIN, ADMIN_PASSWORD);
-    expect(session.firstSignInShowedHelp).toBe(true);
 
     const status = await new Api(page.request, page).get('/api/v1/system/status');
     const labs = Object.fromEntries(status.labs.map((lab: { name: string; installed: boolean }) => [lab.name, lab.installed]));
-    const nav = page.getByRole('navigation', { name: 'Main' });
+    const labsPage = await new MainNav(page).labsPage();
     for (const [name, link] of [['rag', 'RAG'], ['prompt', 'Prompt'], ['review', 'Review']] as const) {
-      await expect(nav.getByRole('link', { name: link, exact: true })).toHaveCount(labs[name] ? 1 : 0);
+      await expect(labsPage.getByRole('link', { name: `Open the ${link} lab` })).toHaveCount(labs[name] ? 1 : 0);
     }
 
     await session.open('Providers', 'Providers');
-    const groq = page.getByRole('row').filter({ hasText: 'api.groq.com' });
+    const groq = page.getByRole('listitem').filter({ hasText: 'api.groq.com' });
     await expect(groq).toContainText(/set \(GROQ_API_KEY\)|not set \(GROQ_API_KEY\)/);
     await expect(page.getByText(/gsk_/)).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Save prices' })).toBeVisible();

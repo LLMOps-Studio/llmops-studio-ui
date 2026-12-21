@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { MainNav } from './MainNav';
 import { execFileSync } from 'node:child_process';
 import { DemoSession } from './DemoSession';
 import { GateRows } from './GateRows';
@@ -8,7 +9,7 @@ import { GateRows } from './GateRows';
  * datasets, and golden set rows from trace files. Run it after
  * demo.spec.ts: N6 reads the demo team's agent.
  *
- * E2E_PLATFORM_DIR (the llmops-platform folder) also runs the llmops CLI in
+ * E2E_PLATFORM_DIR (the evenbeam-platform folder) also runs the evenbeam CLI in
  * the studio-core container (N6); COMPOSE_PROJECT_NAME selects the stack.
  */
 const ADMIN = process.env.E2E_USERNAME ?? 'admin';
@@ -264,9 +265,9 @@ test.describe('stage 2 acceptance', () => {
       }
       await session.open('Prompts', 'Prompts');
       // One saved prompt of this name; "In agent versions" below lists it again.
-      const saved = page.getByRole('table').first();
-      await expect(saved.getByRole('cell', { name: PROMPT, exact: true })).toHaveCount(1);
-      await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Workflow Studio', exact: true }).click();
+      const saved = page.getByRole('list', { name: 'Saved prompts' });
+      await expect(saved.getByText(PROMPT, { exact: true })).toHaveCount(1);
+      await (await new MainNav(page).link('Workflow Studio')).click();
       await page.getByRole('button', { name: 'Open', exact: true }).click();
       const dialog = page.getByRole('dialog', { name: 'Saved workflows' });
       await expect(dialog.getByText(FLOW_A)).toHaveCount(project === personal ? 1 : 0);
@@ -371,10 +372,10 @@ test.describe('stage 2 acceptance', () => {
 
     await test.step('N1. the gate shows in the gate runs of its project only', async () => {
       await session.chooseProject(DOCS);
-      await session.open('Gate runs', 'Gate runs');
+      await session.open('Gates', 'Gate runs');
       await expect(page.getByText(`${DOCS}/${BOT_B}@v1`).first()).toBeVisible();
       await session.chooseProject(personal);
-      await session.open('Gate runs', 'Gate runs');
+      await session.open('Gates', 'Gate runs');
       await expect(page.getByText(`${DOCS}/${BOT_B}@v1`)).toHaveCount(0);
     });
   });
@@ -485,7 +486,7 @@ test.describe('stage 2 acceptance', () => {
       await session.openVersion('support', 'refund-bot', 2);
     });
 
-    await test.step('the llmops CLI: team/agent@vN and agent@vN --project', async () => {
+    await test.step('the evenbeam CLI: team/agent@vN and agent@vN --project', async () => {
       test.skip(!PLATFORM_DIR, 'Set E2E_PLATFORM_DIR to run the CLI in the studio-core container.');
       const key = await api.post('/api/v1/me/api-keys', { name: `e2e-cli-${STAMP}`, expires_in_days: 1 });
       try {
@@ -502,10 +503,10 @@ test.describe('stage 2 acceptance', () => {
   });
 });
 
-/** ``llmops gate`` in the studio-core container of the stack under test. */
+/** ``evenbeam gate`` in the studio-core container of the stack under test. */
 class CliRun {
   static gate(key: string, target: string[]): { status: number; stdout: string; stderr: string } {
-    const args = ['compose', 'exec', '-T', '-e', `STUDIO_API_KEY=${key}`, 'studio-core', 'llmops', 'gate', ...target, '--format', 'json'];
+    const args = ['compose', 'exec', '-T', '-e', `STUDIO_API_KEY=${key}`, 'studio-core', 'evenbeam', 'gate', ...target, '--format', 'json'];
     try {
       const stdout = execFileSync('docker', args, { cwd: PLATFORM_DIR, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'], timeout: GATE_TIMEOUT_MS });
       return { status: 0, stdout, stderr: '' };

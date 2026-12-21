@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs once when the container starts (NOT at `docker build` time). This is
 # what lets you change which backend the UI talks to -- e.g. point it at an
-# external Ollama, a remote LLMOps instance, or a different lab port set --
+# external Ollama, a remote Evenbeam instance, or a different lab port set --
 # just by editing `environment:` in docker-compose.yml and restarting the
 # container, with no rebuild of the image.
 set -eu

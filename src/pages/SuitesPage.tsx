@@ -5,6 +5,7 @@ import { metricLabel, thresholdRule } from '../components/release';
 import { Card, CardHeader, EmptyState, ErrorState, Mono, PageHeader, Spinner, Table, Td, Th } from '../components/ui';
 import { Page } from '../layout/AppShell';
 import { cn } from '../lib/utils';
+import { t } from '../i18n';
 
 export function SuitesPage() {
   const [params, setParams] = useSearchParams();
@@ -15,8 +16,8 @@ export function SuitesPage() {
   return (
     <Page>
       <PageHeader
-        title="Suites"
-        description="Gate suites are YAML files in the studio repository. A change of a suite or of its dataset makes earlier gate results stale."
+        title={t('Suites')}
+        description={t('Gate suites are YAML files in the studio repository. A change of a suite or of its dataset makes earlier gate results stale.')}
       />
       {suites.error ? (
         <ErrorState error={suites.error} />
@@ -24,7 +25,7 @@ export function SuitesPage() {
         <Spinner />
       ) : suites.data.length === 0 ? (
         <Card>
-          <EmptyState title="No suites.">Add a suite file to the suites folder of studio-core.</EmptyState>
+          <EmptyState title={t('No suites.')}>{t('Add a suite file to the suites folder of studio-core.')}</EmptyState>
         </Card>
       ) : (
         <div className="grid gap-6 lg:grid-cols-[14rem_1fr]">
@@ -59,26 +60,26 @@ function SuiteView({ detail }: { detail: SuiteDetail }) {
       <Card>
         <CardHeader title={`${suite.name} v${suite.version}`} actions={<Mono className="text-xs text-ink-muted">{detail.suite_hash.slice(0, 12)}</Mono>} />
         <dl className="grid gap-x-6 gap-y-3 p-4 text-sm sm:grid-cols-2">
-          <Item label="Description">{suite.description || 'none'}</Item>
-          <Item label="Dataset">
+          <Item label={t('Description')}>{suite.description || t('none')}</Item>
+          <Item label={t('Dataset')}>
             <Mono>{suite.dataset.path}</Mono>
-            {suite.dataset.expected_field && <> · expected field <Mono>{suite.dataset.expected_field}</Mono></>}
+            {suite.dataset.expected_field && <> {t('· expected field')} <Mono>{suite.dataset.expected_field}</Mono></>}
           </Item>
-          <Item label="Scorer">{suite.scorer ? <Mono>{suite.scorer.name}{suite.scorer.field ? `(${suite.scorer.field})` : ''}</Mono> : 'none'}</Item>
-          <Item label="Reruns for determinism">{suite.reruns}</Item>
-          <Item label="Minimum samples">
-            rate {suite.min_n.rate} · paired {suite.min_n.paired} · latency {suite.min_n.latency}
+          <Item label={t('Scorer')}>{suite.scorer ? <Mono>{suite.scorer.name}{suite.scorer.field ? `(${suite.scorer.field})` : ''}</Mono> : t('none')}</Item>
+          <Item label={t('Reruns for determinism')}>{suite.reruns}</Item>
+          <Item label={t('Minimum samples')}>
+            {t('rate')} {suite.min_n.rate} {t('· paired')} {suite.min_n.paired} {t('· latency')} {suite.min_n.latency}
           </Item>
-          <Item label="Concurrency">{suite.concurrency}</Item>
+          <Item label={t('Concurrency')}>{suite.concurrency}</Item>
         </dl>
       </Card>
       <Card>
-        <CardHeader title="Checks" />
+        <CardHeader title={t('Checks')} />
         <Table>
           <thead>
             <tr>
-              <Th>Check</Th>
-              <Th>Threshold</Th>
+              <Th>{t('Check')}</Th>
+              <Th>{t('Threshold')}</Th>
             </tr>
           </thead>
           <tbody>
@@ -93,7 +94,7 @@ function SuiteView({ detail }: { detail: SuiteDetail }) {
       </Card>
       {suite.json_schema && (
         <Card>
-          <CardHeader title="JSON Schema of the output" />
+          <CardHeader title={t('JSON Schema of the output')} />
           <pre className="overflow-x-auto p-4 font-mono text-xs text-ink-soft">{JSON.stringify(suite.json_schema, null, 2)}</pre>
         </Card>
       )}

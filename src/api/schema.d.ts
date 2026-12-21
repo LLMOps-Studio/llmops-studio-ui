@@ -463,7 +463,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Audit */
+        /**
+         * List Audit
+         * @description Newest first. ``before``: only entries older than this id, for
+         *     the next page.
+         */
         get: operations["list_audit_api_v1_audit_get"];
         put?: never;
         post?: never;
@@ -5157,6 +5161,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 action?: string | null;
+                before?: number | null;
             };
             header?: never;
             path?: never;

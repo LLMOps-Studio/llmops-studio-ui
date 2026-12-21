@@ -108,7 +108,7 @@ describe('release flow on the agent page', () => {
     stub([version]).install();
     renderRoutes(routes, `/agents/support/refund-bot?v=1`);
 
-    expect(await screen.findByText('admin override')).toBeInTheDocument();
+    expect((await screen.findAllByText('admin override')).length).toBeGreaterThan(0);
     expect(screen.getByText('“incident fix”')).toBeInTheDocument();
     expect(screen.getByText('chunk 200 / overlap 20 · top 2 · chroma-default')).toBeInTheDocument();
     expect(screen.getByText('judge-model')).toBeInTheDocument();

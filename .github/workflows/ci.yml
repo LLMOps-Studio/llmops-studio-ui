@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout llmops-studio-ui
+      - name: Checkout evenbeam-ui
         uses: actions/checkout@v4
 
       - name: Set up Node.js

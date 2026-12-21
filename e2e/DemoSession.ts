@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { MainNav } from './MainNav';
 
 /** Sign-in, sign-out and navigation steps of the demo, in the UI. */
 export class DemoSession {
@@ -10,19 +11,9 @@ export class DemoSession {
     await this.page.getByLabel('Username').fill(username);
     await this.page.getByLabel('Password').fill(password);
     await this.page.getByRole('button', { name: 'Sign in' }).click();
-    // The first sign-in of a user in a browser opens How to use (M1).
-    const help = this.page.getByRole('heading', { level: 1, name: 'How to use', exact: true });
-    const fleet = this.page.getByRole('heading', { name: 'Fleet' });
-    await expect(help.or(fleet)).toBeVisible();
-    if (await help.isVisible()) {
-      this.firstSignInShowedHelp = true;
-      await this.page.goto('/fleet');
-      await expect(fleet).toBeVisible();
-    }
+    // The sign-in opens the page the user asked for; How to use is in the ? menu.
+    await expect(this.page.getByRole('heading', { level: 1, name: 'Fleet', exact: true })).toBeVisible();
   }
-
-  /** True when the last sign-in opened How to use (a first sign-in). */
-  firstSignInShowedHelp = false;
 
   /**
    * Selects a project in the header picker. The pages then show only its
@@ -42,7 +33,7 @@ export class DemoSession {
   }
 
   async open(link: string, heading: string): Promise<void> {
-    await this.page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: link, exact: true }).click();
+    await (await new MainNav(this.page).link(link)).click();
     // A real model on the same machine slows every request; give a page a minute.
     await expect(this.page.getByRole('heading', { level: 1, name: heading, exact: true })).toBeVisible({ timeout: 60_000 });
   }

@@ -5,6 +5,8 @@ import { FetchStub, renderRoutes } from '../test/render';
 import { GateRunPage } from './GateRunPage';
 import { HelpPage } from './HelpPage';
 import { LabPage } from './LabPage';
+import { LabsPage } from './LabsPage';
+import { AuditPage } from './AuditPage';
 import { ProvidersPage } from './ProvidersPage';
 
 const LABS = ['memory', 'prompt', 'rag', 'review', 'schema'];
@@ -34,8 +36,10 @@ const routes = [
     element: <AppShell />,
     children: [
       { path: '/help', element: <HelpPage /> },
+      { path: '/labs', element: <LabsPage /> },
       { path: '/labs/:lab', element: <LabPage /> },
       { path: '/providers', element: <ProvidersPage /> },
+      { path: '/audit', element: <AuditPage /> },
       { path: '/gates/:id', element: <GateRunPage /> },
     ],
   },
@@ -47,13 +51,15 @@ describe('installed labs', () => {
       .on('GET', '/api/v1/me', 200, ME)
       .on('GET', '/api/v1/system/status', 200, status(['prompt']))
       .install();
-    renderRoutes(routes, '/help');
+    renderRoutes(routes, '/labs');
 
-    const nav = await screen.findByRole('navigation', { name: 'Main' });
-    await waitFor(() => expect(within(nav).queryByRole('link', { name: 'RAG' })).not.toBeInTheDocument());
-    expect(within(nav).getByRole('link', { name: 'Prompt' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Prompt lab' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Review lab' })).not.toBeInTheDocument();
+    // The Labs page opens only the labs that run; the others tell how to start them.
+    expect(await screen.findByRole('link', { name: 'Open the Prompt lab' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Open the RAG lab' })).not.toBeInTheDocument());
+    expect(screen.getByText('stopped · profile lab-rag')).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    fireEvent.click(within(nav).getByRole('button', { name: 'Operate' }));
+    expect(within(nav).getByRole('link', { name: 'Teams' })).toBeInTheDocument();
     expect(within(nav).queryByRole('link', { name: 'Providers' })).not.toBeInTheDocument();
   });
 
@@ -81,10 +87,12 @@ describe('providers', () => {
     stub.install();
     renderRoutes(routes, '/providers');
 
-    const groq = (await screen.findByText('api.groq.com')).closest('tr')!;
+    const groq = (await screen.findByText('api.groq.com')).closest('li')!;
     expect(within(groq).getByText('set (GROQ_API_KEY)')).toBeInTheDocument();
     expect(screen.queryByText(/gsk_/)).not.toBeInTheDocument();
-    expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Providers' })).toBeInTheDocument();
+    const main = screen.getByRole('navigation', { name: 'Main' });
+    fireEvent.click(within(main).getByRole('button', { name: 'Operate' }));
+    expect(within(main).getByRole('link', { name: 'Providers' })).toBeInTheDocument();
 
     fireEvent.click(within(groq).getByRole('button', { name: 'Remove from allowlist' }));
     await waitFor(() => expect(stub.requests.some((request) => request.method === 'PUT' && request.url.endsWith('/admin/egress'))).toBe(true));
@@ -131,5 +139,29 @@ describe('speed and tokens', () => {
     const row = screen.getByText('groq-qwen').closest('tr')!;
     expect(within(row).getByText('12,000')).toBeInTheDocument();
     expect(within(row).getByText('0.0055')).toBeInTheDocument();
+  });
+});
+
+describe('audit log', () => {
+  it('shows 50 entries a page and asks for the older ones with before', async () => {
+    const entries = Array.from({ length: 51 }, (_, index) => ({
+      id: 200 - index,
+      at: '2026-12-21T10:00:00Z',
+      actor: 'admin',
+      action: 'auth.login',
+      target: `user:u${index}`,
+      reason: '',
+      detail: {},
+    }));
+    const stub = new FetchStub().on('GET', '/api/v1/me', 200, ADMIN).on('GET', '/api/v1/audit', 200, entries);
+    stub.install();
+    renderRoutes(routes, '/audit');
+
+    expect(await screen.findByText('Page 1 · entries 1–50')).toBeInTheDocument();
+    expect(screen.queryByText('user:u50')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Newer' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Older' }));
+    await waitFor(() => expect(stub.requests.some((request) => request.url.includes('before=151'))).toBe(true));
+    expect(await screen.findByText('Page 2 · entries 51–100')).toBeInTheDocument();
   });
 });

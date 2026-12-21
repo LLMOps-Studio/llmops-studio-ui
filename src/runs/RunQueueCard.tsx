@@ -1,6 +1,7 @@
 import { useRunQueue } from '../api/queries';
 import { Card, CardHeader, Mono, Table, Td, Th } from '../components/ui';
 import { formatAgo } from '../lib/format';
+import { t } from '../i18n';
 
 /**
  * Runs that wait for a free place. The studio runs a few at a time, and
@@ -11,16 +12,16 @@ export function RunQueueCard() {
   const queue = useRunQueue();
   if (!queue.data || queue.data.length === 0) return null;
   return (
-    <Card className="mb-6">
-      <CardHeader title={`Queue · ${queue.data.length} waiting`} actions={<p className="text-xs text-ink-muted">Each project gets its turn.</p>} />
+    <Card>
+      <CardHeader title={t('Queue · {0} waiting', queue.data.length)} actions={<p className="text-xs text-ink-muted">{t('Each project gets its turn.')}</p>} />
       <Table>
         <thead>
           <tr>
-            <Th>Place</Th>
-            <Th>Run</Th>
-            <Th>Project</Th>
-            <Th>Workflow</Th>
-            <Th>Waiting since</Th>
+            <Th>{t('Place')}</Th>
+            <Th>{t('Run')}</Th>
+            <Th>{t('Project')}</Th>
+            <Th>{t('Workflow')}</Th>
+            <Th>{t('Waiting since')}</Th>
           </tr>
         </thead>
         <tbody>

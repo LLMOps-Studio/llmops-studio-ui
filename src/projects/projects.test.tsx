@@ -69,7 +69,7 @@ describe('project frame', () => {
 
     expect(await screen.findByRole('button', { name: 'Project: Support' })).toBeInTheDocument();
     expect(new URLSearchParams(router.state.location.search).get('project')).toBe('support');
-    expect(window.localStorage.getItem('llmops.project.lead')).toBe('support');
+    expect(window.localStorage.getItem('evenbeam.project.lead')).toBe('support');
   });
 
   it('a page that loads while the project is put in the URL still opens', async () => {
@@ -102,7 +102,7 @@ describe('projects page', () => {
     fetch.install();
     renderRoutes(routes, '/projects?new=1');
 
-    expect(await screen.findByText('lead (personal)', { selector: 'td *' })).toBeInTheDocument();
+    expect(await screen.findByText(/lead \(personal\) ·/)).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText(/Slug/), 'docs-rag');
     await userEvent.type(screen.getByLabelText('Name'), 'Docs RAG');
     await userEvent.selectOptions(screen.getByLabelText('Owner'), 'support');

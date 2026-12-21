@@ -8,12 +8,13 @@ import { LABS } from './labApi';
 import { LabShell, type LabInfo } from './LabShell';
 import { ModelSelect } from './ModelSelect';
 import type { ReviewResult } from './types';
+import { t } from '../i18n';
 
 const lab = LABS.review;
 
 export const REVIEW_LAB: LabInfo = {
-  title: 'Review lab',
-  description: 'Runs security, style and performance checks on a code change, then one model call writes a summary and adds the issues the tools did not find.',
+  title: t('Review lab'),
+  description: t('Runs security, style and performance checks on a code change, then one model call writes a summary and adds the issues the tools did not find.'),
   node: 'code_review',
   standalone: 'review',
   api: lab,
@@ -40,29 +41,29 @@ export function ReviewLab() {
     <LabShell info={REVIEW_LAB}>
       <div className="grid gap-6 xl:grid-cols-2">
         <Card>
-          <CardHeader title="Code to review" actions={<span className="text-xs text-ink-muted">language: python</span>} />
+          <CardHeader title={t('Code to review')} actions={<span className="text-xs text-ink-muted">{t('language: python')}</span>} />
           <div className="space-y-4 p-4">
-            <TextAreaField label="Source" rows={10} value={code} onChange={(event) => setCode(event.target.value)} spellCheck={false} />
+            <TextAreaField label={t('Source')} rows={10} value={code} onChange={(event) => setCode(event.target.value)} spellCheck={false} />
             <ModelSelect value={model} onChange={setModel} />
             <Button variant="primary" onClick={() => review.mutate()} busy={review.isPending} disabled={!code.trim()}>
-              <Play aria-hidden className="size-4" /> Run review
+              <Play aria-hidden className="size-4" /> {t('Run review')}
             </Button>
-            <p className="text-xs text-ink-muted">Also runs on GitHub pull requests through a signed webhook (HMAC).</p>
+            <p className="text-xs text-ink-muted">{t('Also runs on GitHub pull requests through a signed webhook (HMAC).')}</p>
             {review.error && <ErrorState error={review.error} />}
           </div>
         </Card>
         <Card>
-          <CardHeader title="Steps" />
+          <CardHeader title={t('Steps')} />
           {!review.data ? (
-            <EmptyState title={review.isPending ? 'The analyzers and the model are working. A 3B model takes about 15 s.' : 'No review yet.'} />
+            <EmptyState title={review.isPending ? t('The analyzers and the model are working. A 3B model takes about 15 s.') : t('No review yet.')} />
           ) : (
             <ul className="divide-y divide-line">
               {review.data.steps.map((step) => (
                 <li key={step.agent} className="flex items-center gap-3 px-4 py-3 text-sm">
-                  {step.error ? <XCircle aria-label="failed" className="size-4 text-fail" /> : <CheckCircle2 aria-label="done" className="size-4 text-pass" />}
+                  {step.error ? <XCircle aria-label={t('failed')} className="size-4 text-fail" /> : <CheckCircle2 aria-label={t('done')} className="size-4 text-pass" />}
                   <span className="font-medium text-ink">{step.agent}</span>
                   <span className="ml-auto text-xs text-ink-muted">
-                    {step.error ?? `${step.findings} finding${step.findings === 1 ? '' : 's'} · ${formatSeconds(step.seconds)}`}
+                    {step.error ?? t('{0} finding{1} · {2}', step.findings, step.findings === 1 ? '' : 's', formatSeconds(step.seconds))}
                   </span>
                 </li>
               ))}
@@ -73,18 +74,18 @@ export function ReviewLab() {
       {review.data && (
         <>
           <Card>
-            <CardHeader title={`Findings (${review.data.findings.length})`} />
+            <CardHeader title={t('Findings ({0})', review.data.findings.length)} />
             {review.data.findings.length === 0 ? (
-              <EmptyState title="The tools and the model found nothing." />
+              <EmptyState title={t('The tools and the model found nothing.')} />
             ) : (
               <Table>
                 <thead>
                   <tr>
-                    <Th>Severity</Th>
-                    <Th>Area</Th>
-                    <Th>Source</Th>
-                    <Th>Line</Th>
-                    <Th>Finding</Th>
+                    <Th>{t('Severity')}</Th>
+                    <Th>{t('Area')}</Th>
+                    <Th>{t('Source')}</Th>
+                    <Th>{t('Line')}</Th>
+                    <Th>{t('Finding')}</Th>
                   </tr>
                 </thead>
                 <tbody>
@@ -96,7 +97,7 @@ export function ReviewLab() {
                       <Td>{finding.agent}</Td>
                       <Td>
                         <span className={cn('rounded px-2 py-0.5 text-xs', finding.source === 'llm' ? 'bg-run-bg text-run' : 'bg-raised text-ink-muted')}>
-                          {finding.source === 'llm' ? 'model' : finding.source}
+                          {finding.source === 'llm' ? t('model') : finding.source}
                         </span>
                       </Td>
                       <Td>{finding.line ?? '—'}</Td>
@@ -108,10 +109,10 @@ export function ReviewLab() {
                 </tbody>
               </Table>
             )}
-            <p className="border-t border-line px-4 py-2 text-xs text-ink-muted">Source "model": an issue that the model found and the tools did not. Check these rows before you act on them.</p>
+            <p className="border-t border-line px-4 py-2 text-xs text-ink-muted">{t('Source "model": an issue that the model found and the tools did not. Check these rows before you act on them.')}</p>
           </Card>
           <Card>
-            <CardHeader title="Summary" actions={<Mono className="text-xs text-ink-muted">{review.data.model}</Mono>} />
+            <CardHeader title={t('Summary')} actions={<Mono className="text-xs text-ink-muted">{review.data.model}</Mono>} />
             <p className="whitespace-pre-wrap p-4 text-sm leading-relaxed text-ink-soft">{review.data.review}</p>
           </Card>
         </>

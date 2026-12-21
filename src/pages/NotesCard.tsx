@@ -4,6 +4,7 @@ import type { NoteTarget } from '../api/types';
 import { useAccess } from '../auth/session';
 import { Button, Card, CardHeader, EmptyState, ErrorState, Spinner, TextAreaField, useToast } from '../components/ui';
 import { formatDate } from '../lib/format';
+import { t } from '../i18n';
 
 /**
  * Plain notes on an agent, a version, a gate run or a dataset version.
@@ -37,14 +38,14 @@ export function NotesCard({ project, team, kind, target, title }: { project: str
       ) : notes.isPending ? (
         <Spinner />
       ) : notes.data.length === 0 ? (
-        <EmptyState title="No notes." />
+        <EmptyState title={t('No notes.')} />
       ) : (
         <ul className="divide-y divide-line">
           {notes.data.map((note) => (
             <li key={note.id} className="px-4 py-3 text-sm">
               <p className="whitespace-pre-wrap text-ink">{note.body}</p>
               <p className="mt-1 text-xs text-ink-muted">
-                {note.author ?? 'a removed user'} · {formatDate(note.created_at)}
+                {note.author ?? t('a removed user')} · {formatDate(note.created_at)}
               </p>
             </li>
           ))}
@@ -52,10 +53,10 @@ export function NotesCard({ project, team, kind, target, title }: { project: str
       )}
       {canWrite && (
         <form onSubmit={submit} className="grid gap-3 border-t border-line p-4">
-          <TextAreaField label="New note" required rows={3} maxLength={5000} value={body} onChange={(event) => setBody(event.target.value)} />
+          <TextAreaField label={t('New note')} required rows={3} maxLength={5000} value={body} onChange={(event) => setBody(event.target.value)} />
           <div>
             <Button type="submit" variant="primary" busy={add.isPending} disabled={!body.trim()}>
-              Add note
+              {t('Add note')}
             </Button>
           </div>
         </form>

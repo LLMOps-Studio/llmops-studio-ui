@@ -9,7 +9,7 @@
 export class ProjectSelection {
   static readonly ALL = '*';
   static readonly PARAM = 'project';
-  private static readonly STORAGE_PREFIX = 'llmops.project.';
+  private static readonly STORAGE_PREFIX = 'evenbeam.project.';
   /** Paths whose lists and writes take `?project=`. */
   private static readonly SCOPED = [
     '/api/v1/agents',

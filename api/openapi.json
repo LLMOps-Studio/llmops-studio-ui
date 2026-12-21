@@ -6525,7 +6525,7 @@
   },
   "info": {
     "description": "Workflow engine, run records and release gates",
-    "title": "LLMOps Studio API",
+    "title": "Evenbeam API",
     "version": "1.0.0"
   },
   "openapi": "3.1.0",
@@ -8138,6 +8138,7 @@
     },
     "/api/v1/audit": {
       "get": {
+        "description": "Newest first. ``before``: only entries older than this id, for\nthe next page.",
         "operationId": "list_audit_api_v1_audit_get",
         "parameters": [
           {
@@ -8166,6 +8167,23 @@
                 }
               ],
               "title": "Action"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
             }
           }
         ],

@@ -3,7 +3,9 @@ import type { NodeRun } from '../api/types';
 import { Button, Mono } from '../components/ui';
 import { formatSeconds } from '../lib/format';
 import { portColor, type StudioNode } from './model';
+import { nodeTag } from './nodeTag';
 import { SchemaForm } from './SchemaForm';
+import { t } from '../i18n';
 
 interface InspectorProps {
   node: StudioNode | undefined;
@@ -17,22 +19,25 @@ interface InspectorProps {
 export function Inspector({ node, run, readOnly, onConfig, onDelete }: InspectorProps) {
   if (!node) {
     return (
-      <aside className="w-80 shrink-0 border-l border-line bg-surface p-4 text-sm text-ink-muted">
-        Select a node to edit its settings. Connect an output to an input of the same type.
+      <aside aria-label={t('Node settings')} className="eb-enter hidden w-[300px] shrink-0 rounded-[14px] border border-line bg-surface p-[18px] text-sm text-ink-muted md:block">
+        {t('Select a node to edit its settings. Connect an output to an input of the same type.')}
       </aside>
     );
   }
   const { spec, config, issues, status } = node.data;
   return (
-    <aside className="flex w-80 shrink-0 flex-col overflow-y-auto border-l border-line bg-surface">
-      <div className="border-b border-line p-4">
+    <aside aria-label={t('Node settings')} className="eb-pop flex w-[300px] shrink-0 flex-col overflow-y-auto rounded-[14px] border border-line bg-surface">
+      <div className="border-b border-line p-[18px]">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="text-sm font-semibold text-ink">{spec.title}</p>
+            <p className="text-xs font-bold tracking-wide uppercase" style={{ color: nodeTag(spec.category).colour }}>
+              {nodeTag(spec.category).label}
+            </p>
+            <p className="text-base font-semibold text-strong">{spec.title}</p>
             <Mono className="text-[11px] text-ink-muted">{node.id}</Mono>
           </div>
           {!readOnly && (
-            <Button size="sm" variant="ghost" onClick={onDelete} aria-label={`Delete ${node.id}`}>
+            <Button size="sm" variant="ghost" onClick={onDelete} aria-label={t('Delete {0}', node.id)}>
               <Trash2 aria-hidden className="size-4" />
             </Button>
           )}
@@ -47,20 +52,20 @@ export function Inspector({ node, run, readOnly, onConfig, onDelete }: Inspector
         </ul>
       )}
       <fieldset disabled={readOnly} className="border-b border-line p-4">
-        <legend className="sr-only">Settings</legend>
+        <legend className="sr-only">{t('Settings')}</legend>
         <SchemaForm schema={spec.config_schema} value={config} onChange={onConfig} />
       </fieldset>
       <div className="grid grid-cols-2 gap-3 border-b border-line p-4 text-xs">
-        <Ports title="Inputs" ports={spec.inputs} />
-        <Ports title="Outputs" ports={spec.outputs} />
+        <Ports title={t('Inputs')} ports={spec.inputs} />
+        <Ports title={t('Outputs')} ports={spec.outputs} />
       </div>
       {status && (
         <div className="p-4 text-xs">
-          <p className="mb-1 font-medium text-ink-soft">Last run</p>
+          <p className="mb-1 font-medium text-ink-soft">{t('Last run')}</p>
           <p className="text-ink-muted">
             {status}
             {run?.duration_s !== null && run?.duration_s !== undefined && ` · ${formatSeconds(run.duration_s)}`}
-            {run && run.attempts > 1 && ` · ${run.attempts} attempts`}
+            {run && run.attempts > 1 && t(' · {0} attempts', run.attempts)}
           </p>
           {run?.error_message && <p className="mt-1 break-words text-fail">{run.error_message}</p>}
         </div>
@@ -73,7 +78,7 @@ function Ports({ title, ports }: { title: string; ports: { name: string; type: s
   return (
     <div>
       <p className="mb-1 font-medium text-ink-soft">{title}</p>
-      {ports.length === 0 && <p className="text-ink-muted">none</p>}
+      {ports.length === 0 && <p className="text-ink-muted">{t('none')}</p>}
       <ul className="space-y-0.5">
         {ports.map((port) => (
           <li key={port.name} className="flex items-center gap-1.5">

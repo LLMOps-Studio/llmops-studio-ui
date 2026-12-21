@@ -4,6 +4,7 @@ import { Mono, Table, Td, Th, VerdictBadge } from '../ui';
 import { IntervalBar } from './IntervalBar';
 import { checkRule, metricLabel, rateOf } from './metrics';
 import { RateCell } from './RateCell';
+import { t } from '../../i18n';
 
 /** The checks of a gate run with the interval of each rate. */
 export function CheckTable({ summary }: { summary: GateSummary }) {
@@ -12,11 +13,11 @@ export function CheckTable({ summary }: { summary: GateSummary }) {
     <Table>
       <thead>
         <tr>
-          <Th>Check</Th>
-          <Th>Candidate</Th>
-          <Th className="w-2/5">95% interval · threshold</Th>
-          <Th>Observed</Th>
-          <Th>Result</Th>
+          <Th>{t('Check')}</Th>
+          <Th>{t('Candidate')}</Th>
+          <Th className="w-2/5">{t('95% interval · threshold')}</Th>
+          <Th>{t('Observed')}</Th>
+          <Th>{t('Result')}</Th>
         </tr>
       </thead>
       <tbody>
@@ -30,8 +31,8 @@ export function CheckTable({ summary }: { summary: GateSummary }) {
                 <p className="text-xs text-ink-muted">{checkRule(check)}</p>
                 {check.kind === 'paired' && check.difference !== null && check.difference !== undefined && (
                   <p className="text-xs text-ink-muted">
-                    Observed difference {(check.difference * 100).toFixed(1)} points
-                    {check.n_needed ? ` · about ${check.n_needed} items would decide` : ''}
+                    {t('Observed difference')} {(check.difference * 100).toFixed(1)} {t('points')}
+                    {check.n_needed ? t(' · about {0} items would decide', check.n_needed) : ''}
                   </p>
                 )}
               </Td>

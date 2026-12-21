@@ -6,11 +6,16 @@ import type { Agent, Stage, Version } from '../api/types';
 import { useAccess } from '../auth/session';
 import { GateLink } from '../components/release';
 import {
+  BUTTON_BASE,
+  BUTTON_SIZES,
+  BUTTON_VARIANTS,
   Button,
   Card,
   CardHeader,
   EmptyState,
+  Eyebrow,
   ErrorState,
+  HelpTip,
   Mono,
   SelectField,
   Spinner,
@@ -31,6 +36,7 @@ import { GateSettingsCard } from './GateSettingsCard';
 import { NotesCard } from './NotesCard';
 import { formatAgo, formatDate } from '../lib/format';
 import { cn } from '../lib/utils';
+import { t } from '../i18n';
 
 export function AgentDetailPage() {
   const { project = '', agent = '' } = useParams();
@@ -38,6 +44,7 @@ export function AgentDetailPage() {
   const record = useAgent(project, agent);
   const versions = useVersions(project, agent);
   const access = useAccess();
+  const [editSettings, setEditSettings] = useState(false);
 
   const error = record.error ?? versions.error;
   if (error) {
@@ -54,89 +61,198 @@ export function AgentDetailPage() {
   const selected = list.find((version) => version.number === wanted) ?? list[0];
   const production = list.find((version) => version.stage === 'production');
   const canCreate = access?.canIn('version.create', record.data.team, record.data.project) ?? false;
-  const newVersion = canCreate && <NewVersion agent={record.data} onCreated={(number) => setParams({ v: String(number) })} />;
+  const canGate = access?.canIn('gate.run', record.data.team, record.data.project) ?? false;
+  const newVersion = canCreate && (
+    <div id="new-version" className="scroll-mt-24">
+      <NewVersion agent={record.data} onCreated={(number) => setParams({ v: String(number) })} />
+    </div>
+  );
+  const choose = (number: number, move?: Stage) => setParams(move ? { v: String(number), move } : { v: String(number) });
 
   return (
     <Page>
-      <AgentHeader agent={record.data} />
+      <AgentHeader agent={record.data} canCreate={canCreate} canGate={canGate && list.length > 0} canCompare={list.length > 1} />
       {list.length === 0 ? (
-        <div className="space-y-6">
+        <>
           <Card>
-            <EmptyState title="No versions yet.">
-              {canCreate ? 'Next step: create the first version below.' : 'An engineer of the team adds versions here or with the llmops CLI.'}
+            <EmptyState title={t('No versions yet.')}>
+              {canCreate ? t('Next step: create the first version below.') : t('An engineer of the team adds versions here or with the evenbeam CLI.')}
             </EmptyState>
           </Card>
           {newVersion}
-        </div>
+        </>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
-          <VersionList versions={list} selected={selected.number} onSelect={(number) => setParams({ v: String(number) })} />
-          <div className="space-y-6">
-            <VersionPanel agent={record.data} version={selected} production={production} versions={list} />
-            <GateHistory agent={record.data} number={selected.number} />
-            {list.length > 1 && <CompareVersionsCard agent={record.data} versions={list} />}
-            {(selected.stage === 'production' || selected.stage === 'candidate') && <VersionExport version={selected} />}
-            <GateSettingsCard agent={record.data} />
-            <AgentDatasetsCard agent={record.data} />
-            <NotesCard project={record.data.project} team={record.data.team ?? null} kind="version" target={`${record.data.slug}@${selected.number}`} title={`Notes on v${selected.number}`} />
-            <NotesCard project={record.data.project} team={record.data.team ?? null} kind="agent" target={record.data.slug} title="Notes on the agent" />
-            {newVersion}
+        <>
+          <ReleaseFlow agent={record.data} newest={list[0]} production={production} />
+          <div className="grid gap-4 lg:grid-cols-3">
+            <VersionsCard agent={record.data} versions={list} selected={selected.number} onChoose={choose} />
+            <div className="flex flex-col gap-4">
+              <GateSettingsSummary agent={record.data} onEdit={() => setEditSettings(!editSettings)} editing={editSettings} />
+              <DecisionCard version={production ?? selected} />
+            </div>
           </div>
-        </div>
+          {editSettings && <GateSettingsCard agent={record.data} />}
+          <VersionPanel
+            key={`${selected.number}-${params.get('move') ?? ''}`}
+            agent={record.data}
+            version={selected}
+            production={production}
+            versions={list}
+            initialMove={(params.get('move') as Stage | null) ?? null}
+          />
+          <GateHistory agent={record.data} number={selected.number} />
+          {list.length > 1 && (
+            <div id="compare" className="scroll-mt-24">
+              <CompareVersionsCard agent={record.data} versions={list} />
+            </div>
+          )}
+          {(selected.stage === 'production' || selected.stage === 'candidate') && <VersionExport version={selected} />}
+          <AgentDatasetsCard agent={record.data} />
+          <div className="grid gap-4 lg:grid-cols-2">
+            <NotesCard project={record.data.project} team={record.data.team ?? null} kind="version" target={`${record.data.slug}@${selected.number}`} title={t('Notes on v{0}', selected.number)} />
+            <NotesCard project={record.data.project} team={record.data.team ?? null} kind="agent" target={record.data.slug} title={t('Notes on the agent')} />
+          </div>
+          {newVersion}
+        </>
       )}
     </Page>
   );
 }
 
-function AgentHeader({ agent }: { agent: Agent }) {
+const OUTLINE = cn(BUTTON_BASE, BUTTON_SIZES.md, BUTTON_VARIANTS.secondary);
+
+function AgentHeader({ agent, canCreate, canGate, canCompare }: { agent: Agent; canCreate: boolean; canGate: boolean; canCompare: boolean }) {
+  const parts = agent.slug.split(/[-_]+/).filter(Boolean);
+  const initials = (parts.length > 1 ? parts[0][0] + parts[1][0] : agent.slug.slice(0, 2)).toUpperCase();
   return (
-    <header className="mb-6">
-      <nav className="mb-2 text-xs text-ink-muted">
+    <>
+      <nav aria-label={t('Breadcrumb')} className="flex flex-wrap items-center gap-2 text-[13px] text-ink-muted">
+        <Link to="/fleet" className="hover:text-ink">
+          {agent.project}
+        </Link>
+        <span>/</span>
         <Link to="/agents" className="hover:text-ink">
-          Agents
-        </Link>{' '}
-        / {agent.project}/{agent.slug}
+          {t('Agents')}
+        </Link>
+        <span>/</span>
+        <span className="text-ink">{agent.slug}</span>
       </nav>
-      <h1 className="text-2xl font-semibold tracking-tight text-ink">
-        <Mono className="text-2xl">
-          {agent.project}/{agent.slug}
-        </Mono>
-      </h1>
-      <p className="mt-1 text-sm text-ink-muted">
-        {agent.description || (agent.team ? `A ${agent.type} agent of the ${agent.team} team.` : `A ${agent.type} agent of your personal project.`)} Owner: {agent.owner ?? 'none'} · on call:{' '}
-        {agent.on_call || 'none'}
-      </p>
-    </header>
+      <header className="flex flex-wrap items-center gap-3">
+        <span aria-hidden className="grid size-11 place-items-center rounded-xl border border-line bg-surface font-bold text-strong">
+          {initials}
+        </span>
+        <div className="flex flex-col gap-0.5">
+          <h1 className="text-[26px] leading-tight font-semibold text-strong">{agent.slug}</h1>
+          <span className="text-[13px] text-ink-muted">
+            {agent.type} {t('agent · owner')} {agent.owner ?? t('none')} {t('· on call')} {agent.on_call || t('none')}
+          </span>
+        </div>
+        <span className="flex-1" />
+        {canCompare && (
+          <a href="#compare" className={OUTLINE}>
+            {t('Compare versions')}
+          </a>
+        )}
+        {canCreate && (
+          <a href="#new-version" className={OUTLINE}>
+            {t('New version')}
+          </a>
+        )}
+        {canGate && (
+          <a href="#run-gate" className={cn(BUTTON_BASE, BUTTON_SIZES.md, BUTTON_VARIANTS.primary)}>
+            {t('Run gate')}
+          </a>
+        )}
+      </header>
+      {agent.description && <p className="-mt-2 text-sm text-ink-muted">{agent.description}</p>}
+    </>
   );
 }
 
-function VersionList({ versions, selected, onSelect }: { versions: Version[]; selected: number; onSelect: (number: number) => void }) {
+/** Register → version → gate → candidate → production for the newest version (canvas: Agent). */
+function ReleaseFlow({ agent, newest, production }: { agent: Agent; newest: Version; production: Version | undefined }) {
+  const decidedBy = newest.decision?.stage === 'candidate' ? newest.decision.by : null;
+  const steps = [
+    { name: t('Register'), note: t('{0} agent', agent.type), done: true },
+    { name: t('Version'), note: `v${newest.number} · ${newest.spec.model}`, done: true },
+    { name: t('Gate'), note: newest.last_gate ? newest.last_gate.replaceAll('_', ' ') : t('no gate yet'), done: Boolean(newest.last_gate) },
+    {
+      name: t('Candidate'),
+      note: ['candidate', 'production'].includes(newest.stage) ? (decidedBy ? t('made by {0}', decidedBy) : t('yes')) : t('needs a PASS gate'),
+      done: ['candidate', 'production'].includes(newest.stage),
+    },
+    {
+      name: t('Production'),
+      note: newest.stage === 'production' ? t('live') : production ? t('v{0} is live · needs a lead', production.number) : t('needs a lead'),
+      done: newest.stage === 'production',
+    },
+  ];
+  const current = steps.findIndex((step) => !step.done);
   return (
-    <Card className="h-fit">
-      <CardHeader title="Versions" />
-      <ul className="divide-y divide-line">
+    <Card aria-label={t('Release flow')} className="flex flex-col gap-3.5 px-5 py-[18px]">
+      <Eyebrow>
+        {t('Release flow · v')}{newest.number}
+        <HelpTip
+          label={t('What is the release flow?')}
+          title={t('Release flow')}
+          text={t('A version moves from left to right. It can become a candidate after a PASS gate; a lead promotes a candidate to production.')}
+        />
+      </Eyebrow>
+      <ol className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+        {steps.map((step, index) => (
+          <li key={step.name} className="flex flex-col gap-1.5">
+            <span aria-hidden className={cn('h-1.5 rounded-[3px]', step.done ? 'bg-done' : index === current ? 'bg-primary-500' : 'bg-track')} />
+            <span className={cn('text-[13px] font-semibold', step.done ? 'text-ink' : index === current ? 'text-strong' : 'text-ink-muted')}>
+              {index + 1}. {step.name}
+              <span className="sr-only">{step.done ? t(' (done)') : index === current ? t(' (next)') : ''}</span>
+            </span>
+            <span className="text-xs text-ink-muted">{step.note}</span>
+          </li>
+        ))}
+      </ol>
+    </Card>
+  );
+}
+
+function VersionsCard({ agent, versions, selected, onChoose }: { agent: Agent; versions: Version[]; selected: number; onChoose: (number: number, move?: Stage) => void }) {
+  const access = useAccess();
+  const canPromote = access?.canIn('version.promote', agent.team, agent.project) ?? false;
+  return (
+    <Card className="flex flex-col gap-3 px-5 py-[18px] lg:col-span-2">
+      <h2 className="text-[15px] font-semibold text-strong">{t('Versions')}</h2>
+      <ul className="flex flex-col gap-2">
         {versions.map((version) => (
           <li key={version.number}>
-            <button
-              type="button"
-              onClick={() => onSelect(version.number)}
-              aria-current={version.number === selected || undefined}
+            <div
               className={cn(
-                'flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-raised/50',
-                version.number === selected && 'bg-raised',
+                'flex flex-wrap items-center gap-3 rounded-[10px] border bg-well p-3 transition-colors',
+                version.number === selected ? 'border-primary-500' : 'border-transparent hover:border-line-strong',
               )}
             >
-              <span>
-                <Mono className="text-ink">v{version.number}</Mono>
-                <span className="block text-[11px] text-ink-muted">
-                  {formatAgo(version.created_at)} · <Mono className="text-[11px]">{version.content_hash.slice(0, 7)}</Mono>
+              <button
+                type="button"
+                onClick={() => onChoose(version.number)}
+                aria-current={version.number === selected || undefined}
+                className="flex min-w-48 flex-1 items-center gap-3 text-left"
+              >
+                <Mono className="font-semibold text-strong">v{version.number}</Mono>
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="truncate text-[13px]">
+                    {version.spec.model} · {version.spec.prompt.name}@{version.spec.prompt.version ?? '1'}
+                  </span>
+                  <span className="text-xs text-ink-muted">
+                    {formatAgo(version.created_at)} · <Mono className="text-xs">{version.content_hash.slice(0, 7)}</Mono>
+                  </span>
                 </span>
-              </span>
-              <span className="flex flex-col items-end gap-1">
-                <StageBadge stage={version.stage} />
-                {version.last_gate && <VerdictBadge verdict={version.last_gate} />}
-              </span>
-            </button>
+              </button>
+              {version.last_gate ? <VerdictBadge verdict={version.last_gate} /> : <span className="text-xs text-ink-muted">{t('no gate')}</span>}
+              <span className="min-w-[72px] text-xs text-ink-muted">{t(version.stage)}</span>
+              {canPromote && version.stage === 'candidate' && version.last_gate === 'PASS' && (
+                <Button size="sm" variant="primary" onClick={() => onChoose(version.number, 'production')}>
+                  {t('Promote')}
+                </Button>
+              )}
+            </div>
           </li>
         ))}
       </ul>
@@ -144,18 +260,78 @@ function VersionList({ versions, selected, onSelect }: { versions: Version[]; se
   );
 }
 
+/** The gate settings in four lines; Edit opens the full form below. */
+function GateSettingsSummary({ agent, onEdit, editing }: { agent: Agent; onEdit: () => void; editing: boolean }) {
+  const view = useGateSettings(agent.project, agent.slug);
+  const canEdit = useAccess()?.canIn('agent.update', agent.team, agent.project) ?? false;
+  const settings = view.data?.settings;
+  const threshold = Object.values(settings?.rates ?? {})[0];
+  const margin = settings?.margin ?? view.data?.suite_margin;
+  const rows: [string, string][] = [
+    [t('Suite'), view.data?.suite ?? '–'],
+    [t('Dataset'), view.data?.dataset ?? t('built-in')],
+    [t('Threshold'), threshold !== undefined ? String(threshold) : t('suite default')],
+    [t('Margin'), margin !== undefined && margin !== null ? String(margin) : t('suite default')],
+  ];
+  return (
+    <Card className="flex flex-col gap-2 px-5 py-[18px]">
+      <div className="flex items-center justify-between">
+        <h2 className="text-[15px] font-semibold text-strong">{t('Gate settings')}</h2>
+        {canEdit && (
+          <button type="button" onClick={onEdit} aria-expanded={editing} className="text-[13px] text-link hover:underline">
+            {editing ? t('Close') : t('Edit')}
+          </button>
+        )}
+      </div>
+      {view.isPending ? (
+        <Spinner />
+      ) : (
+        <dl className="flex flex-col gap-2">
+          {rows.map(([label, value]) => (
+            <div key={label} className="flex justify-between gap-3 text-[13px]">
+              <dt className="text-ink-muted">{label}</dt>
+              <dd className="truncate">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </Card>
+  );
+}
+
+/** The last decision on the production version (canvas: Decision note). */
+function DecisionCard({ version }: { version: Version }) {
+  const decision = version.decision;
+  return (
+    <Card className="flex flex-col gap-2 px-5 py-[18px]">
+      <h2 className="text-[15px] font-semibold text-strong">{t('Decision note · v')}{version.number}</h2>
+      {decision ? (
+        <>
+          <p className="text-[13px] leading-normal">{decision.reason || t('Moved to {0} without a note.', decision.stage)}</p>
+          <span className="text-xs text-ink-muted">
+            {decision.by ?? t('unknown')} · {formatDate(decision.at)}
+            {decision.override && <span className="ml-2 rounded-full bg-fail-bg px-2 py-0.5 text-[11px] text-fail">{t('admin override')}</span>}
+          </span>
+        </>
+      ) : (
+        <p className="text-[13px] text-ink-muted">{t('No stage change yet.')}</p>
+      )}
+    </Card>
+  );
+}
+
 /** The stage moves that the API allows (RegistryService.TRANSITIONS). */
 const MOVES: Record<Stage, { to: Stage; label: string; permission: string }[]> = {
   dev: [
-    { to: 'candidate', label: 'Make candidate', permission: 'version.stage_candidate' },
-    { to: 'retired', label: 'Retire', permission: 'version.retire' },
+    { to: 'candidate', label: t('Make candidate'), permission: 'version.stage_candidate' },
+    { to: 'retired', label: t('Retire'), permission: 'version.retire' },
   ],
   candidate: [
-    { to: 'production', label: 'Promote to production', permission: 'version.promote' },
-    { to: 'dev', label: 'Back to dev', permission: 'version.stage_candidate' },
-    { to: 'retired', label: 'Retire', permission: 'version.retire' },
+    { to: 'production', label: t('Promote to production'), permission: 'version.promote' },
+    { to: 'dev', label: t('Back to dev'), permission: 'version.stage_candidate' },
+    { to: 'retired', label: t('Retire'), permission: 'version.retire' },
   ],
-  production: [{ to: 'retired', label: 'Retire', permission: 'version.retire' }],
+  production: [{ to: 'retired', label: t('Retire'), permission: 'version.retire' }],
   retired: [],
 };
 
@@ -164,11 +340,13 @@ function VersionPanel({
   version,
   production,
   versions,
+  initialMove,
 }: {
   agent: Agent;
   version: Version;
   production: Version | undefined;
   versions: Version[];
+  initialMove: Stage | null;
 }) {
   const access = useAccess();
   const toast = useToast();
@@ -181,7 +359,7 @@ function VersionPanel({
   const [suite, setSuite] = useState('');
   // "production", a version number as text, or "none".
   const [baseline, setBaseline] = useState('production');
-  const [moving, setMoving] = useState<Stage | null>(null);
+  const [moving, setMoving] = useState<Stage | null>(initialMove);
   const [note, setNote] = useState('');
   const chosen = suite || own || (suites.data?.includes(agent.type) ? agent.type : suites.data?.[0]) || '';
 
@@ -204,7 +382,7 @@ function VersionPanel({
       { project: agent.project, agent: agent.slug, number: version.number, stage: to, reason: note.trim() },
       {
         onSuccess: () => {
-          toast(`v${version.number} is now ${to}.`, 'success');
+          toast(t('v{0} is now {1}.', version.number, to), 'success');
           setMoving(null);
           setNote('');
         },
@@ -252,23 +430,23 @@ function VersionPanel({
             }}
           >
             <TextAreaField
-              label={`Decision note for ${moving}`}
+              label={t('Decision note for {0}', moving)}
               rows={2}
               value={note}
               required={override}
               onChange={(event) => setNote(event.target.value)}
               hint={
                 override
-                  ? 'The latest gate is not PASS: only an admin can do this, and the note is required. It goes to the audit log.'
-                  : 'Why this change? Optional; kept with the version and in the audit log.'
+                  ? t('The latest gate is not PASS: only an admin can do this, and the note is required. It goes to the audit log.')
+                  : t('Why this change? Optional; kept with the version and in the audit log.')
               }
             />
             <div className="flex gap-2">
               <Button size="sm" type="submit" variant="primary" busy={stage.isPending}>
-                <Check aria-hidden className="size-4" /> Confirm
+                <Check aria-hidden className="size-4" /> {t('Confirm')}
               </Button>
               <Button size="sm" variant="ghost" onClick={() => setMoving(null)}>
-                <X aria-hidden className="size-4" /> Cancel
+                <X aria-hidden className="size-4" /> {t('Cancel')}
               </Button>
             </div>
           </form>
@@ -276,12 +454,12 @@ function VersionPanel({
         {version.decision && <DecisionLine decision={version.decision} />}
         <SpecDiff version={version} production={production} />
         <p className="text-xs text-ink-muted">
-          Created {formatDate(version.created_at)} by {version.created_by ?? 'unknown'} · content hash <Mono>{version.content_hash.slice(0, 12)}</Mono>
+          {t('Created')} {formatDate(version.created_at)} {t('by')} {version.created_by ?? t('unknown')} {t('· content hash')} <Mono>{version.content_hash.slice(0, 12)}</Mono>
         </p>
         {access?.canIn('gate.run', agent.team, agent.project) && (
-          <div className="flex flex-wrap items-end gap-3 border-t border-line pt-4">
+          <div id="run-gate" className="flex scroll-mt-24 flex-wrap items-end gap-3 border-t border-line pt-4">
             <div className="w-56">
-              <SelectField label="Suite" value={chosen} onChange={(event) => setSuite(event.target.value)}>
+              <SelectField label={t('Suite')} value={chosen} onChange={(event) => setSuite(event.target.value)}>
                 {(suites.data ?? []).map((name) => (
                   <option key={name} value={name}>
                     {name}
@@ -290,8 +468,8 @@ function VersionPanel({
               </SelectField>
             </div>
             <div className="w-56">
-              <SelectField label="Baseline" value={baseline} onChange={(event) => setBaseline(event.target.value)}>
-                <option value="production">Production version</option>
+              <SelectField label={t('Baseline')} value={baseline} onChange={(event) => setBaseline(event.target.value)}>
+                <option value="production">{t('Production version')}</option>
                 {versions
                   .filter((item) => item.number !== version.number)
                   .map((item) => (
@@ -299,21 +477,21 @@ function VersionPanel({
                       v{item.number} ({item.stage})
                     </option>
                   ))}
-                <option value="none">None: thresholds only</option>
+                <option value="none">{t('None: thresholds only')}</option>
               </SelectField>
             </div>
             <Button variant="primary" onClick={runGate} busy={start.isPending} disabled={!chosen}>
-              <Play aria-hidden className="size-4" /> Run gate
+              <Play aria-hidden className="size-4" /> {t('Run gate')}
             </Button>
             <p className="text-xs text-ink-muted">
-              {chosen === own && settings.data ? `Dataset ${settings.data.dataset} and the agent's gate settings. ` : ''}
+              {chosen === own && settings.data ? t('Dataset {0} and the agent\'s gate settings. ', settings.data.dataset) : ''}
               {baseline === 'none'
-                ? 'The gate checks thresholds only.'
+                ? t('The gate checks thresholds only.')
                 : baseline !== 'production'
-                  ? `Compares with v${baseline}.`
+                  ? t('Compares with v{0}.', baseline)
                   : production && production.number !== version.number
-                    ? `Compares with production v${production.number}.`
-                    : 'No other production version: the gate checks thresholds only.'}
+                    ? t('Compares with production v{0}.', production.number)
+                    : t('No other production version: the gate checks thresholds only.')}
             </p>
           </div>
         )}
@@ -326,8 +504,8 @@ function VersionPanel({
 function DecisionLine({ decision }: { decision: NonNullable<Version['decision']> }) {
   return (
     <p className="text-xs text-ink-soft">
-      Decision: <span className="text-ink">{decision.stage}</span> by {decision.by ?? 'unknown'} · {formatAgo(decision.at)}
-      {decision.override && <span className="ml-2 rounded-full bg-fail-bg px-2 py-0.5 text-[11px] text-fail">admin override</span>}
+      {t('Decision:')} <span className="text-ink">{t(decision.stage)}</span> {t('by')} {decision.by ?? t('unknown')} · {formatAgo(decision.at)}
+      {decision.override && <span className="ml-2 rounded-full bg-fail-bg px-2 py-0.5 text-[11px] text-fail">{t('admin override')}</span>}
       {decision.reason && <span className="mt-1 block text-ink-muted">“{decision.reason}”</span>}
     </p>
   );
@@ -337,25 +515,25 @@ function DecisionLine({ decision }: { decision: NonNullable<Version['decision']>
 function SpecDiff({ version, production }: { version: Version; production: Version | undefined }) {
   const compare = production && production.number !== version.number ? production : undefined;
   const rows: [string, (spec: Version['spec']) => string][] = [
-    ['Model', (spec) => spec.model],
-    ['Prompt', (spec) => `${spec.prompt.name}@${spec.prompt.version ?? '1'}`],
-    ['Template', (spec) => spec.prompt.template],
-    ['Params', (spec) => JSON.stringify(spec.params ?? {})],
-    ['Tools', (spec) => (spec.tools?.length ? `${spec.tools.length} tools` : 'none')],
-    ['Saved prompt', (spec) => (spec.prompt_ref ? `prompt version #${spec.prompt_ref}` : 'none')],
+    [t('Model'), (spec) => spec.model],
+    [t('Prompt'), (spec) => `${spec.prompt.name}@${spec.prompt.version ?? '1'}`],
+    [t('Template'), (spec) => spec.prompt.template],
+    [t('Params'), (spec) => JSON.stringify(spec.params ?? {})],
+    [t('Tools'), (spec) => (spec.tools?.length ? t('{0} tools', spec.tools.length) : t('none'))],
+    [t('Saved prompt'), (spec) => (spec.prompt_ref ? t('prompt version #{0}', spec.prompt_ref) : t('none'))],
     [
-      'Retrieval',
-      (spec) => (spec.rag ? `chunk ${spec.rag.chunk_size} / overlap ${spec.rag.chunk_overlap} · top ${spec.rag.top_k} · ${spec.rag.embedder}` : 'none'),
+      t('Retrieval'),
+      (spec) => (spec.rag ? t('chunk {0} / overlap {1} · top {2} · {3}', spec.rag.chunk_size, spec.rag.chunk_overlap, spec.rag.top_k, spec.rag.embedder) : t('none')),
     ],
-    ['Corpus', (spec) => (spec.corpus_ref ? `sha ${spec.corpus_ref.slice(0, 12)}` : 'none')],
-    ['Judge', (spec) => spec.judge ?? 'none'],
+    [t('Corpus'), (spec) => (spec.corpus_ref ? t('sha {0}', spec.corpus_ref.slice(0, 12)) : t('none'))],
+    [t('Judge'), (spec) => spec.judge ?? t('none')],
   ];
   return (
     <Table>
       <thead>
         <tr>
-          <Th>Part</Th>
-          {compare && <Th>v{compare.number} (production)</Th>}
+          <Th>{t('Part')}</Th>
+          {compare && <Th>v{compare.number} {t('(production)')}</Th>}
           <Th>v{version.number}</Th>
         </tr>
       </thead>
@@ -372,8 +550,8 @@ function SpecDiff({ version, production }: { version: Version; production: Versi
                 </Td>
               )}
               <Td>
-                <Mono className={cn('line-clamp-2 break-all', changed && 'text-primary-300')}>{value}</Mono>
-                {changed && <span className="ml-2 text-[11px] text-primary-300">changed</span>}
+                <Mono className={cn('line-clamp-2 break-all', changed && 'text-link')}>{value}</Mono>
+                {changed && <span className="ml-2 text-[11px] text-link">{t('changed')}</span>}
               </Td>
             </tr>
           );
@@ -387,7 +565,7 @@ function GateHistory({ agent, number }: { agent: Agent; number: number }) {
   const gates = useVersionGates(agent.project, agent.slug, number);
   return (
     <Card>
-      <CardHeader title={`Gate history of v${number}`} />
+      <CardHeader title={t('Gate history of v{0}', number)} />
       {gates.error ? (
         <div className="p-4">
           <ErrorState error={gates.error} />
@@ -395,15 +573,15 @@ function GateHistory({ agent, number }: { agent: Agent; number: number }) {
       ) : gates.isPending ? (
         <Spinner />
       ) : gates.data.length === 0 ? (
-        <EmptyState title="No gate runs for this version." />
+        <EmptyState title={t('No gate runs for this version.')} />
       ) : (
         <Table>
           <thead>
             <tr>
-              <Th>Run</Th>
-              <Th>vs baseline</Th>
-              <Th>Suite</Th>
-              <Th>Started by</Th>
+              <Th>{t('Run')}</Th>
+              <Th>{t('vs baseline')}</Th>
+              <Th>{t('Suite')}</Th>
+              <Th>{t('Started by')}</Th>
             </tr>
           </thead>
           <tbody>
@@ -412,9 +590,9 @@ function GateHistory({ agent, number }: { agent: Agent; number: number }) {
                 <Td>
                   <GateLink gate={gate} />
                 </Td>
-                <Td>{gate.baseline ? <Mono>{gate.baseline}</Mono> : <span className="text-ink-muted">none</span>}</Td>
+                <Td>{gate.baseline ? <Mono>{gate.baseline}</Mono> : <span className="text-ink-muted">{t('none')}</span>}</Td>
                 <Td>{gate.suite}</Td>
-                <Td>{gate.created_by ?? 'schedule'}</Td>
+                <Td>{gate.created_by ?? t('schedule')}</Td>
               </tr>
             ))}
           </tbody>

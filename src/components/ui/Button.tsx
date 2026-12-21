@@ -4,10 +4,10 @@ import { cn } from '../../lib/utils';
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-primary-600 text-white hover:bg-primary-500 disabled:bg-primary-900',
-  secondary: 'border border-line-strong bg-surface text-ink hover:bg-raised',
-  ghost: 'text-ink-soft hover:bg-raised hover:text-ink',
-  danger: 'border border-fail/40 bg-fail-bg text-fail hover:border-fail',
+  primary: 'bg-primary-600 font-semibold text-on-primary hover:brightness-110',
+  secondary: 'border border-line-strong bg-transparent text-ink hover:bg-raised',
+  ghost: 'text-ink-muted hover:bg-raised hover:text-ink',
+  danger: 'border border-fail-bar/50 bg-fail-bg text-fail hover:border-fail-bar',
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -16,6 +16,11 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   busy?: boolean;
 }
 
+export const BUTTON_BASE =
+  'inline-flex items-center justify-center gap-2 rounded-lg text-sm whitespace-nowrap transition disabled:cursor-not-allowed disabled:opacity-60';
+export const BUTTON_SIZES = { sm: 'min-h-8 px-3 text-[13px]', md: 'min-h-10 px-4' } as const;
+export const BUTTON_VARIANTS = VARIANTS;
+
 export function Button({ variant = 'secondary', size = 'md', busy = false, className, disabled, children, ...rest }: ButtonProps) {
   return (
     <button
@@ -23,12 +28,7 @@ export function Button({ variant = 'secondary', size = 'md', busy = false, class
       {...rest}
       disabled={disabled || busy}
       aria-busy={busy || undefined}
-      className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60',
-        size === 'sm' ? 'h-8 px-3 text-sm' : 'h-9 px-4 text-sm',
-        VARIANTS[variant],
-        className,
-      )}
+      className={cn(BUTTON_BASE, BUTTON_SIZES[size], VARIANTS[variant], className)}
     >
       {children}
     </button>

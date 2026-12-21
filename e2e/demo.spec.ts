@@ -3,7 +3,7 @@ import { DemoSession } from './DemoSession';
 import { GateRows } from './GateRows';
 
 /**
- * The demo script of llmops-platform/docs/demo.md, on a running stack with
+ * The demo script of evenbeam-platform/docs/demo.md, on a running stack with
  * the demo data (make demo). E2E_REAL=1 also checks the verdicts that only
  * a real llama3.2:3b gives: v1 FAIL, v2 PASS.
  */
@@ -39,8 +39,7 @@ test.describe('demo script', () => {
 
     await test.step('2. sign in and how to use', async () => {
       await session.signIn(ADMIN, ADMIN_PASSWORD);
-      // A new browser context: the first sign-in opened How to use.
-      expect(session.firstSignInShowedHelp).toBe(true);
+      // The first sign-in opens Fleet, not How to use; How to use is in the ? menu.
       // The checklist hides when all five steps are done (a stack used before).
       const fleet: { stage: string }[] = await (await page.request.get('/api/v1/fleet')).json();
       if (!fleet.some((entry) => entry.stage === 'production')) {
@@ -54,8 +53,9 @@ test.describe('demo script', () => {
 
     await test.step('3. team with a lead and a viewer, new agent and version', async () => {
       await session.open('Teams', 'Teams');
-      await expect(page.getByRole('cell', { name: 'lena', exact: true })).toBeVisible();
-      await expect(page.getByRole('cell', { name: 'vic', exact: true })).toBeVisible();
+      const members = page.getByRole('list', { name: /^Members of / });
+      await expect(members.getByText('lena', { exact: true }).first()).toBeVisible();
+      await expect(members.getByText('vic', { exact: true }).first()).toBeVisible();
       await session.open('Agents', 'Agents');
       await page.getByLabel('Project', { exact: true }).selectOption(TEAM);
       await page.getByLabel('Agent slug').fill(agent);
@@ -153,10 +153,10 @@ test.describe('demo script', () => {
 
     await test.step('5. datasets and prompts', async () => {
       await session.open('Datasets', 'Datasets');
-      await page.getByRole('tab', { name: 'Built-in' }).click();
+      await page.getByRole('button', { name: /^Built-in suites/ }).click();
       await expect(page.getByRole('cell', { name: 'chat@1' })).toBeVisible();
       await session.open('Prompts', 'Prompts');
-      await expect(page.getByRole('cell', { name: 'refund-answer' }).first()).toBeVisible();
+      await expect(page.getByRole('list', { name: 'Saved prompts' }).getByText('refund-answer').first()).toBeVisible();
     });
 
     await test.step('5b. a golden set: upload, fix a row, gate on the new version', async () => {

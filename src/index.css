@@ -5,40 +5,174 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-@theme {
-  --color-primary-50: #f5f3ff;
-  --color-primary-100: #ede9fe;
-  --color-primary-200: #ddd6fe;
-  --color-primary-300: #c4b5fd;
-  --color-primary-400: #a78bfa;
-  --color-primary-500: #8b5cf6;
-  --color-primary-600: #7c3aed;
-  --color-primary-700: #6d28d9;
-  --color-primary-800: #5b21b6;
-  --color-primary-900: #4c1d95;
-  --color-primary-950: #2e1065;
+/*
+ * Evenbeam theme. The dark theme is the default; [data-theme="light"] on
+ * <html> selects the light theme. Pages use only these names, so one set
+ * of variables changes every page.
+ */
+@theme inline {
+  --color-primary-50: var(--eb-primary-50);
+  --color-primary-100: var(--eb-primary-100);
+  --color-primary-200: var(--eb-primary-200);
+  --color-primary-300: var(--eb-primary-300);
+  --color-primary-400: var(--eb-primary-400);
+  --color-primary-500: var(--eb-primary-500);
+  --color-primary-600: var(--eb-primary-600);
+  --color-primary-700: var(--eb-primary-700);
+  --color-primary-800: var(--eb-primary-800);
+  --color-primary-900: var(--eb-primary-900);
+  --color-primary-950: var(--eb-primary-950);
 
-  /* Surfaces and text of the dark theme. */
-  --color-canvas: #0c0c0e;
-  --color-surface: #16161a;
-  --color-raised: #1d1d22;
-  --color-line: #26262c;
-  --color-line-strong: #3f3f46;
-  --color-ink: #ededf0;
-  --color-ink-soft: #d4d4d8;
-  --color-ink-muted: #a1a1aa;
+  --color-canvas: var(--eb-canvas);
+  --color-surface: var(--eb-surface);
+  --color-raised: var(--eb-raised);
+  --color-pop: var(--eb-pop);
+  --color-line: var(--eb-line);
+  --color-line-strong: var(--eb-line-strong);
+  --color-ink: var(--eb-text);
+  --color-ink-soft: var(--eb-text-soft);
+  --color-ink-muted: var(--eb-text-muted);
+  --color-on-primary: var(--eb-on-primary);
+  /* Canvas names: titles, links, inset wells, bar tracks, the chosen chip. */
+  --color-strong: var(--eb-strong);
+  --color-link: var(--eb-link);
+  --color-well: var(--eb-well);
+  --color-track: var(--eb-track);
+  --color-chip: var(--eb-chip);
+  --color-chip-ink: var(--eb-chip-ink);
+  --color-amber-soft: var(--eb-amber-soft);
+  --color-done: var(--eb-done);
+  --color-pass-bar: var(--eb-pass-bar);
+  --color-fail-bar: var(--eb-fail-bar);
+  --color-nd-bg: var(--eb-nd-bg);
+  --color-nd: var(--eb-nd);
 
   /* Verdict colours: also told by text and icon, never by colour alone. */
-  --color-pass-bg: #042f2e;
-  --color-pass: #5eead4;
-  --color-fail-bg: #431407;
-  --color-fail: #fdba74;
-  --color-run-bg: #1e1b4b;
-  --color-run: #c7d2fe;
-  --color-warn: #fbbf24;
+  --color-pass-bg: var(--eb-pass-bg);
+  --color-pass: var(--eb-pass);
+  --color-fail-bg: var(--eb-fail-bg);
+  --color-fail: var(--eb-fail);
+  --color-run-bg: var(--eb-run-bg);
+  --color-run: var(--eb-run);
+  --color-warn: var(--eb-warn);
+}
 
+@theme {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  /* Brand (docs/brand/tokens.css of the evenbeam repository) */
+  --eb-ink: #1e1b4b;
+  --eb-amber: #f59e0b;
+  --eb-amber-light: #fcd34d;
+  --eb-amber-text: #b45309;
+  --eb-bg-dark: #0b1220;
+
+  --eb-primary-50: #fffbeb;
+  --eb-primary-100: #fef3c7;
+  --eb-primary-200: #fde68a;
+  --eb-primary-300: #fcd34d;
+  --eb-primary-400: #fbbf24;
+  --eb-primary-500: #f59e0b;
+  --eb-primary-600: #f59e0b;
+  --eb-primary-700: #d97706;
+  --eb-primary-800: #92400e;
+  --eb-primary-900: #3b2a0a;
+  --eb-primary-950: #2a1e08;
+  --eb-on-primary: #1e1b4b;
+
+  --eb-canvas: #0b1220;
+  --eb-surface: rgb(17 26 46 / 0.88);
+  --eb-raised: #1a2540;
+  --eb-pop: #16213a;
+  --eb-line: #1e293b;
+  --eb-line-strong: #334155;
+  --eb-text: #e2e8f0;
+  --eb-text-soft: #cbd5e1;
+  --eb-text-muted: #94a3b8;
+  --eb-glass: rgb(15 23 42 / 0.78);
+
+  --eb-strong: #ffffff;
+  --eb-link: #fcd34d;
+  --eb-well: #0b1220;
+  --eb-track: #1e293b;
+  --eb-chip: #1e293b;
+  --eb-chip-ink: #ffffff;
+  --eb-amber-soft: #3b2a0a;
+  --eb-done: #4ade80;
+
+  --eb-pass-bg: #14532d;
+  --eb-pass: #bbf7d0;
+  --eb-pass-bar: #4ade80;
+  --eb-fail-bg: #7f1d1d;
+  --eb-fail: #fecaca;
+  --eb-fail-bar: #f87171;
+  --eb-nd-bg: #334155;
+  --eb-nd: #e2e8f0;
+  --eb-run-bg: #3b2a0a;
+  --eb-run: #fcd34d;
+  --eb-warn: #fbbf24;
+
+  --eb-aurora-1: rgb(99 102 241 / 0.55);
+  --eb-aurora-2: rgb(245 158 11 / 0.42);
+  --eb-aurora-3: rgb(20 184 166 / 0.32);
+  --eb-aurora-opacity: 0.8;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --eb-primary-50: #fffbeb;
+  --eb-primary-100: #78350f;
+  --eb-primary-200: #92400e;
+  --eb-primary-300: #b45309;
+  --eb-primary-400: #b45309;
+  --eb-primary-500: #d97706;
+  --eb-primary-600: #1e1b4b;
+  --eb-primary-700: #312e81;
+  --eb-primary-800: #fde68a;
+  --eb-primary-900: #fef3c7;
+  --eb-primary-950: #fffbeb;
+  --eb-on-primary: #ffffff;
+
+  --eb-canvas: #f8fafc;
+  --eb-surface: rgb(255 255 255 / 0.9);
+  --eb-raised: #f1f5f9;
+  --eb-pop: #ffffff;
+  --eb-line: #e2e8f0;
+  --eb-line-strong: #cbd5e1;
+  --eb-text: #0f172a;
+  --eb-text-soft: #1e293b;
+  --eb-text-muted: #475569;
+  --eb-glass: rgb(255 255 255 / 0.8);
+
+  --eb-strong: #1e1b4b;
+  --eb-link: #1e1b4b;
+  --eb-well: #f1f5f9;
+  --eb-track: #e2e8f0;
+  --eb-chip: #fef3c7;
+  --eb-chip-ink: #1e1b4b;
+  --eb-amber-soft: #fef3c7;
+  --eb-done: #16a34a;
+
+  --eb-pass-bg: #dcfce7;
+  --eb-pass: #166534;
+  --eb-pass-bar: #16a34a;
+  --eb-fail-bg: #fee2e2;
+  --eb-fail: #991b1b;
+  --eb-fail-bar: #dc2626;
+  --eb-nd-bg: #e2e8f0;
+  --eb-nd: #334155;
+  --eb-run-bg: #fef3c7;
+  --eb-run: #92400e;
+  --eb-warn: #b45309;
+
+  --eb-aurora-1: rgb(129 140 248 / 0.45);
+  --eb-aurora-2: rgb(251 191 36 / 0.45);
+  --eb-aurora-3: rgb(45 212 191 / 0.32);
+  --eb-aurora-opacity: 0.7;
 }
 
 @layer base {
@@ -48,4 +182,98 @@
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-primary-400;
   }
+}
+
+/* The aurora behind every signed-in page: two slow, blurred colour bands. */
+@keyframes eb-aurora {
+  0%, 100% { transform: translateX(-6%) rotate(-4deg); }
+  50% { transform: translateX(6%) rotate(3deg); }
+}
+@keyframes eb-aurora-2 {
+  0%, 100% { transform: translateX(5%) rotate(3deg); }
+  50% { transform: translateX(-5%) rotate(-2deg); }
+}
+/* Popovers of the ? help: grow from the icon. */
+@keyframes eb-pop {
+  from { opacity: 0; transform: translateY(-4px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes eb-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+@keyframes eb-drift {
+  from { background-position: 0 0; }
+  to { background-position: 48px 48px; }
+}
+@keyframes eb-beam {
+  from { transform: translateX(-40%); }
+  to { transform: translateX(140%); }
+}
+@keyframes eb-rise {
+  from { transform: translateY(0); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  to { transform: translateY(-900px); opacity: 0; }
+}
+@keyframes eb-float {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(40px, -30px) scale(1.12); }
+}
+
+@utility eb-pop {
+  animation: eb-pop 160ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eb-motion,
+  .eb-pop {
+    animation: none !important;
+  }
+}
+
+/* Tables read as a list of cards: each row is a rounded box with a gap. */
+.eb-rows {
+  border-collapse: separate;
+  border-spacing: 0 6px;
+}
+.eb-rows > tbody > tr > td {
+  background: var(--eb-raised);
+  background: color-mix(in srgb, var(--eb-raised) 55%, transparent);
+  border-block: 1px solid var(--eb-line);
+  transition: background-color 120ms ease-out;
+}
+.eb-rows > tbody > tr > td:first-child {
+  border-left: 1px solid var(--eb-line);
+  border-radius: 12px 0 0 12px;
+}
+.eb-rows > tbody > tr > td:last-child {
+  border-right: 1px solid var(--eb-line);
+  border-radius: 0 12px 12px 0;
+}
+.eb-rows > tbody > tr > td:only-child {
+  border-radius: 12px;
+}
+.eb-rows > tbody > tr:hover > td {
+  background: var(--eb-raised);
+}
+
+/* A running figure: the bar slides back and forth (canvas: eb-slide). */
+@keyframes eb-slide {
+  from { transform: translateX(-18px); }
+  to { transform: translateX(0); }
+}
+@utility eb-slide {
+  animation: eb-slide 1.6s ease-in-out infinite alternate;
+}
+/* Cards come in with a short rise when a page opens. */
+@keyframes eb-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@utility eb-enter {
+  animation: eb-enter 320ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .eb-slide, .eb-enter { animation: none; }
 }

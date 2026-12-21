@@ -11,7 +11,7 @@
 FROM node:20-slim AS builder
 WORKDIR /app
 COPY package.json ./
-# Intentionally not copying package-lock.json -- see LLMOpsUI/.gitignore for
+# Intentionally not copying package-lock.json -- see .gitignore for
 # why it isn't committed (a lockfile generated on a different host OS can
 # still lock the wrong platform variant for other optional deps).
 RUN npm install

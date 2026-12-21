@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { MainNav } from './MainNav';
 import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,7 +19,7 @@ const ADMIN_PASSWORD = process.env.E2E_PASSWORD ?? '';
 const DEMO_PASSWORD = process.env.E2E_DEMO_PASSWORD ?? 'demo-password-1';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const OUT = process.env.E2E_CLIP_DIR ?? path.resolve(HERE, '../../media/clips');
-const TRACES = process.env.E2E_CLIP_TRACES ?? path.resolve(HERE, '../../llmops-platform/docs/samples/langfuse-traces.json');
+const TRACES = process.env.E2E_CLIP_TRACES ?? path.resolve(HERE, '../../evenbeam-platform/docs/samples/langfuse-traces.json');
 const LAB_TIMEOUT_MS = Number(process.env.E2E_LAB_TIMEOUT_S ?? 300) * 1000;
 const MODEL = process.env.E2E_MODEL ?? 'llama3.2:3b';
 const TEAM = 'support';
@@ -123,7 +124,7 @@ class Director {
   }
 
   async nav(link: string): Promise<void> {
-    await this.click(this.page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: link, exact: true }));
+    await this.click(await new MainNav(this.page).link(link));
   }
 }
 
@@ -169,7 +170,7 @@ test.describe('promo clips', () => {
     await page.goto(`/fleet?project=${TEAM}`);
     await expect(page.getByRole('heading', { level: 1, name: 'Fleet' })).toBeVisible();
     await act.pause(1500);
-    await act.point(page.getByRole('row').filter({ hasText: 'refund-bot' }).first());
+    await act.point(page.getByRole('listitem').filter({ hasText: 'refund-bot' }).first());
     await act.pause(1500);
     await act.scroll(600);
   });

@@ -4,6 +4,7 @@ import type { GateRun } from '../api/types';
 import { Card, CardHeader, EmptyState, ErrorState, Mono, PageHeader, Spinner, Table, Td, Th, VerdictBadge } from '../components/ui';
 import { Page } from '../layout/AppShell';
 import { CompareTable } from '../runs/CompareTable';
+import { t } from '../i18n';
 
 function show(value: unknown): string {
   return value === undefined || value === null ? '—' : typeof value === 'string' ? value : JSON.stringify(value);
@@ -13,11 +14,11 @@ function GateCard({ gate, side }: { gate: GateRun; side: string }) {
   return (
     <Card className="p-4">
       <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">{side}</p>
-      <Link to={`/gates/${gate.id}`} className="mt-1 block font-mono text-ink hover:text-primary-300">
+      <Link to={`/gates/${gate.id}`} className="mt-1 block font-mono text-ink hover:text-link">
         {gate.version}
       </Link>
       <p className="mt-1 flex items-center gap-2 text-xs text-ink-muted">
-        Gate #{gate.id} · {gate.suite} · vs {gate.baseline ?? 'none'} <VerdictBadge verdict={gate.verdict} />
+        {t('Gate #')}{gate.id} · {gate.suite} {t('· vs')} {gate.baseline ?? t('none')} <VerdictBadge verdict={gate.verdict} />
       </p>
     </Card>
   );
@@ -32,14 +33,14 @@ export function GateComparePage() {
   return (
     <Page>
       <PageHeader
-        title="Compare gates"
-        description="The version specs that differ, then the results of the two gate runs. A is the first gate, B the second."
+        title={t('Compare gates')}
+        description={t('The version specs that differ, then the results of the two gate runs. A is the first gate, B the second.')}
       />
       {!a || !b ? (
         <Card>
-          <EmptyState title="Choose two versions on the page of an agent.">
-            <Link to="/agents" className="text-primary-300">
-              Open Agents
+          <EmptyState title={t('Choose two versions on the page of an agent.')}>
+            <Link to="/agents" className="text-link">
+              {t('Open Agents')}
             </Link>
           </EmptyState>
         </Card>
@@ -59,14 +60,14 @@ export function GateComparePage() {
             <GateCard gate={comparison.data.b} side="B" />
           </div>
           <Card>
-            <CardHeader title={`Spec fields that differ (${comparison.data.spec.length})`} />
+            <CardHeader title={t('Spec fields that differ ({0})', comparison.data.spec.length)} />
             {comparison.data.spec.length === 0 ? (
-              <EmptyState title="The versions have the same spec." />
+              <EmptyState title={t('The versions have the same spec.')} />
             ) : (
               <Table>
                 <thead>
                   <tr>
-                    <Th>Field</Th>
+                    <Th>{t('Field')}</Th>
                     <Th>A</Th>
                     <Th>B</Th>
                   </tr>
@@ -90,9 +91,9 @@ export function GateComparePage() {
             )}
           </Card>
           <Card>
-            <CardHeader title="Results" />
+            <CardHeader title={t('Results')} />
             {comparison.data.metrics.length === 0 ? (
-              <EmptyState title="The gates have no numbers to compare." />
+              <EmptyState title={t('The gates have no numbers to compare.')} />
             ) : (
               <CompareTable metrics={comparison.data.metrics} labelA={`A · ${comparison.data.a.version}`} labelB={`B · ${comparison.data.b.version}`} />
             )}

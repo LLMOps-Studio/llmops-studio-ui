@@ -7,12 +7,13 @@ import { keys, useAsset, useAssets, usePrompt, usePrompts } from '../api/queries
 import type { Agent, AgentType, Project, PromptVersion, VersionSpec } from '../api/types';
 import { Button, Card, CardHeader, ErrorState, SelectField, TextAreaField, TextField, useToast } from '../components/ui';
 import { ModelSelect } from '../labs/ModelSelect';
+import { t } from '../i18n';
 
 const TYPES: { value: AgentType; label: string }[] = [
-  { value: 'chat', label: 'chat · gate suite "chat"' },
-  { value: 'extraction', label: 'extraction · gate suite "extraction"' },
-  { value: 'rag', label: 'rag · gate suite "rag"' },
-  { value: 'code', label: 'code · gate suite "code" (review lab)' },
+  { value: 'chat', label: t('chat · gate suite "chat"') },
+  { value: 'extraction', label: t('extraction · gate suite "extraction"') },
+  { value: 'rag', label: t('rag · gate suite "rag"') },
+  { value: 'code', label: t('code · gate suite "code" (review lab)') },
 ];
 
 /** Registers an agent in a project where the user may: the selected project first. */
@@ -27,7 +28,7 @@ export function RegisterAgent({ projects }: { projects: Project[] }) {
   const create = useMutation({
     mutationFn: async () => (await api.POST('/api/v1/agents', { params: { query: { project } }, body: { slug, type, description, on_call: '' } })).data!,
     onSuccess: (agent) => {
-      toast(`Agent ${agent.project}/${agent.slug} registered. Next: add a version.`, 'success');
+      toast(t('Agent {0}/{1} registered. Next: add a version.', agent.project, agent.slug), 'success');
       void queryClient.invalidateQueries({ queryKey: keys.agents });
       navigate(`/agents/${agent.project}/${agent.slug}`);
     },
@@ -38,27 +39,27 @@ export function RegisterAgent({ projects }: { projects: Project[] }) {
   };
   return (
     <Card className="mb-6">
-      <CardHeader title="Register an agent" />
+      <CardHeader title={t('Register an agent')} />
       <form onSubmit={submit} className="grid gap-4 p-4 md:grid-cols-[10rem_12rem_16rem_1fr_auto] md:items-start">
-        <SelectField label="Project" value={project} onChange={(event) => setProject(event.target.value)}>
+        <SelectField label={t('Project')} value={project} onChange={(event) => setProject(event.target.value)}>
           {projects.map((item) => (
             <option key={item.slug} value={item.slug}>
               {item.name}
             </option>
           ))}
         </SelectField>
-        <TextField label="Agent slug" required pattern="[a-z0-9][a-z0-9-]*" value={slug} onChange={(event) => setSlug(event.target.value)} />
-        <SelectField label="Type" value={type} onChange={(event) => setType(event.target.value as AgentType)} hint="The type picks the gate suite.">
+        <TextField label={t('Agent slug')} required pattern="[a-z0-9][a-z0-9-]*" value={slug} onChange={(event) => setSlug(event.target.value)} />
+        <SelectField label={t('Type')} value={type} onChange={(event) => setType(event.target.value as AgentType)} hint={t('The type picks the gate suite.')}>
           {TYPES.map((item) => (
             <option key={item.value} value={item.value}>
               {item.label}
             </option>
           ))}
         </SelectField>
-        <TextField label="Description" value={description} onChange={(event) => setDescription(event.target.value)} />
+        <TextField label={t('Description')} value={description} onChange={(event) => setDescription(event.target.value)} />
         <div className="md:pt-[26px]">
           <Button type="submit" variant="primary" busy={create.isPending} disabled={!project}>
-            <Plus aria-hidden className="size-4" /> Register
+            <Plus aria-hidden className="size-4" /> {t('Register')}
           </Button>
         </div>
       </form>
@@ -136,7 +137,7 @@ export function NewVersion({ agent, draft, onCreated }: { agent: Agent; draft?: 
         })
       ).data!,
     onSuccess: (version) => {
-      toast(version.created ? `${version.ref} created.` : `Same spec as ${version.ref}: no new version.`, 'success');
+      toast(version.created ? t('{0} created.', version.ref) : t('Same spec as {0}: no new version.', version.ref), 'success');
       void queryClient.invalidateQueries({ queryKey: keys.versions(agent.project, agent.slug) });
       void queryClient.invalidateQueries({ queryKey: keys.fleet });
       onCreated(version.number);
@@ -148,17 +149,17 @@ export function NewVersion({ agent, draft, onCreated }: { agent: Agent; draft?: 
   };
   return (
     <Card>
-      <CardHeader title="New version" />
+      <CardHeader title={t('New version')} />
       <form onSubmit={submit} className="space-y-4 p-4">
         {Boolean(saved.data?.length) && (
           <div className="grid gap-4 sm:grid-cols-3">
             <SelectField
-              label="Saved prompt"
+              label={t('Saved prompt')}
               value={savedId ?? ''}
               onChange={(event) => pickPrompt(event.target.value)}
-              hint="Fills the prompt fields from the Prompts page. The version keeps a link to it while the text is the same."
+              hint={t('Fills the prompt fields from the Prompts page. The version keeps a link to it while the text is the same.')}
             >
-              <option value="">(write the prompt here)</option>
+              <option value="">{t('(write the prompt here)')}</option>
               {saved.data?.map((prompt) => (
                 <option key={prompt.id} value={prompt.id}>
                   {prompt.name}
@@ -166,7 +167,7 @@ export function NewVersion({ agent, draft, onCreated }: { agent: Agent; draft?: 
               ))}
             </SelectField>
             {savedDetail.data && (
-              <SelectField label="Saved version" value={promptVersion} onChange={(event) => pickVersion(event.target.value)}>
+              <SelectField label={t('Saved version')} value={promptVersion} onChange={(event) => pickVersion(event.target.value)}>
                 {savedDetail.data.history.map((version) => (
                   <option key={version.number} value={version.number}>
                     v{version.number}
@@ -179,34 +180,34 @@ export function NewVersion({ agent, draft, onCreated }: { agent: Agent; draft?: 
         )}
         <div className="grid gap-4 sm:grid-cols-3">
           <ModelSelect value={model} onChange={setModel} />
-          <TextField label="Prompt name" required value={name} onChange={(event) => setName(event.target.value)} />
-          <TextField label="Prompt version" required value={promptVersion} onChange={(event) => setPromptVersion(event.target.value)} />
+          <TextField label={t('Prompt name')} required value={name} onChange={(event) => setName(event.target.value)} />
+          <TextField label={t('Prompt version')} required value={promptVersion} onChange={(event) => setPromptVersion(event.target.value)} />
         </div>
-        <TextAreaField label="System prompt" rows={4} value={system} onChange={(event) => setSystem(event.target.value)} />
+        <TextAreaField label={t('System prompt')} rows={4} value={system} onChange={(event) => setSystem(event.target.value)} />
         <TextAreaField
-          label="Template"
+          label={t('Template')}
           rows={2}
           value={template}
           onChange={(event) => setTemplate(event.target.value)}
-          hint="Placeholders take the dataset fields of the suite, e.g. {question} for the chat suite."
+          hint={t('Placeholders take the dataset fields of the suite, e.g. {question} for the chat suite.')}
         />
         {showRag && (
           <fieldset className="space-y-4 rounded-lg border border-line p-4">
-            <legend className="px-1 text-xs font-medium text-ink-soft">Retrieval</legend>
+            <legend className="px-1 text-xs font-medium text-ink-soft">{t('Retrieval')}</legend>
             <div className="grid gap-4 sm:grid-cols-3">
-              <TextField label="Chunk size" type="number" min={1} value={chunkSize} onChange={(event) => setChunkSize(event.target.value)} />
-              <TextField label="Chunk overlap" type="number" min={0} value={chunkOverlap} onChange={(event) => setChunkOverlap(event.target.value)} />
-              <TextField label="Top k" type="number" min={1} value={topK} onChange={(event) => setTopK(event.target.value)} hint="The RAG lab uses 2." />
+              <TextField label={t('Chunk size')} type="number" min={1} value={chunkSize} onChange={(event) => setChunkSize(event.target.value)} />
+              <TextField label={t('Chunk overlap')} type="number" min={0} value={chunkOverlap} onChange={(event) => setChunkOverlap(event.target.value)} />
+              <TextField label={t('Top k')} type="number" min={1} value={topK} onChange={(event) => setTopK(event.target.value)} hint={t('The RAG lab uses 2.')} />
             </div>
             <CorpusRefSelect project={agent.project} value={corpusRef} onChange={setCorpusRef} />
           </fieldset>
         )}
         <div className="max-w-sm">
-          <ModelSelect value={judge} onChange={setJudge} label="Judge model (optional)" />
+          <ModelSelect value={judge} onChange={setJudge} label={t('Judge model (optional)')} />
         </div>
         {create.error && <ErrorState error={create.error} />}
         <Button type="submit" variant="primary" busy={create.isPending} disabled={!model || !template.trim()}>
-          <Plus aria-hidden className="size-4" /> Create version
+          <Plus aria-hidden className="size-4" /> {t('Create version')}
         </Button>
       </form>
     </Card>
@@ -219,12 +220,12 @@ function CorpusRefSelect({ project, value, onChange }: { project: string; value:
   const [id, setId] = useState<number | null>(null);
   const detail = useAsset(id);
   if (!corpora.data?.length) {
-    return <p className="text-xs text-ink-muted">No corpus uploaded. Upload one on the Datasets page to link it to the version.</p>;
+    return <p className="text-xs text-ink-muted">{t('No corpus uploaded. Upload one on the Datasets page to link it to the version.')}</p>;
   }
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <SelectField label="Corpus" value={id ?? ''} onChange={(event) => setId(event.target.value ? Number(event.target.value) : null)}>
-        <option value="">{value ? `sha ${value.slice(0, 12)}` : 'None'}</option>
+      <SelectField label={t('Corpus')} value={id ?? ''} onChange={(event) => setId(event.target.value ? Number(event.target.value) : null)}>
+        <option value="">{value ? t('sha {0}', value.slice(0, 12)) : t('None')}</option>
         {corpora.data.map((asset) => (
           <option key={asset.id} value={asset.id}>
             {asset.name}
@@ -232,8 +233,8 @@ function CorpusRefSelect({ project, value, onChange }: { project: string; value:
         ))}
       </SelectField>
       {detail.data && (
-        <SelectField label="Corpus version" value={value} onChange={(event) => onChange(event.target.value)}>
-          <option value="">Choose…</option>
+        <SelectField label={t('Corpus version')} value={value} onChange={(event) => onChange(event.target.value)}>
+          <option value="">{t('Choose…')}</option>
           {detail.data.history.map((version) => (
             <option key={version.number} value={version.sha256}>
               v{version.number} · {version.media_type} · {version.sha256.slice(0, 8)}

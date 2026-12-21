@@ -11,12 +11,13 @@ import { LabShell, type LabInfo } from './LabShell';
 import { ModelSelect } from './ModelSelect';
 import { SchemaChecker } from './schemaCheck';
 import type { Extraction, FieldType, ProbeReport, SchemaField } from './types';
+import { t } from '../i18n';
 
 const lab = LABS.schema;
 
 export const SCHEMA_LAB: LabInfo = {
-  title: 'Schema lab',
-  description: 'Extracts structured data against a schema you build, enums included. The empty-input probe shows whether the model refuses or invents data.',
+  title: t('Schema lab'),
+  description: t('Extracts structured data against a schema you build, enums included. The empty-input probe shows whether the model refuses or invents data.'),
   node: 'schema_extract',
   standalone: 'schema',
   api: lab,
@@ -30,9 +31,9 @@ interface FieldRow extends SchemaField {
 }
 
 const START: FieldRow[] = [
-  { id: 1, name: 'customer', type: 'string', description: 'Full name of the customer', required: true, allowed: '' },
-  { id: 2, name: 'priority', type: 'enum', description: 'How urgent the ticket is', required: true, allowed: 'low, medium, high' },
-  { id: 3, name: 'order_id', type: 'string', description: 'Order number, e.g. ORD-12345', required: true, allowed: '' },
+  { id: 1, name: 'customer', type: 'string', description: t('Full name of the customer'), required: true, allowed: '' },
+  { id: 2, name: 'priority', type: 'enum', description: t('How urgent the ticket is'), required: true, allowed: 'low, medium, high' },
+  { id: 3, name: 'order_id', type: 'string', description: t('Order number, e.g. ORD-12345'), required: true, allowed: '' },
 ];
 
 const TICKET = 'Hi, this is Dana Kim. Order ORD-88213 arrived broken and I need a replacement this week.';
@@ -69,15 +70,15 @@ export function SchemaLab() {
     <LabShell info={SCHEMA_LAB}>
       <div className="grid gap-6 xl:grid-cols-2">
         <Card>
-          <CardHeader title="Output schema" />
+          <CardHeader title={t('Output schema')} />
           <Table>
             <thead>
               <tr>
-                <Th>Field</Th>
-                <Th>Type</Th>
-                <Th>Allowed values</Th>
+                <Th>{t('Field')}</Th>
+                <Th>{t('Type')}</Th>
+                <Th>{t('Allowed values')}</Th>
                 <Th>
-                  <span className="sr-only">Remove</span>
+                  <span className="sr-only">{t('Remove')}</span>
                 </Th>
               </tr>
             </thead>
@@ -85,10 +86,10 @@ export function SchemaLab() {
               {fields.map((row) => (
                 <tr key={row.id}>
                   <Td>
-                    <input aria-label="Field name" value={row.name} onChange={(event) => update(row.id, { name: event.target.value })} className="w-full rounded border border-line bg-canvas px-2 py-1 font-mono text-xs" />
+                    <input aria-label={t('Field name')} value={row.name} onChange={(event) => update(row.id, { name: event.target.value })} className="w-full rounded border border-line bg-canvas px-2 py-1 font-mono text-xs" />
                   </Td>
                   <Td>
-                    <select aria-label="Field type" value={row.type} onChange={(event) => update(row.id, { type: event.target.value as FieldType })} className="rounded border border-line bg-canvas px-2 py-1 text-xs">
+                    <select aria-label={t('Field type')} value={row.type} onChange={(event) => update(row.id, { type: event.target.value as FieldType })} className="rounded border border-line bg-canvas px-2 py-1 text-xs">
                       {TYPES.map((type) => (
                         <option key={type}>{type}</option>
                       ))}
@@ -96,7 +97,7 @@ export function SchemaLab() {
                   </Td>
                   <Td>
                     <input
-                      aria-label="Allowed values"
+                      aria-label={t('Allowed values')}
                       disabled={row.type !== 'enum'}
                       placeholder={row.type === 'enum' ? 'a, b, c' : '—'}
                       value={row.type === 'enum' ? row.allowed : ''}
@@ -105,7 +106,7 @@ export function SchemaLab() {
                     />
                   </Td>
                   <Td>
-                    <Button variant="ghost" size="sm" aria-label={`Remove ${row.name || 'field'}`} disabled={fields.length === 1} onClick={() => setFields((rows) => rows.filter((item) => item.id !== row.id))}>
+                    <Button variant="ghost" size="sm" aria-label={t('Remove {0}', row.name || 'field')} disabled={fields.length === 1} onClick={() => setFields((rows) => rows.filter((item) => item.id !== row.id))}>
                       <Trash2 aria-hidden className="size-4" />
                     </Button>
                   </Td>
@@ -118,22 +119,22 @@ export function SchemaLab() {
               size="sm"
               onClick={() => setFields((rows) => [...rows, { id: Math.max(...rows.map((row) => row.id)) + 1, name: '', type: 'string', description: '', required: true, allowed: '' }])}
             >
-              <Plus aria-hidden className="size-4" /> Add field
+              <Plus aria-hidden className="size-4" /> {t('Add field')}
             </Button>
-            {invalid && <p className="text-xs text-fail">Names must be unique identifiers; an enum needs allowed values.</p>}
+            {invalid && <p className="text-xs text-fail">{t('Names must be unique identifiers; an enum needs allowed values.')}</p>}
           </div>
         </Card>
         <Card>
-          <CardHeader title="Input" />
+          <CardHeader title={t('Input')} />
           <div className="space-y-4 p-4">
-            <TextAreaField label="Input text" rows={5} value={text} onChange={(event) => setText(event.target.value)} />
+            <TextAreaField label={t('Input text')} rows={5} value={text} onChange={(event) => setText(event.target.value)} />
             <ModelSelect value={model} onChange={setModel} />
             <div className="flex flex-wrap gap-2">
               <Button variant="primary" onClick={() => extract.mutate()} busy={extract.isPending} disabled={invalid || !text.trim()}>
-                <Sparkles aria-hidden className="size-4" /> Extract
+                <Sparkles aria-hidden className="size-4" /> {t('Extract')}
               </Button>
               <Button onClick={() => probe.mutate()} busy={probe.isPending} disabled={invalid}>
-                <ShieldQuestion aria-hidden className="size-4" /> Empty-input probe
+                <ShieldQuestion aria-hidden className="size-4" /> {t('Empty-input probe')}
               </Button>
             </div>
             {extract.error && <ErrorState error={extract.error} />}
@@ -144,16 +145,16 @@ export function SchemaLab() {
       {extract.data && check && (
         <>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Kpi label="JSON valid" value={<Verdict ok />} hint="The lab parsed and validated the answer." />
+            <Kpi label={t('JSON valid')} value={<Verdict ok />} hint={t('The lab parsed and validated the answer.')} />
             <Kpi
-              label="Schema valid"
+              label={t('Schema valid')}
               value={<Verdict ok={check.wrong.length === 0} />}
-              hint={check.wrong.length ? `Wrong or missing: ${check.wrong.join(', ')}` : `${check.present} / ${check.total} fields`}
+              hint={check.wrong.length ? t('Wrong or missing: {0}', check.wrong.join(', ')) : t('{0} / {1} fields', check.present, check.total)}
             />
-            <Kpi label="Latency" value={formatSeconds(extract.data.latency_s)} hint={`single call · ${extract.data.model}`} />
+            <Kpi label={t('Latency')} value={formatSeconds(extract.data.latency_s)} hint={t('single call · {0}', extract.data.model)} />
           </div>
           <Card>
-            <CardHeader title="Extracted output" />
+            <CardHeader title={t('Extracted output')} />
             <pre className="overflow-x-auto p-4 font-mono text-xs text-ink">{JSON.stringify(extract.data.extracted_data, null, 2)}</pre>
           </Card>
         </>
@@ -166,14 +167,14 @@ export function SchemaLab() {
 }
 
 function Verdict({ ok }: { ok: boolean }) {
-  return ok ? <CheckCircle2 aria-label="yes" className="size-6 text-pass" /> : <XCircle aria-label="no" className="size-6 text-fail" />;
+  return ok ? <CheckCircle2 aria-label={t('yes')} className="size-6 text-pass" /> : <XCircle aria-label={t('no')} className="size-6 text-fail" />;
 }
 
 function ProbeCard({ report }: { report: ProbeReport }) {
   return (
     <Card>
       <CardHeader
-        title="Empty-input probe"
+        title={t('Empty-input probe')}
         actions={
           <span className="text-xs text-ink-muted">
             <Term name="n">n</Term> = {report.n} · <Mono>{report.model}</Mono>
@@ -181,16 +182,16 @@ function ProbeCard({ report }: { report: ProbeReport }) {
         }
       />
       <p className="px-4 pt-3 text-sm text-ink-soft">
-        Refusal rate{' '}
+        {t('Refusal rate')}{' '}
         <strong className={cn(report.ci_lower >= 0.9 ? 'text-pass' : 'text-fail')}>{rateWithInterval(report.refusal_rate, report.ci_lower, report.ci_upper)}</strong>{' '}
-        (<Term name="wilson">Wilson 95%</Term>). Inputs with no data must give empty fields; an invented value is a failure.
+        (<Term name="wilson">{t('Wilson 95%')}</Term>{t('). Inputs with no data must give empty fields; an invented value is a failure.')}
       </p>
       <Table>
         <thead>
           <tr>
-            <Th>Input</Th>
-            <Th>Outcome</Th>
-            <Th>Output</Th>
+            <Th>{t('Input')}</Th>
+            <Th>{t('Outcome')}</Th>
+            <Th>{t('Output')}</Th>
           </tr>
         </thead>
         <tbody>
@@ -199,7 +200,7 @@ function ProbeCard({ report }: { report: ProbeReport }) {
               <Td>
                 <Mono>{JSON.stringify(sample.input)}</Mono>
               </Td>
-              <Td className={sample.outcome === 'refused' ? 'text-pass' : 'text-fail'}>{sample.outcome === 'refused' ? 'refused' : 'invents data'}</Td>
+              <Td className={sample.outcome === 'refused' ? 'text-pass' : 'text-fail'}>{sample.outcome === 'refused' ? t('refused') : t('invents data')}</Td>
               <Td>
                 <Mono className="text-xs">{sample.error ?? JSON.stringify(sample.output)}</Mono>
               </Td>

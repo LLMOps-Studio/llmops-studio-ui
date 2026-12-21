@@ -3,6 +3,7 @@ import { usePromptDiff } from '../api/queries';
 import type { PromptDetail } from '../api/types';
 import { Card, CardHeader, EmptyState, ErrorState, SelectField, Spinner } from '../components/ui';
 import { cn } from '../lib/utils';
+import { t } from '../i18n';
 
 /** Line diff of the system text and the template of two versions. */
 export function PromptDiffCard({ prompt }: { prompt: PromptDetail }) {
@@ -15,16 +16,16 @@ export function PromptDiffCard({ prompt }: { prompt: PromptDetail }) {
   return (
     <Card>
       <CardHeader
-        title={`Diff v${base} → v${head}`}
+        title={t('Diff v{0} → v{1}', base, head)}
         actions={
           <div className="flex gap-2">
-            <VersionSelect label="Base" numbers={numbers} value={base} onChange={setBase} />
-            <VersionSelect label="Head" numbers={numbers} value={head} onChange={setHead} />
+            <VersionSelect label={t('Base')} numbers={numbers} value={base} onChange={setBase} />
+            <VersionSelect label={t('Head')} numbers={numbers} value={head} onChange={setHead} />
           </div>
         }
       />
       {base === head ? (
-        <EmptyState title="Choose two different versions." />
+        <EmptyState title={t('Choose two different versions.')} />
       ) : diff.error ? (
         <div className="p-4">
           <ErrorState error={diff.error} />
@@ -33,8 +34,8 @@ export function PromptDiffCard({ prompt }: { prompt: PromptDetail }) {
         <Spinner />
       ) : (
         <div className="space-y-3 p-4">
-          {diff.data.system.length > 0 && <DiffBlock title="System" lines={diff.data.system} />}
-          <DiffBlock title="Template" lines={diff.data.template} />
+          {diff.data.system.length > 0 && <DiffBlock title={t('System')} lines={diff.data.system} />}
+          <DiffBlock title={t('Template')} lines={diff.data.template} />
         </div>
       )}
     </Card>

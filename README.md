@@ -1,6 +1,15 @@
-# LLMOps Studio UI
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/evenbeam/evenbeam/main/docs/brand/evenbeam-logo-dark.svg">
+    <img alt="Evenbeam" src="https://raw.githubusercontent.com/evenbeam/evenbeam/main/docs/brand/evenbeam-logo.svg" height="48">
+  </picture>
+</p>
 
-> Part of **[LLMOps Studio](https://github.com/LLMOps-Studio/llmops-platform)**: an on-prem station that measures LLM reliability with statistics and blocks bad releases in CI.
+# Evenbeam UI
+
+> Part of **[Evenbeam](https://github.com/evenbeam/evenbeam)**: open-source platform to build, evaluate and safely ship LLM agents.
+
+_Formerly LLMOps Studio._
 
 **The web interface: the fleet of agent versions, release gates with their statistics, and a workflow canvas.**
 
@@ -16,6 +25,8 @@
 - [Configuration](#configuration)
 - [Tests](#tests)
 - [End-to-end demo](#end-to-end-demo)
+- [Demo on GitHub Pages](#demo-on-github-pages)
+- [Languages](#languages)
 - [Project structure](#project-structure)
 - [Known limitations](#known-limitations)
 
@@ -58,7 +69,7 @@ The header shows the gateway status, the egress mode and the run queue.
 The platform stack serves the UI on `http://localhost:5173`:
 
 ```bash
-cd ../llmops-platform
+cd ../evenbeam-platform
 make up
 ```
 
@@ -69,7 +80,7 @@ npm install
 STUDIO_API_PROXY=http://localhost:8000 npm run dev   # http://localhost:3000
 ```
 
-The dev server sends `/api` to studio-core, thus the session cookie stays on one origin. Start studio-core first. See the [studio README](https://github.com/LLMOps-Studio/llmops-studio#quick-start).
+The dev server sends `/api` to studio-core, thus the session cookie stays on one origin. Start studio-core first. See the [studio README](https://github.com/evenbeam/evenbeam#quick-start).
 
 | Command | Function |
 |---|---|
@@ -87,8 +98,8 @@ The dev server sends `/api` to studio-core, thus the session cookie stays on one
 When the API of studio-core changes, update the types:
 
 ```bash
-cd ../llmops-studio && python -m llmops_studio.openapi ../llmops-studio-ui/api/openapi.json
-cd ../llmops-studio-ui && npm run gen:api
+cd ../evenbeam && python -m evenbeam.openapi ../evenbeam-ui/api/openapi.json
+cd ../evenbeam-ui && npm run gen:api
 ```
 
 ## Workflow Studio
@@ -98,7 +109,7 @@ cd ../llmops-studio-ui && npm run gen:api
 - The inspector makes the config form from the JSON Schema of the node config: text, numbers, booleans, enums, lists (one item for each line) and JSON for other shapes.
 - `POST /api/v1/workflows/validate` checks the graph 400 ms after each change. The issues show on their nodes.
 - **Run** starts the workflow. The nodes show their status, and the log shows the events.
-- **Export YAML** writes the file format of the `llmops` CLI. **Import YAML** reads it and puts the nodes in columns by their depth.
+- **Export YAML** writes the file format of the `evenbeam` CLI. **Import YAML** reads it and puts the nodes in columns by their depth.
 - The browser keeps the last workflow between visits.
 
 ## Configuration
@@ -121,7 +132,7 @@ The tests use jsdom and a fetch stub (`src/test/render.tsx`). They need no backe
 
 ## End-to-end demo
 
-`e2e/demo.spec.ts` runs the demo script of [llmops-platform/docs/demo.md](https://github.com/LLMOps-Studio/llmops-platform/blob/main/docs/demo.md) in a browser:
+`e2e/demo.spec.ts` runs the demo script of [evenbeam-platform/docs/demo.md](https://github.com/evenbeam/evenbeam-platform/blob/main/docs/demo.md) in a browser:
 
 1. Sign in as the admin; the getting-started list and the help page.
 2. The team with its lead and viewer; register an agent and create a version.
@@ -137,11 +148,11 @@ The tests use jsdom and a fetch stub (`src/test/render.tsx`). They need no backe
 The test needs the full stack with the demo data:
 
 ```bash
-cd ../llmops-platform && make up && make demo
-cd ../llmops-studio-ui
+cd ../evenbeam-platform && make up && make demo
+cd ../evenbeam-ui
 npx playwright install chromium
 E2E_BASE_URL=http://localhost:5173 E2E_REAL=1 \
-  E2E_PASSWORD=$(sed -n 's/^STUDIO_ADMIN_PASSWORD=//p' ../llmops-platform/secrets/studio.env) \
+  E2E_PASSWORD=$(sed -n 's/^STUDIO_ADMIN_PASSWORD=//p' ../evenbeam-platform/secrets/studio.env) \
   npm run e2e
 ```
 
@@ -154,6 +165,25 @@ E2E_BASE_URL=http://localhost:5173 E2E_REAL=1 \
 | `E2E_REAL` | none | `1`: the gate of v1 must `FAIL` and of v2 must `PASS`. Only a real llama3.2:3b gives these verdicts. |
 | `E2E_GATE_TIMEOUT_S`, `E2E_LAB_TIMEOUT_S` | `600`, `300` | The longest time for one gate and for one lab call. |
 
+## Demo on GitHub Pages
+
+The workflow `.github/workflows/pages.yml` builds the UI with sample data and publishes it on GitHub Pages. The demo needs no server: `src/demo/DemoApi.ts` answers the API calls in the browser. Reads work. A change gets HTTP 403 with a short note. No model runs.
+
+To build the demo on your computer:
+
+```bash
+VITE_DEMO=1 npx vite build --base /evenbeam-ui/
+npx vite preview --base /evenbeam-ui/
+```
+
+To publish it, set **Settings → Pages → Source** to **GitHub Actions** in the repository. Each push to `main` then updates the demo.
+
+## Languages
+
+The UI has English and Turkish text. The browser language sets the first language. The **EN / TR** button in the top bar and on the sign-in page changes it, and the page loads again.
+
+The English text is the key: `t('Fleet')` shows the Turkish text from `src/i18n/tr.ts`, or the English text when the dictionary has no entry. Values go in order: `t('Edit {0}', name)`.
+
 ## Project structure
 
 ```
@@ -161,6 +191,8 @@ src/
 ├── api/          # typed client, query hooks, SSE run events
 ├── app/          # router, query client
 ├── auth/         # session hooks, Access (permissions from /me)
+├── demo/         # sample data and the in-browser API of the Pages demo
+├── i18n/         # I18n class, Turkish dictionary, EN / TR button
 ├── components/
 │   ├── ui/       # Button, Card, Field, Table, Badge, Toast, states
 │   └── release/  # interval bar, check table, KPI, rate cell
@@ -180,3 +212,7 @@ api/openapi.json  # API document of studio-core
 - The "API docs" link of a lab page opens the lab at its own port. The lab calls of the page go through the studio.
 - The workflow file has no node positions. An imported graph gets an automatic layout.
 - The canvas keeps one draft, in the browser.
+
+## License
+
+Evenbeam is licensed under the Apache License 2.0. Versions released before 2026-12-21 were published under the MIT License. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

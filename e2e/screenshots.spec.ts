@@ -12,7 +12,7 @@ import { DemoSession } from './DemoSession';
  */
 const ADMIN = process.env.E2E_USERNAME ?? 'admin';
 const ADMIN_PASSWORD = process.env.E2E_PASSWORD ?? '';
-const OUT = process.env.E2E_SCREENSHOT_DIR ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../llmops-platform/docs/images');
+const OUT = process.env.E2E_SCREENSHOT_DIR ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../evenbeam-platform/docs/images');
 
 type Gate = { id: number; run_id: string | null; verdict: string | null; suite: string };
 
