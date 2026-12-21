@@ -1,0 +1,57 @@
+name: Demo on GitHub Pages
+
+# The UI with sample data, served at https://<owner>.github.io/<repository>/.
+# The demo answers the API in the browser (src/demo); it is read-only.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout evenbeam-ui
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      # No lockfile in the repository (see ci.yml).
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build the demo
+        env:
+          VITE_DEMO: "1"
+        run: npx vite build --base "/${{ github.event.repository.name }}/"
+
+      # GitHub Pages has no SPA fallback: a deep link gets 404.html, which is the app.
+      - name: Add the SPA fallback
+        run: cp dist/index.html dist/404.html
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

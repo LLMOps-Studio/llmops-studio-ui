@@ -25,6 +25,8 @@ _Formerly LLMOps Studio._
 - [Configuration](#configuration)
 - [Tests](#tests)
 - [End-to-end demo](#end-to-end-demo)
+- [Demo on GitHub Pages](#demo-on-github-pages)
+- [Languages](#languages)
 - [Project structure](#project-structure)
 - [Known limitations](#known-limitations)
 
@@ -163,6 +165,25 @@ E2E_BASE_URL=http://localhost:5173 E2E_REAL=1 \
 | `E2E_REAL` | none | `1`: the gate of v1 must `FAIL` and of v2 must `PASS`. Only a real llama3.2:3b gives these verdicts. |
 | `E2E_GATE_TIMEOUT_S`, `E2E_LAB_TIMEOUT_S` | `600`, `300` | The longest time for one gate and for one lab call. |
 
+## Demo on GitHub Pages
+
+The workflow `.github/workflows/pages.yml` builds the UI with sample data and publishes it on GitHub Pages. The demo needs no server: `src/demo/DemoApi.ts` answers the API calls in the browser. Reads work. A change gets HTTP 403 with a short note. No model runs.
+
+To build the demo on your computer:
+
+```bash
+VITE_DEMO=1 npx vite build --base /evenbeam-ui/
+npx vite preview --base /evenbeam-ui/
+```
+
+To publish it, set **Settings → Pages → Source** to **GitHub Actions** in the repository. Each push to `main` then updates the demo.
+
+## Languages
+
+The UI has English and Turkish text. The browser language sets the first language. The **EN / TR** button in the top bar and on the sign-in page changes it, and the page loads again.
+
+The English text is the key: `t('Fleet')` shows the Turkish text from `src/i18n/tr.ts`, or the English text when the dictionary has no entry. Values go in order: `t('Edit {0}', name)`.
+
 ## Project structure
 
 ```
@@ -170,6 +191,8 @@ src/
 ├── api/          # typed client, query hooks, SSE run events
 ├── app/          # router, query client
 ├── auth/         # session hooks, Access (permissions from /me)
+├── demo/         # sample data and the in-browser API of the Pages demo
+├── i18n/         # I18n class, Turkish dictionary, EN / TR button
 ├── components/
 │   ├── ui/       # Button, Card, Field, Table, Badge, Toast, states
 │   └── release/  # interval bar, check table, KPI, rate cell
