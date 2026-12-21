@@ -1,6 +1,7 @@
 import type { GateComparison, MetricPair, ProjectQuota, PromptDiff, RunComparison, VersionSpecDraft } from '../api/types';
 import { t } from '../i18n';
 import { DemoData } from './data';
+import { DemoEventSource } from './DemoEventSource';
 
 type Handler = (match: RegExpMatchArray, url: URL) => unknown;
 
@@ -69,9 +70,10 @@ export class DemoApi {
     [/^\/api\/v1\/admin\/provider-access$/, () => DemoData.providerAccess],
   ];
 
-  /** Replaces the global fetch. Other URLs (fonts, assets) go to the network. */
+  /** Replaces the global fetch and EventSource. Other URLs (fonts, assets) go to the network. */
   static install(): void {
     const api = new DemoApi();
+    DemoEventSource.install();
     // The demo opens on the team project, where the sample data is.
     const key = `evenbeam.project.${DemoData.me.username}`;
     if (!window.localStorage.getItem(key)) window.localStorage.setItem(key, DemoData.PROJECT);
