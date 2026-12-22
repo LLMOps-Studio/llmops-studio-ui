@@ -30,9 +30,9 @@ export function LoginPage() {
   const error = login.error instanceof ApiError ? login.error : null;
   const message =
     error?.status === 429
-      ? 'Too many failed attempts. Wait a few minutes, then try again.'
+      ? t('Too many failed attempts. Wait a few minutes, then try again.')
       : error?.status === 401
-        ? 'The username or the password is not correct.'
+        ? t('The username or the password is not correct.')
         : error?.message;
 
   return (
@@ -53,8 +53,16 @@ export function LoginPage() {
         >
           <div className="space-y-1">
             <h1 className="text-2xl font-semibold text-ink">{t('Sign in')}</h1>
-            <p className="text-sm text-ink-muted">{t('Welcome back. Use the account your admin made for you.')}</p>
+            <p className="text-sm text-ink-muted">{t('Welcome back. No account yet? Ask your team lead for an invite link.')}</p>
           </div>
+          {LoginPage.DEMO && (
+            <div className="space-y-2.5 rounded-xl border border-primary-500/40 bg-amber-soft p-3">
+              <p className="text-xs text-link">{t('This is the demo with sample data. It needs no username or password.')}</p>
+              <Button type="button" variant="primary" className="h-10 w-full" busy={login.isPending} onClick={() => login.mutate({ username: 'demo', password: 'demo' })}>
+                {t('Open the demo')}
+              </Button>
+            </div>
+          )}
           <TextField label={t('Username')} autoComplete="username" required value={username} onChange={(e) => setUsername(e.target.value)} />
           <TextField
             label={t('Password')}
@@ -88,8 +96,11 @@ export function LoginPage() {
   );
 }
 
+/** The demo build on GitHub Pages: any sign-in opens the sample data. */
+LoginPage.DEMO = import.meta.env.VITE_DEMO === '1';
+
 /** Behind the form: a dot texture, two drifting lights and small rising squares. */
-function LoginBackdrop() {
+export function LoginBackdrop() {
   const sparks = [
     { x: '12%', size: 6, color: 'var(--eb-amber)', duration: 16, delay: 0 },
     { x: '28%', size: 4, color: 'var(--eb-amber-light)', duration: 22, delay: -8 },
