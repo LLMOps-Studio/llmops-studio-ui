@@ -40,7 +40,7 @@ export function RegisterAgent({ projects }: { projects: Project[] }) {
   return (
     <Card className="mb-6">
       <CardHeader title={t('Register an agent')} />
-      <form onSubmit={submit} className="grid gap-4 p-4 md:grid-cols-[10rem_12rem_16rem_1fr_auto] md:items-start">
+      <form onSubmit={submit} className="grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-[10rem_12rem_16rem_1fr_auto] xl:items-start">
         <SelectField label={t('Project')} value={project} onChange={(event) => setProject(event.target.value)}>
           {projects.map((item) => (
             <option key={item.slug} value={item.slug}>
@@ -57,7 +57,7 @@ export function RegisterAgent({ projects }: { projects: Project[] }) {
           ))}
         </SelectField>
         <TextField label={t('Description')} value={description} onChange={(event) => setDescription(event.target.value)} />
-        <div className="md:pt-[26px]">
+        <div className="xl:pt-[26px]">
           <Button type="submit" variant="primary" busy={create.isPending} disabled={!project}>
             <Plus aria-hidden className="size-4" /> {t('Register')}
           </Button>

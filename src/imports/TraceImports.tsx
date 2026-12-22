@@ -498,7 +498,7 @@ function AcceptForm({ detail, rows, onDone }: { detail: ImportDetail; rows: Cand
   };
 
   return (
-    <form onSubmit={submit} className="grid gap-4 border-t border-line p-4 md:grid-cols-[14rem_12rem_12rem_1fr_auto] md:items-end">
+    <form onSubmit={submit} className="grid gap-4 border-t border-line p-4 sm:grid-cols-2 xl:grid-cols-[14rem_12rem_12rem_1fr_auto] xl:items-end">
       <SelectField label={t('Add to')} value={target} onChange={(event) => setTarget(event.target.value)}>
         <option value={NEW}>{t('A new dataset')}</option>
         {projectDatasets.map((item) => (
