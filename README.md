@@ -13,7 +13,7 @@ _Formerly LLMOps Studio._
 
 **The web interface: the fleet of agent versions, release gates with their statistics, and a workflow canvas.**
 
-> **Language note.** This README uses ASD-STE100 Simplified Technical English: short sentences, active voice, one meaning for each word.
+> This README uses ASD-STE100 Simplified Technical English.
 
 ## Contents
 
@@ -41,16 +41,18 @@ _Formerly LLMOps Studio._
 | Promotion | Stage changes in the limits of the team role. The API refuses a promotion without a `PASS` gate. |
 | Workflow Studio | A canvas with a palette from the node catalog, typed ports, config forms from JSON Schema, live validation, runs with live status, and YAML import and export. |
 | Labs | One frame for the five labs: the Studio node, the standalone mode, the API docs. Each lab does one job with a model from the gateway. |
-| How to use | A getting-started checklist that ticks steps from real data, empty states that name the next step, tooltips for the statistical terms, and a help page. |
-| Access | Sign-in with a session cookie and CSRF protection. API keys. Users, teams and the audit log for admins. |
+| Help | A ? button in the top bar with help for the page (also the ? key), ? icons on the statistical terms, a getting-started checklist that ticks steps from real data, and a help page. |
+| Access | Sign-in with a session cookie and CSRF protection. Sign-up with a team invite link. API keys. Users, teams and the audit log for admins. |
+| Layout | A top bar with menu groups, dark theme (default) and light theme. Under 1280 px the menu groups go into a menu button. |
 | Typed API | The client types come from the OpenAPI document of studio-core. |
 
 ## Pages
 
 | Path | Page | Function |
 |---|---|---|
+| `/login`, `/join/{token}` | Sign in, sign up | Sign in with a username and a password. An invite link opens `/join/{token}`: pick a username and a password and join the team. |
 | `/fleet` | Fleet | Agent versions with the figures of their latest gate. The home page. With "All projects", a project filter. |
-| `/agents`, `/agents/{team}/{agent}` | Agents | The agent list and a form to register an agent. An agent page has a form for a new version and shows the versions, the spec next to the production spec, the gate history, and the gate and stage actions. |
+| `/agents`, `/agents/{project}/{agent}` | Agents | The agent list and a form to register an agent. An agent page has a form for a new version and shows the versions, the spec next to the production spec, the gate history, and the gate and stage actions. |
 | `/gates`, `/gates/{id}` | Gate runs | The newest gate runs. The **Nightly** tab (`/gates?tab=nightly`) shows the affected versions and the reports of the nightly checks; an admin can start a check. A gate page shows the verdict in words, the trigger, the changed inputs, the checks, the workflow nodes, the report and a re-run. A gate that waits shows its place in the queue. |
 | `/suites` | Suites | Each suite file with its dataset, scorer and thresholds. |
 | `/datasets` | Datasets | The dataset files with item count, content hash and the suites that read them, and sample rows. |
@@ -59,10 +61,10 @@ _Formerly LLMOps Studio._
 | `/projects` | Projects | The projects that you see, with your role. The model-use panel shows the requests and tokens of today against the daily limits. A team project has a members panel (the lead adds and removes members and changes roles) and an activity panel (who did what, with filters for user and kind). A project with no role for you shows its name only. |
 | `/labs/{lab}` | Labs | The lab calls go through the studio (`/api/v1/labs/{lab}`), which checks your role in the selected project. RAG (upload, grid, trade-off), Prompt (sandbox, diff, leaderboard), Schema (schema builder, empty-input probe), Memory (chat, feedback, consistency), Review (findings by line, agent steps). |
 | `/observability` | Observability | Gateway latency percentiles with n, overhead, rejections and queue wait, per key and model. |
-| `/access`, `/teams`, `/audit`, `/providers` | Operate | API keys (for all your projects, or for one project with a role), users, teams, the audit log. The Providers page also sets the projects that can use each provider. |
+| `/access`, `/teams`, `/audit`, `/providers` | Operate | API keys (for all your projects, or for one project with a role), users, teams and their invite links, the audit log. The Providers page also sets the projects that can use each provider. |
 | `/help` | How to use | The release flow, the labs and the terms. |
 
-The header shows the gateway status, the egress mode and the run queue.
+The top bar shows the project, the gateway status and the egress mode.
 
 ## Quick start
 
@@ -141,9 +143,9 @@ The tests use jsdom and a fetch stub (`src/test/render.tsx`). They need no backe
 5. As the lead: the `chat` gate of `refund-bot` v1 and v2, the workflow of the gate in the studio, and the promotion of each version. Only a version with a `PASS` goes to production.
 6. As the viewer: the Observability page, and no action buttons.
 
-`e2e/stage3.spec.ts` checks the team scenarios S3, S5, S8, S11, S12, S17, S19 and S20: project roles, a member with no project role, a viewer and the labs, a project of the same team, an admin override with a reason, a user who changes team, and provider access per project. Run it after `demo.spec.ts`. S5 needs a real model.
+`e2e/stage3.spec.ts` checks the team scenarios: project roles, a member with no project role, a viewer and the labs, a project of the same team, an admin override with a reason, a user who changes team, and provider access per project. Run it after `demo.spec.ts`. One scenario needs a real model.
 
-`e2e/stage4.spec.ts` checks the nightly check (S10, S15-3, S16), the run queue and the project quota: a new corpus version of one project runs the gate of that project only, a version with no changed input is skipped, the Nightly tab shows why a gate ran, and a project over its daily limit gets HTTP 429. Run it after `demo.spec.ts`. A new Ollama digest (S16 step 1) needs a new model download, so the unit tests of studio-core check it.
+`e2e/stage4.spec.ts` checks the nightly check, the run queue and the project quota: a new corpus version of one project runs the gate of that project only, a version with no changed input is skipped, the Nightly tab shows why a gate ran, and a project over its daily limit gets HTTP 429. Run it after `demo.spec.ts`. A new Ollama digest needs a new model download, so the unit tests of studio-core check it.
 
 The test needs the full stack with the demo data:
 
@@ -160,14 +162,14 @@ E2E_BASE_URL=http://localhost:5173 E2E_REAL=1 \
 |---|---|---|
 | `E2E_BASE_URL` | `http://localhost:3000` | The UI. |
 | `E2E_USERNAME`, `E2E_PASSWORD` | `admin`, none | A platform admin. Without a password, the test does not run. |
-| `E2E_DEMO_PASSWORD` | `demo-password-1` | The password of the demo users (`lena`, `vic` and the Stage 3 personas). |
+| `E2E_DEMO_PASSWORD` | `demo-password-1` | The password of the demo users (`lena`, `vic` and the team personas). |
 | `E2E_MODEL` | `llama3.2:3b` | The model of the labs and of the new version. |
 | `E2E_REAL` | none | `1`: the gate of v1 must `FAIL` and of v2 must `PASS`. Only a real llama3.2:3b gives these verdicts. |
 | `E2E_GATE_TIMEOUT_S`, `E2E_LAB_TIMEOUT_S` | `600`, `300` | The longest time for one gate and for one lab call. |
 
 ## Demo on GitHub Pages
 
-The workflow `.github/workflows/pages.yml` builds the UI with sample data and publishes it on GitHub Pages. The demo needs no server: `src/demo/DemoApi.ts` answers the API calls in the browser. Reads work. A change gets HTTP 403 with a short note. No model runs.
+The workflow `.github/workflows/pages.yml` builds the UI with sample data and publishes it on GitHub Pages. The demo needs no server: `src/demo/DemoApi.ts` answers the API calls in the browser. Reads work. A change gets HTTP 403 with a short note. No model runs. The sign-in page has an **Open the demo** button: the demo needs no username or password.
 
 To build the demo on your computer:
 
@@ -197,8 +199,8 @@ src/
 │   ├── ui/       # Button, Card, Field, Table, Badge, Toast, states
 │   └── release/  # interval bar, check table, KPI, rate cell
 ├── labs/         # lab frame, lab API client, the five lab pages
-├── onboarding/   # getting-started checklist
-├── layout/       # app shell, sidebar, header, system status
+├── onboarding/   # getting-started checklist, help icons, page help
+├── layout/       # app shell, top bar, system status
 ├── lib/          # formatting, gate report
 ├── pages/        # one module for each route
 ├── studio/       # canvas: graph model, node card, palette, inspector, schema form

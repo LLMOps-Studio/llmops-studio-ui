@@ -1,4 +1,4 @@
-import { ChevronDown, LogOut, Moon, Sun } from 'lucide-react';
+import { ChevronDown, LogOut, Menu, Moon, Sun, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { useAccess, useLogout, useMe } from '../auth/session';
@@ -19,31 +19,63 @@ const NAV_ITEM = 'flex items-center gap-1 rounded-lg px-3 py-2 text-sm whitespac
 const NAV_ON = 'bg-chip font-semibold text-chip-ink';
 const NAV_OFF = 'text-ink-muted hover:text-ink';
 
-/** The top bar of every signed-in page (canvas: AppTopBar). */
+/** The top bar of every signed-in page (canvas: AppTopBar). Under the xl
+ * width the menu groups, the project picker, language and theme move into a
+ * panel that the menu button opens. */
 export function TopBar() {
+  const [open, setOpen] = useState(false);
+  const location = useLocation();
+  useEffect(() => setOpen(false), [location.pathname]);
+
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-[var(--eb-glass)] backdrop-blur-md">
-      <div className="mx-auto flex min-h-14 max-w-[1440px] flex-wrap items-center gap-x-4 gap-y-2 px-6 py-2.5">
-        <Link to="/fleet" className="flex items-center gap-2.5 rounded-lg" aria-label={t('Evenbeam home')}>
+      <div className="mx-auto flex min-h-14 max-w-[1440px] items-center gap-x-2 px-4 py-2.5 sm:gap-x-4 sm:px-6">
+        <Link to="/fleet" className="flex shrink-0 items-center gap-2.5 rounded-lg" aria-label={t('Evenbeam home')}>
           <BrandMark className="size-[26px] text-strong" />
           <span className="text-base font-semibold text-strong">{t('Evenbeam')}</span>
         </Link>
-        <MainNav />
+        <div className="hidden shrink-0 xl:block">
+          <MainNav />
+        </div>
         <span className="flex-1" />
-        <ProjectPicker />
-        <SystemStatusBadge />
-        <LanguageButton />
-        <ThemeButton />
+        <div className="hidden items-center gap-x-4 md:flex">
+          <ProjectPicker />
+          <SystemStatusBadge />
+        </div>
+        <div className="hidden items-center gap-x-4 sm:flex">
+          <LanguageButton />
+          <ThemeButton />
+        </div>
         <HelpMenu />
         <UserBadge />
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls="mobile-menu"
+          aria-label={open ? t('Close menu') : t('Open menu')}
+          onClick={() => setOpen(!open)}
+          className="grid size-9 shrink-0 place-items-center rounded-lg border border-line-strong text-ink transition-colors hover:bg-raised xl:hidden"
+        >
+          {open ? <X aria-hidden className="size-4" /> : <Menu aria-hidden className="size-4" />}
+        </button>
       </div>
+      {open && <MobileMenu />}
     </header>
   );
 }
 
-function MainNav() {
+/** The menu groups the user may open: hidden pages and missing labs are left out. */
+function useNavGroups(): NavGroup[] {
   const access = useAccess();
   const labs = useInstalledLabs();
+  return NAVIGATION.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => (!item.visible || (access && item.visible(access))) && labs.isInstalled(item.lab)),
+  })).filter((group) => group.items.length > 0);
+}
+
+function MainNav() {
+  const groups = useNavGroups();
   const [open, setOpen] = useState<string | null>(null);
   const location = useLocation();
   const nav = useRef<HTMLElement>(null);
@@ -56,11 +88,6 @@ function MainNav() {
     document.addEventListener('mousedown', close);
     return () => document.removeEventListener('mousedown', close);
   }, []);
-
-  const groups = NAVIGATION.map((group) => ({
-    ...group,
-    items: group.items.filter((item) => (!item.visible || (access && item.visible(access))) && labs.isInstalled(item.lab)),
-  })).filter((group) => group.items.length > 0);
 
   return (
     <nav ref={nav} aria-label={t('Main')} className="flex flex-wrap items-center gap-0.5" onKeyDown={(event) => event.key === 'Escape' && setOpen(null)}>
@@ -78,6 +105,40 @@ function MainNav() {
         ),
       )}
     </nav>
+  );
+}
+
+/** The panel of the menu button on narrow screens: every group as a list. */
+function MobileMenu() {
+  const groups = useNavGroups();
+  return (
+    <div id="mobile-menu" className="eb-pop max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-line px-4 pt-3 pb-5 sm:px-6 xl:hidden">
+      <div className="mb-4 flex flex-wrap items-center gap-3 md:hidden">
+        <ProjectPicker />
+        <SystemStatusBadge />
+      </div>
+      <nav aria-label={t('Main')} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {groups.map((group) => (
+          <div key={group.label} className="flex flex-col gap-1">
+            <span className="px-2.5 text-[11px] font-bold tracking-wider text-ink-muted uppercase">{group.label}</span>
+            {group.items.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className={({ isActive }) => cn('flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm transition-colors hover:bg-raised', isActive ? 'bg-chip font-semibold text-chip-ink' : 'text-ink')}
+              >
+                <item.icon aria-hidden className="size-4 shrink-0 text-primary-500" />
+                {item.label}
+              </NavLink>
+            ))}
+          </div>
+        ))}
+      </nav>
+      <div className="mt-4 flex items-center gap-3 border-t border-line pt-4 sm:hidden">
+        <LanguageButton />
+        <ThemeButton />
+      </div>
+    </div>
   );
 }
 
@@ -241,7 +302,7 @@ function UserBadge() {
         <span aria-hidden className="grid size-7 place-items-center rounded-full bg-primary-500 text-[11px] font-bold text-[#1e1b4b]">
           {initials}
         </span>
-        <span className="max-w-40 truncate">
+        <span className="hidden max-w-40 truncate md:inline">
           {me?.username} · {role}
         </span>
       </span>

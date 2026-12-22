@@ -9,6 +9,7 @@ import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, PageHeader, Sel
 import { cn } from '../lib/utils';
 import { Page } from '../layout/AppShell';
 import { t } from '../i18n';
+import { TeamInvites } from './TeamInvites';
 
 const ROLES: Role[] = ['viewer', 'engineer', 'lead'];
 const AVATAR = ['bg-[#fcd34d]', 'bg-[#a5b4fc]', 'bg-[#86efac]', 'bg-[#fda4af]'];
@@ -182,6 +183,7 @@ function TeamCard({ team, canManage }: { team: Team; canManage: boolean }) {
           </div>
         </form>
       )}
+      {canManage && <TeamInvites team={team} />}
     </li>
   );
 }

@@ -65,6 +65,7 @@ export class DemoApi {
     [/^\/api\/v1\/observability$/, () => DemoData.observability],
     [/^\/api\/v1\/audit$/, (_, url) => this.audit(url)],
     [/^\/api\/v1\/me\/api-keys$/, () => DemoData.apiKeys],
+    [/^\/api\/v1\/teams\/[^/]+\/invites$/, () => []],
     [/^\/api\/v1\/admin\/providers$/, () => DemoData.providers],
     [/^\/api\/v1\/admin\/prices$/, () => DemoData.prices],
     [/^\/api\/v1\/admin\/provider-access$/, () => DemoData.providerAccess],

@@ -90,7 +90,7 @@ function ApiKeys() {
       </div>
       {adding && (
         <Card className="eb-pop">
-          <form onSubmit={submit} className="grid gap-4 p-5 sm:grid-cols-[1fr_10rem_12rem_12rem_auto] sm:items-start">
+          <form onSubmit={submit} className="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-[1fr_10rem_12rem_12rem_auto] xl:items-start">
             <TextField label={t('Name')} required placeholder={t('github-actions')} value={name} onChange={(e) => setName(e.target.value)} />
             <TextField label={t('Expires in days')} type="number" min={1} max={365} hint={t('1 to 365. Empty: no expiry.')} value={days} onChange={(e) => setDays(e.target.value)} />
             <SelectField label={t('Project')} value={project} onChange={(e) => setProject(e.target.value)} hint={t('A CI key: one project only.')}>
@@ -108,7 +108,7 @@ function ApiKeys() {
               <option value="engineer">{t('engineer')}</option>
               <option value="lead">{t('lead')}</option>
             </SelectField>
-            <div className="sm:pt-[26px]">
+            <div className="xl:pt-[26px]">
               <Button type="submit" variant="primary" busy={create.isPending}>
                 {t('Create key')}
               </Button>

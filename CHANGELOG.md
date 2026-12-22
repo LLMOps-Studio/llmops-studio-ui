@@ -1,9 +1,20 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 (2026-12-22)
 
 ### Changed
 - Renamed to Evenbeam: the repository and the npm package are `evenbeam-ui` (was `llmops-studio-ui`). The Evenbeam mark and favicon replace the old icon. Browser storage keys start with `evenbeam.` (was `llmops.`), so the saved project choice and the studio draft start again one time.
+- Under 1280 px the menu groups go into a menu button. Wide forms use two columns on narrow screens.
+- The sign-in page tells a person without an account to ask the team lead for an invite link.
+
+### Added
+- New design: a top bar with menu groups, dark theme (default) and light theme, an animated sign-in page, card layouts, a ? help button for each page and ? icons on the terms.
+- Turkish text. The EN / TR button changes the language; the browser language sets the first one.
+- A demo with sample data on GitHub Pages (`VITE_DEMO=1`). The sign-in page of the demo has an **Open the demo** button.
+- Invite links on the Teams page and the sign-up page `/join/<token>`.
+
+### Removed
+- The unused `axios` dependency.
 
 ## 0.4.0 (Stage 4: fleet, run queue and project quotas)
 
