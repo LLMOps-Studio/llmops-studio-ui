@@ -149,10 +149,12 @@ test.describe('stage 3: teams, projects and project roles', () => {
       await session.signIn('lena', DEMO_PASSWORD);
       await page.goto('/projects');
       await page.getByRole('button', { name: `Members of Refund assistant ${STAMP}` }).click();
-      await expect(page.getByText(`Members of Refund assistant ${STAMP}`)).toBeVisible();
+      await expect(page.getByRole('heading', { name: `Members of Refund assistant ${STAMP}` })).toBeVisible();
       await expect(page.getByText('murat', { exact: true }).first()).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toBeHidden();
       await page.getByRole('button', { name: `Activity of Refund assistant ${STAMP}` }).click();
-      await expect(page.getByText(`Activity of Refund assistant ${STAMP}`)).toBeVisible();
+      await expect(page.getByRole('heading', { name: `Activity of Refund assistant ${STAMP}` })).toBeVisible();
       await expect(page.getByRole('cell', { name: /project\.member/ }).first()).toBeVisible();
     });
   });

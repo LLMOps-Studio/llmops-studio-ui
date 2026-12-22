@@ -30,7 +30,8 @@ export class MainNav {
     for (let index = 0; index < (await menus.count()); index += 1) {
       const menu = menus.nth(index);
       if ((await menu.getAttribute('aria-expanded')) !== 'true') await menu.click();
-      if (await direct.isVisible()) return direct;
+      // The menu opens with a short animation.
+      if (await direct.waitFor({ state: 'visible', timeout: 1000 }).then(() => true, () => false)) return direct;
       await menu.click();
     }
     await expect(direct, `no link "${name}" in the top bar`).toBeVisible();

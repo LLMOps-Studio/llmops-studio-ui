@@ -312,6 +312,8 @@ test.describe('stage 2 acceptance', () => {
 
     await test.step("N2. a gate of one project cannot read the other's dataset", async () => {
       await page.goto(`/agents/${DOCS}/${BOT_B}`);
+      // The gate settings show as text until Edit opens the form.
+      await page.locator('div').filter({ has: page.getByRole('heading', { name: 'Gate settings' }) }).getByRole('button', { name: 'Edit', exact: true }).last().click();
       const choices = page.getByLabel('Dataset', { exact: true }).locator('option');
       await expect(choices.filter({ hasText: GOLDEN })).toHaveCount(1);
       await expect(choices.filter({ hasText: ONLY_A })).toHaveCount(0);
@@ -335,7 +337,7 @@ test.describe('stage 2 acceptance', () => {
     await test.step('before a gate: the suite file is current', async () => {
       await page.goto(`/agents/${DOCS}/${BOT_B}`);
       await expect(page.getByText('the suite file · current: the next gate reads it')).toBeVisible();
-      await expect(page.getByText('no gate yet')).toBeVisible();
+      await expect(page.getByText('no gate yet').first()).toBeVisible();
       await GateRows.apply([ELIF, ELIF_PASSWORD], DOCS, BOT_B, 'chat');
     });
 
