@@ -79,9 +79,9 @@ export function SetupProgress() {
   if (!next) return null;
   return (
     <span className="text-xs text-ink-muted">
-      {t('Setup')} {done} {t('of')} {steps.length} ·{' '}
+      {t('Setup {0} of {1}', done, steps.length)} ·{' '}
       <Link to={next.to} className="text-link hover:underline">
-        next: {next.title.toLowerCase()}
+        {t('next: {0}', next.title.toLowerCase())}
       </Link>
     </span>
   );

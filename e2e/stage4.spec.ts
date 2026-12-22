@@ -236,7 +236,7 @@ test.describe('stage 4: nightly check, queue and quota', () => {
     await expect(row).toContainText('corpus_sha256');
     await row.getByRole('link').click();
     await expect(page.getByText('Changed inputs')).toBeVisible();
-    await expect(page.getByText('trigger nightly')).toBeVisible();
+    await expect(page.getByText(/^nightly · /)).toBeVisible();
   });
 
   test('queue: the queue lists only waiting runs, each with its place', async () => {

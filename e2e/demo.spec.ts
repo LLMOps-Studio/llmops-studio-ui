@@ -43,7 +43,7 @@ test.describe('demo script', () => {
       // The checklist hides when all five steps are done (a stack used before).
       const fleet: { stage: string }[] = await (await page.request.get('/api/v1/fleet')).json();
       if (!fleet.some((entry) => entry.stage === 'production')) {
-        await expect(page.getByText(/Getting started · \d of 5 done/)).toBeVisible();
+        await expect(page.getByText(/Setup \d of 5/)).toBeVisible();
       }
       await session.open('How to use', 'How to use');
       await expect(page.getByText(/the pessimistic end of the Wilson interval/)).toBeVisible();
@@ -165,7 +165,7 @@ test.describe('demo script', () => {
       await page.getByLabel('Name').fill(golden);
       await page.getByLabel('File').setInputFiles({ name: 'golden.jsonl', mimeType: 'application/jsonl', buffer: Buffer.from(GOLDEN) });
       await page.getByLabel('Check for suite').selectOption('chat');
-      await page.getByRole('button', { name: 'Upload' }).click();
+      await page.getByRole('button', { name: 'Upload', exact: true }).click();
       await expect(page.getByText(`${golden} v1 uploaded.`)).toBeVisible();
 
       await page.getByRole('button', { name: 'Edit row 1' }).click();
@@ -176,6 +176,7 @@ test.describe('demo script', () => {
       await expect(page.getByText('Version 2 saved.')).toBeVisible();
 
       await session.openVersion(TEAM, agent, 1);
+      await page.locator('div').filter({ has: page.getByRole('heading', { name: 'Gate settings' }) }).getByRole('button', { name: 'Edit', exact: true }).last().click();
       await page.getByLabel('Agent suite').selectOption('chat');
       await page.getByLabel('Dataset', { exact: true }).selectOption({ label: golden });
       await page.getByLabel('Dataset version').selectOption({ label: 'v2 · 5 rows · row 1 had the wrong label' });
@@ -256,8 +257,8 @@ test.describe('demo script', () => {
 
     await test.step('9. observability shows the gateway numbers', async () => {
       await session.open('Observability', 'Observability');
-      await expect(page.getByText('Gateway p50 / p95')).toBeVisible();
-      await expect(page.getByRole('cell', { name: MODEL }).first()).toBeVisible();
+      await expect(page.getByText('Gateway overhead p95')).toBeVisible();
+      await expect(page.getByText(MODEL, { exact: true }).first()).toBeVisible();
     });
 
     await test.step('10. a viewer reads but does not act', async () => {
