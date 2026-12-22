@@ -1,2 +1,6 @@
 Evenbeam
 Copyright 2026 Muhammet Ali Varlık
+
+This product bundles the Inter and JetBrains Mono fonts (from the
+@fontsource-variable packages). The fonts are licensed under the SIL Open
+Font License 1.1: https://openfontlicense.org
