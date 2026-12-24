@@ -2,13 +2,14 @@ import type { GateComparison, MetricPair, ProjectQuota, PromptDiff, RunCompariso
 import { t } from '../i18n';
 import { DemoData } from './data';
 import { DemoEventSource } from './DemoEventSource';
+import { NOT_RECORDED, Recording, recording } from './Recording';
 
 type Handler = (match: RegExpMatchArray, url: URL) => unknown;
 
 /**
  * The studio API of the demo, in the browser: it answers every /api/v1 call
- * from {@link DemoData}. Reads work; a change gets 403 with a short note, so
- * the pages show what they do without a server.
+ * from {@link DemoData}. Reads work; a change gets 403 with a short note.
+ * The project of {@link Recording} also runs gates: it plays recorded ones.
  */
 export class DemoApi {
   private static readonly PROJECT_LISTS = /^\/api\/v1\/(agents|fleet|gates|assets|prompts|prompts\/in-use|workflows|runs|notes|imports)$/;
@@ -17,8 +18,8 @@ export class DemoApi {
   private readonly routes: [RegExp, Handler][] = [
     [/^\/api\/v1\/me$/, () => DemoData.me],
     [/^\/api\/v1\/system\/status$/, () => DemoData.status],
-    [/^\/api\/v1\/projects$/, () => DemoData.projects],
-    [/^\/api\/v1\/projects\/([^/]+)$/, (m) => DemoData.projects.find((project) => project.slug === m[1])],
+    [/^\/api\/v1\/projects$/, () => [...DemoData.projects, Recording.project]],
+    [/^\/api\/v1\/projects\/([^/]+)$/, (m) => [...DemoData.projects, Recording.project].find((project) => project.slug === m[1])],
     [/^\/api\/v1\/projects\/([^/]+)\/members$/, () => DemoData.members],
     [/^\/api\/v1\/projects\/([^/]+)\/activity$/, () => DemoData.audit],
     [/^\/api\/v1\/projects\/([^/]+)\/quota$/, (m) => this.quota(m[1])],
@@ -51,13 +52,13 @@ export class DemoApi {
     [/^\/api\/v1\/workflows\/(\d+)\/versions\/(\d+)$/, (m) => DemoData.workflowVersion(Number(m[1]))],
     [/^\/api\/v1\/workflows\/validate$/, () => ({ valid: true, issues: [] })],
     [/^\/api\/v1\/nodes$/, () => DemoData.nodes],
-    [/^\/api\/v1\/models$/, () => ({ reachable: true, models: ['llama3.2:3b', 'llama3.2:1b', 'qwen2.5:7b', 'qwen2.5-coder:7b', 'groq-gpt-oss-120b'] })],
+    [/^\/api\/v1\/models$/, () => DemoData.models],
     [/^\/api\/v1\/runs$/, () => DemoData.runs],
     [/^\/api\/v1\/runs\/queue$/, () => []],
     [/^\/api\/v1\/runs\/compare$/, (_, url) => this.compareRuns(url.searchParams.get('a') ?? '', url.searchParams.get('b') ?? '')],
     [/^\/api\/v1\/runs\/([^/]+)$/, (m) => DemoData.run(m[1])],
     [/^\/api\/v1\/runs\/([^/]+)\/version-spec$/, (m) => this.versionSpec(m[1])],
-    [/^\/api\/v1\/notes$/, () => DemoData.notes],
+    [/^\/api\/v1\/notes$/, (_match, url) => DemoData.notes.filter((note) => note.target_kind === url.searchParams.get('target_kind') && note.target === url.searchParams.get('target'))],
     [/^\/api\/v1\/imports$/, () => []],
     [/^\/api\/v1\/revalidation\/nights$/, () => [{ ...DemoData.night, entries: undefined }]],
     [/^\/api\/v1\/revalidation\/nights\/(\d+)$/, () => DemoData.night],
@@ -84,15 +85,19 @@ export class DemoApi {
       const url = new URL(request.url, window.location.href);
       const at = url.pathname.indexOf('/api/v1/');
       if (at < 0) return network(input, init);
-      return api.answer(request.method, url, url.pathname.slice(at));
+      const body = request.method === 'GET' ? {} : ((await request.clone().json().catch(() => ({}))) as Record<string, unknown>);
+      return api.answer(request.method, url, url.pathname.slice(at), body);
     };
   }
 
-  private async answer(method: string, url: URL, path: string): Promise<Response> {
+  private async answer(method: string, url: URL, path: string, sent: Record<string, unknown>): Promise<Response> {
     await new Promise((resolve) => setTimeout(resolve, 120));
+    const played = recording.answer(method, path, url.searchParams.get('project'), sent);
+    if (played !== NOT_RECORDED) return this.json(played);
+    if (path.startsWith('/api/v1/labs/')) return this.lab(method, path, url);
     if (method !== 'GET') {
       if (DemoApi.ACCEPTED_WRITES.some((pattern) => pattern.test(path))) return this.json(path.endsWith('login') ? DemoData.me : path.endsWith('validate') ? { valid: true, issues: [] } : null, path.endsWith('logout') ? 204 : 200);
-      return this.json({ error: { code: 'demo_read_only', message: t('This is a read-only demo with sample data. Install Evenbeam to run gates and save changes.') } }, 403);
+      return this.json({ error: { code: 'demo_read_only', message: t('The demo does not save this change. Click “Watch a real run” to see gates run.') } }, 403);
     }
     const project = url.searchParams.get('project');
     if (project && project !== DemoData.PROJECT && DemoApi.PROJECT_LISTS.test(path)) return this.json([]);
@@ -103,6 +108,23 @@ export class DemoApi {
       return body === undefined ? this.json({ error: { code: 'not_found', message: t('Not in the demo data.') } }, 404) : this.json(body);
     }
     return this.json({ error: { code: 'not_found', message: t('Not in the demo data.') } }, 404);
+  }
+
+  /** The labs need a model. The demo has none: it shows the saved prompts and says so for the rest. */
+  private lab(method: string, path: string, url: URL): Response {
+    const prompt = DemoData.prompts[0];
+    const text = (version: { system: string; template: string }) => `${version.system}\n\n${version.template}`.trim();
+    if (method === 'GET' && path.endsWith('/prompts')) {
+      const versions = [...prompt.history].sort((a, b) => a.number - b.number);
+      return this.json(versions.map((version) => ({ version: `v${version.number}`, name: prompt.name, description: version.note, input_variables: version.variables, template: text(version), source: 'saved' })));
+    }
+    if (method === 'GET' && path.endsWith('/leaderboard')) return this.json([]);
+    if (method === 'GET' && path.endsWith('/diff')) {
+      const number = (side: string) => Number(url.searchParams.get(side)?.slice(1));
+      const diff = this.promptDiff(prompt.id, number('base'), number('head'));
+      return diff ? this.json({ base: `v${diff.base}`, head: `v${diff.head}`, lines: [...diff.system, ...diff.template] }) : this.json({ detail: t('Not in the demo data.') }, 404);
+    }
+    return this.json({ detail: t('The labs need a model, and this demo has none. Install Evenbeam to run them.') }, 503);
   }
 
   private json(body: unknown, status = 200): Response {
@@ -126,7 +148,11 @@ export class DemoApi {
   private gates(url: URL) {
     const version = url.searchParams.get('version');
     const trigger = url.searchParams.get('trigger');
-    return DemoData.gates.filter((gate) => (!version || gate.version === version) && (!trigger || gate.trigger === trigger));
+    const verdict = url.searchParams.get('verdict');
+    const agent = url.searchParams.get('agent')?.toLowerCase();
+    return DemoData.gates.filter(
+      (gate) => (!version || gate.version === version) && (!trigger || gate.trigger === trigger) && (!verdict || gate.verdict === verdict) && (!agent || gate.version.toLowerCase().includes(agent)),
+    );
   }
 
   private audit(url: URL) {

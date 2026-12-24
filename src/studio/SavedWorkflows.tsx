@@ -1,4 +1,4 @@
-import { FolderOpen, History, Save } from 'lucide-react';
+import { History, Save } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useSavedWorkflow, useSavedWorkflows } from '../api/queries';
@@ -16,44 +16,23 @@ export interface SavedRef {
   versionId: number;
 }
 
-/** A button that lists the saved workflows; a click opens the latest version. */
-export function OpenWorkflow({ onOpen }: { onOpen: (id: number, number: number) => void }) {
-  const [open, setOpen] = useState(false);
+/** The saved workflows; a click opens the latest version. */
+export function SavedList({ onOpen }: { onOpen: (id: number, number: number) => void }) {
   const workflows = useSavedWorkflows();
+  if (workflows.isPending) return <Spinner />;
+  if (!workflows.data?.length) return <p className="p-3 text-sm text-ink-muted">{t('No saved workflows yet. Click Save to keep this one.')}</p>;
   return (
-    <div className="relative">
-      <Button size="sm" onClick={() => setOpen((value) => !value)} aria-expanded={open}>
-        <FolderOpen aria-hidden className="size-4" /> {t('Open')}
-      </Button>
-      {open && (
-        <div role="dialog" aria-label={t('Saved workflows')} className="absolute right-0 z-20 mt-1 w-80 rounded-lg border border-line bg-surface p-1 shadow-lg">
-          {workflows.isPending ? (
-            <Spinner />
-          ) : !workflows.data?.length ? (
-            <p className="p-3 text-sm text-ink-muted">{t('No saved workflows yet. Click Save to keep this one.')}</p>
-          ) : (
-            <ul>
-              {workflows.data.map((workflow) => (
-                <li key={workflow.id}>
-                  <button
-                    type="button"
-                    className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-raised"
-                    onClick={() => {
-                      setOpen(false);
-                      onOpen(workflow.id, workflow.latest.number);
-                    }}
-                  >
-                    <span className="font-mono text-ink">{workflow.name}</span>
-                    <span className="text-xs text-ink-muted">v{workflow.latest.number}</span>
-                    <span className="ml-auto text-xs text-ink-muted">{formatAgo(workflow.latest.created_at)}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-    </div>
+    <ul>
+      {workflows.data.map((workflow) => (
+        <li key={workflow.id}>
+          <button type="button" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-raised" onClick={() => onOpen(workflow.id, workflow.latest.number)}>
+            <span className="font-mono text-ink">{workflow.name}</span>
+            <span className="text-xs text-ink-muted">v{workflow.latest.number}</span>
+            <span className="ml-auto text-xs text-ink-muted">{formatAgo(workflow.latest.created_at)}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 

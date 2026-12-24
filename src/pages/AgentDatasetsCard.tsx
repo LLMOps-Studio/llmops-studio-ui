@@ -25,7 +25,7 @@ export function AgentDatasetsCard({ agent }: { agent: Agent }) {
       ) : datasets.isPending ? (
         <Spinner />
       ) : (
-        <Table>
+        <Table pills>
           <thead>
             <tr>
               <Th>{t('Dataset version')}</Th>

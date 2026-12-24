@@ -3043,6 +3043,14 @@
       },
       "ModelList": {
         "properties": {
+          "details": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ModelPlace"
+            },
+            "title": "Details",
+            "type": "array"
+          },
           "models": {
             "items": {
               "type": "string"
@@ -3060,6 +3068,42 @@
           "reachable"
         ],
         "title": "ModelList",
+        "type": "object"
+      },
+      "ModelPlace": {
+        "description": "Where a model of the gateway runs.",
+        "properties": {
+          "local": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Local"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ModelPlace",
         "type": "object"
       },
       "ModelUsage": {
@@ -3571,6 +3615,45 @@
           }
         },
         "title": "PairedSettings",
+        "type": "object"
+      },
+      "PasswordChange": {
+        "description": "A new password that the user sets.",
+        "properties": {
+          "current": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Current",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 1024,
+            "minLength": 12,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "current",
+          "password"
+        ],
+        "title": "PasswordChange",
+        "type": "object"
+      },
+      "PasswordReset": {
+        "description": "A new password that an admin gives to another user.",
+        "properties": {
+          "password": {
+            "maxLength": 1024,
+            "minLength": 12,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "title": "PasswordReset",
         "type": "object"
       },
       "PendingChange": {
@@ -5259,7 +5342,8 @@
           "queued",
           "running",
           "succeeded",
-          "failed"
+          "failed",
+          "stopped"
         ],
         "title": "RunStatus",
         "type": "string"
@@ -5781,6 +5865,18 @@
       },
       "TeamCreate": {
         "properties": {
+          "lead": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Username of the first lead; none: no member",
+            "title": "Lead"
+          },
           "name": {
             "maxLength": 200,
             "minLength": 1,
@@ -5813,6 +5909,10 @@
             "title": "Name",
             "type": "string"
           },
+          "rollback_needs_gate": {
+            "title": "Rollback Needs Gate",
+            "type": "boolean"
+          },
           "slug": {
             "title": "Slug",
             "type": "string"
@@ -5821,9 +5921,23 @@
         "required": [
           "slug",
           "name",
+          "rollback_needs_gate",
           "members"
         ],
         "title": "TeamRecord",
+        "type": "object"
+      },
+      "TeamUpdate": {
+        "properties": {
+          "rollback_needs_gate": {
+            "title": "Rollback Needs Gate",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "rollback_needs_gate"
+        ],
+        "title": "TeamUpdate",
         "type": "object"
       },
       "TraceFormat": {
@@ -5988,6 +6102,19 @@
         "title": "UserRecord",
         "type": "object"
       },
+      "UserUpdate": {
+        "properties": {
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "is_active"
+        ],
+        "title": "UserUpdate",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -6092,6 +6219,11 @@
       },
       "VersionCreated": {
         "properties": {
+          "can_roll_back": {
+            "default": false,
+            "title": "Can Roll Back",
+            "type": "boolean"
+          },
           "content_hash": {
             "title": "Content Hash",
             "type": "string"
@@ -6168,6 +6300,11 @@
       },
       "VersionRecord": {
         "properties": {
+          "can_roll_back": {
+            "default": false,
+            "title": "Can Roll Back",
+            "type": "boolean"
+          },
           "content_hash": {
             "title": "Content Hash",
             "type": "string"
@@ -6769,7 +6906,7 @@
   "info": {
     "description": "Workflow engine, run records and release gates",
     "title": "Evenbeam API",
-    "version": "1.0.0"
+    "version": "1.0.1"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -8764,21 +8901,9 @@
     },
     "/api/v1/gates": {
       "get": {
-        "description": "The newest gate runs of ``?project=``; without it, of every\nproject.",
+        "description": "The newest gate runs of ``?project=``; without it, of every\nproject. ``trigger``, ``verdict`` (or ``running``) and ``agent`` (a\npart of its slug) filter the runs; ``offset`` and ``limit`` give one\npage, and the X-Total-Count header the count of all that match.",
         "operationId": "recent_gates_api_v1_gates_get",
         "parameters": [
-          {
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {
-              "default": 50,
-              "maximum": 200,
-              "minimum": 1,
-              "title": "Limit",
-              "type": "integer"
-            }
-          },
           {
             "in": "query",
             "name": "project",
@@ -8793,6 +8918,77 @@
                 }
               ],
               "title": "Project"
+            }
+          },
+          {
+            "in": "query",
+            "name": "trigger",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/GateTrigger"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Trigger"
+            }
+          },
+          {
+            "in": "query",
+            "name": "verdict",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Verdict"
+            }
+          },
+          {
+            "in": "query",
+            "name": "agent",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Agent"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
             }
           }
         ],
@@ -9477,6 +9673,41 @@
           }
         },
         "summary": "Revoke Key",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/me/password": {
+      "put": {
+        "description": "The other sessions of the user end; this one stays.",
+        "operationId": "change_password_api_v1_me_password_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Password",
         "tags": [
           "auth"
         ]
@@ -10702,7 +10933,7 @@
     },
     "/api/v1/runs": {
       "get": {
-        "description": "The newest runs of ``?project=`` (without it, of every project);\nwith ``workflow_id``, only the runs of that saved workflow.",
+        "description": "The newest runs of ``?project=`` (without it, of every project);\nwith ``workflow_id``, only the runs of that saved workflow. The\nX-Total-Count header has the count of all that match.",
         "operationId": "list_runs_api_v1_runs_get",
         "parameters": [
           {
@@ -10714,6 +10945,17 @@
               "maximum": 500,
               "minimum": 1,
               "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
               "type": "integer"
             }
           },
@@ -11024,6 +11266,49 @@
         ]
       }
     },
+    "/api/v1/runs/{run_id}/stop": {
+      "post": {
+        "description": "Stop a queued or running run; 409 when it has already ended.",
+        "operationId": "stop_run_api_v1_runs__run_id__stop_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stop Run",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
     "/api/v1/runs/{run_id}/version-spec": {
       "get": {
         "description": "An agent version spec from the model, prompt and RAG nodes of a run;\n``missing`` names what the run does not have.",
@@ -11216,6 +11501,58 @@
           }
         },
         "summary": "Create Team",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/api/v1/teams/{team}": {
+      "patch": {
+        "operationId": "update_team_api_v1_teams__team__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "team",
+            "required": true,
+            "schema": {
+              "title": "Team",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Team",
         "tags": [
           "agents"
         ]
@@ -12364,6 +12701,105 @@
           }
         },
         "summary": "Create User",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/users/{username}": {
+      "patch": {
+        "description": "Deactivate or activate a user. Deactivation ends the sessions and\nrevokes the API keys of the user.",
+        "operationId": "update_user_api_v1_users__username__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "username",
+            "required": true,
+            "schema": {
+              "title": "Username",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update User",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/users/{username}/password": {
+      "put": {
+        "description": "A new password for another user. The sessions of the user end.",
+        "operationId": "reset_password_api_v1_users__username__password_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "username",
+            "required": true,
+            "schema": {
+              "title": "Username",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordReset"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reset Password",
         "tags": [
           "admin"
         ]

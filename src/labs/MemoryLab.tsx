@@ -6,6 +6,7 @@ import { cn } from '../lib/utils';
 import { rateWithInterval } from './format';
 import { GoldenSetCard } from './GoldenSetCard';
 import { LABS } from './labApi';
+import { LabBar } from './LabBar';
 import { LabShell, type LabInfo } from './LabShell';
 import { ModelSelect } from './ModelSelect';
 import type { ChatReply, ConsistencyReport } from './types';
@@ -68,37 +69,30 @@ export function MemoryLab() {
     .filter(({ turn }) => turn.rating === -1)
     .map(({ turn, index }) => ({ id: `${session}-${index + 1}`, question: turn.message, response: turn.reply.response, label: '', session_id: session }));
 
+  const report = consistency.data;
+
   return (
     <LabShell info={MEMORY_LAB}>
-      <div className="grid gap-6 xl:grid-cols-[20rem_1fr]">
-        <div className="space-y-6">
-          <Card>
-            <CardHeader title={t('Session')} />
-            <div className="space-y-4 p-4">
-              <ModelSelect value={model} onChange={setModel} />
-              <p className="text-sm text-ink-soft">
-                {t('Session')} <Mono>{session}</Mono>
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <Button size="sm" onClick={restart}>
-                  <RotateCcw aria-hidden className="size-4" /> {t('New session')}
-                </Button>
-                <Button size="sm" variant="primary" onClick={() => consistency.mutate()} busy={consistency.isPending}>
-                  <ListChecks aria-hidden className="size-4" /> {t('Run consistency suite')}
-                </Button>
-              </div>
-              <p className="text-xs text-ink-muted">{t('A new session forgets the chat history. Long-term facts stay: ask for them in the new session.')}</p>
-            </div>
-          </Card>
-          {consistency.error && <ErrorState error={consistency.error} />}
-          {consistency.data && <ConsistencyCard report={consistency.data} />}
-          <GoldenSetCard rows={wrong} note={`memory chat ${session}: turns marked wrong`} what={t('turns')} />
-        </div>
-
-        <div className="space-y-6">
+      <LabBar
+        busy={consistency.isPending || chat.isPending}
+        result={
+          report && {
+            text: report.consistency_rate === 1 ? t('REMEMBERS') : t('FORGETS'),
+            tone: report.consistency_rate === 1 ? 'good' : 'wait',
+            line: t('{0} of {1} facts', Math.round(report.consistency_rate * report.total_recall_turns), report.total_recall_turns),
+          }
+        }
+        ready={t('Chat with it, or run the scripted recall turns.')}
+      >
+        <Button variant="primary" onClick={() => consistency.mutate()} busy={consistency.isPending}>
+          <ListChecks aria-hidden className="size-4" /> {t('Run consistency suite')}
+        </Button>
+      </LabBar>
+      <div className="grid items-start gap-3.5 lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-3.5">
           <Card>
             <CardHeader title={t('Chat')} />
-            <div className="space-y-4 p-4">
+            <div className="space-y-4 px-[18px] pb-4">
               {turns.length === 0 && <EmptyState title={t('Tell the agent a fact, chat about something else, then ask for the fact.')} />}
               {turns.map((turn, index) => (
                 <div key={index} className="space-y-2">
@@ -119,7 +113,12 @@ export function MemoryLab() {
               {chat.error && <ErrorState error={chat.error} />}
               {feedback.error && <ErrorState error={feedback.error} />}
               <form onSubmit={send} className="flex gap-2">
-                <input aria-label={t('Message')} value={message} onChange={(event) => setMessage(event.target.value)} className="h-9 flex-1 rounded-lg border border-line-strong bg-canvas px-3 text-sm" />
+                <input
+                  aria-label={t('Message')}
+                  value={message}
+                  onChange={(event) => setMessage(event.target.value)}
+                  className="h-9 flex-1 rounded-lg border border-line-strong bg-well px-3 text-sm"
+                />
                 <Button type="submit" variant="primary" busy={chat.isPending} disabled={!message.trim()}>
                   <Send aria-hidden className="size-4" /> {t('Send')}
                 </Button>
@@ -143,6 +142,26 @@ export function MemoryLab() {
             <p className="border-t border-line px-4 py-2 text-xs text-ink-muted">{t('Questions are not saved as facts. 👍 and 👎 go to POST /feedback.')}</p>
           </Card>
         </div>
+        <div className="flex min-w-0 flex-col gap-3.5">
+          <Card>
+            <CardHeader title={t('Session')} />
+            <div className="space-y-4 px-[18px] pb-4">
+              <ModelSelect value={model} onChange={setModel} />
+              <p className="text-sm text-ink-soft">
+                {t('Session')} <Mono>{session}</Mono>
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" onClick={restart}>
+                  <RotateCcw aria-hidden className="size-4" /> {t('New session')}
+                </Button>
+              </div>
+              <p className="text-xs text-ink-muted">{t('A new session forgets the chat history. Long-term facts stay: ask for them in the new session.')}</p>
+            </div>
+          </Card>
+          {consistency.error && <ErrorState error={consistency.error} />}
+          {consistency.data && <ConsistencyCard report={consistency.data} />}
+          <GoldenSetCard rows={wrong} note={`memory chat ${session}: turns marked wrong`} what={t('turns')} />
+        </div>
       </div>
     </LabShell>
   );
@@ -153,9 +172,7 @@ function ConsistencyCard({ report }: { report: ConsistencyReport }) {
   return (
     <Card className="p-4">
       <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">{t('Consistency (recall turns)')}</p>
-      <p className="mt-2 font-mono text-2xl text-ink">
-        {rateWithInterval(report.consistency_rate, report.consistency_rate_ci_lower, report.consistency_rate_ci_upper)}
-      </p>
+      <p className="mt-2 font-mono text-2xl text-ink">{rateWithInterval(report.consistency_rate, report.consistency_rate_ci_lower, report.consistency_rate_ci_upper)}</p>
       <p className="mt-1 text-xs text-ink-muted">
         <Term name="wilson">{t('Wilson 95%')}</Term>, <Term name="n">n</Term> = {n}
         {n < 30 && t('. A small n gives a wide interval: add scenarios before you trust it.')}

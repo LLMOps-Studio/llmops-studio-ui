@@ -8,6 +8,10 @@ export interface StudioNodeData extends Record<string, unknown> {
   /** Status in the run that the canvas shows, if any. */
   status?: string;
   issues: ValidationIssue[];
+  /** What it gave in that run. */
+  result?: string;
+  /** No other node reads its result. */
+  unused?: boolean;
 }
 
 export type StudioNode = Node<StudioNodeData, 'studio'>;

@@ -38,9 +38,9 @@ export class DemoSession {
     await expect(this.page.getByRole('heading', { level: 1, name: heading, exact: true })).toBeVisible({ timeout: 60_000 });
   }
 
-  /** Opens a version of an agent; returns when its panel shows. */
-  async openVersion(project: string, agent: string, number: number): Promise<void> {
-    await this.page.goto(`/agents/${project}/${agent}?v=${number}`);
+  /** Opens a version of an agent, on one tab of its page; returns when its state line shows. */
+  async openVersion(project: string, agent: string, number: number, tab = 'overview'): Promise<void> {
+    await this.page.goto(`/agents/${project}/${agent}?v=${number}&tab=${tab}`);
     await expect(this.page.getByText(`${project}/${agent}@v${number}`).first()).toBeVisible();
   }
 

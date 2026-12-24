@@ -265,7 +265,7 @@ test.describe('stage 2 acceptance', () => {
       }
       await session.open('Prompts', 'Prompts');
       // One saved prompt of this name; "In agent versions" below lists it again.
-      const saved = page.getByRole('list', { name: 'Saved prompts' });
+      const saved = page.getByRole('table', { name: 'Saved prompts' });
       await expect(saved.getByText(PROMPT, { exact: true })).toHaveCount(1);
       await (await new MainNav(page).link('Workflow Studio')).click();
       await page.getByRole('button', { name: 'Open', exact: true }).click();
@@ -311,7 +311,7 @@ test.describe('stage 2 acceptance', () => {
     });
 
     await test.step("N2. a gate of one project cannot read the other's dataset", async () => {
-      await page.goto(`/agents/${DOCS}/${BOT_B}`);
+      await page.goto(`/agents/${DOCS}/${BOT_B}?tab=settings`);
       // The gate settings show as text until Edit opens the form.
       await page.locator('div').filter({ has: page.getByRole('heading', { name: 'Gate settings' }) }).getByRole('button', { name: 'Edit', exact: true }).last().click();
       const choices = page.getByLabel('Dataset', { exact: true }).locator('option');
@@ -335,7 +335,7 @@ test.describe('stage 2 acceptance', () => {
     await session.signIn(ELIF, ELIF_PASSWORD);
 
     await test.step('before a gate: the suite file is current', async () => {
-      await page.goto(`/agents/${DOCS}/${BOT_B}`);
+      await page.goto(`/agents/${DOCS}/${BOT_B}?tab=datasets`);
       await expect(page.getByText('the suite file · current: the next gate reads it')).toBeVisible();
       await expect(page.getByText('no gate yet').first()).toBeVisible();
       await GateRows.apply([ELIF, ELIF_PASSWORD], DOCS, BOT_B, 'chat');
@@ -343,7 +343,7 @@ test.describe('stage 2 acceptance', () => {
 
     let gateId = 0;
     await test.step('a gate of v1', async () => {
-      await session.openVersion(DOCS, BOT_B, 1);
+      await session.openVersion(DOCS, BOT_B, 1, 'gates');
       await page.getByLabel('Suite', { exact: true }).selectOption('chat');
       await page.getByRole('button', { name: 'Run gate' }).click();
       await expect(page).toHaveURL(/\/gates\/\d+/);
@@ -354,7 +354,7 @@ test.describe('stage 2 acceptance', () => {
     await test.step('the card names the sha256 that the gate read', async () => {
       const gate = await api.get(`/api/v1/gates/${gateId}`);
       const sha: string = gate.resolved.dataset_sha256;
-      await page.goto(`/agents/${DOCS}/${BOT_B}`);
+      await page.goto(`/agents/${DOCS}/${BOT_B}?tab=datasets`);
       const row = page.getByRole('row').filter({ hasText: sha.slice(0, 12) });
       await expect(row).toBeVisible();
       await expect(row.getByRole('cell').nth(3)).toHaveText('1');
@@ -374,10 +374,10 @@ test.describe('stage 2 acceptance', () => {
 
     await test.step('N1. the gate shows in the gate runs of its project only', async () => {
       await session.chooseProject(DOCS);
-      await session.open('Gates', 'Gate runs');
+      await session.open('Gates', 'Gates');
       await expect(page.getByText(`${DOCS}/${BOT_B}@v1`).first()).toBeVisible();
       await session.chooseProject(personal);
-      await session.open('Gates', 'Gate runs');
+      await session.open('Gates', 'Gates');
       await expect(page.getByText(`${DOCS}/${BOT_B}@v1`)).toHaveCount(0);
     });
   });

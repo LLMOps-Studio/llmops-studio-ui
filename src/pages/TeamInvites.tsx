@@ -4,7 +4,7 @@ import { api } from '../api/client';
 import { ApiError } from '../api/errors';
 import { useProjects } from '../api/queries';
 import type { Invite, ProjectRole, Role, Team } from '../api/types';
-import { Button, Mono, SelectField, TextField, useToast } from '../components/ui';
+import { Button, Card, CardHeader, Mono, SelectField, Table, Td, TextField, Th, useToast } from '../components/ui';
 import { formatDate } from '../lib/format';
 import { t } from '../i18n';
 
@@ -80,17 +80,10 @@ export function TeamInvites({ team }: { team: Team }) {
   const active = (invites.data ?? []).filter((invite) => invite.active);
 
   return (
-    <section aria-label={t('Invite links of {0}', team.name)} className="flex flex-col gap-2.5 border-t border-line pt-3.5">
-      <div className="flex items-center gap-2">
-        <h3 className="text-sm font-semibold text-strong">{t('Invite links')}</h3>
-        <span className="flex-1" />
-        <Button size="sm" aria-expanded={open} onClick={() => setOpen(!open)}>
-          {t('New link')}
-        </Button>
-      </div>
-      <p className="text-xs text-ink-muted">{t('Share one link with many people. Each person picks a username and a password and joins with the roles of the link.')}</p>
+    <Card aria-label={t('Invite links of {0}', team.name)} className="overflow-hidden">
+      <CardHeader title={t('Invite links')} note={t('each person picks a username and a password')} />
       {open && (
-        <form onSubmit={submit} className="eb-pop grid gap-3 rounded-xl bg-well p-3 sm:grid-cols-2">
+        <form onSubmit={submit} className="eb-pop grid gap-3 border-t border-line px-[18px] py-4 sm:grid-cols-2">
           <SelectField label={t('Team role')} value={role} onChange={(e) => setRole(e.target.value as Role)}>
             {ROLES.map((option) => (
               <option key={option}>{option}</option>
@@ -121,7 +114,7 @@ export function TeamInvites({ team }: { team: Team }) {
         </form>
       )}
       {link && (
-        <div role="status" className="eb-pop flex flex-col gap-2 rounded-xl border border-primary-500/40 bg-amber-soft p-3">
+        <div role="status" className="eb-pop flex flex-col gap-2 border-t border-line bg-amber-soft px-[18px] py-3">
           <span className="text-xs font-semibold text-link">{t('Copy the link now. It is not shown again.')}</span>
           <div className="flex items-center gap-2">
             <Mono className="min-w-0 flex-1 truncate text-xs">{link}</Mono>
@@ -132,25 +125,40 @@ export function TeamInvites({ team }: { team: Team }) {
         </div>
       )}
       {active.length > 0 && (
-        <ul aria-label={t('Active links')} className="flex flex-col gap-1.5">
-          {active.map((invite) => (
-            <li key={invite.prefix} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] bg-well px-3 py-2 text-[13px]">
-              <Mono className="text-xs">{invite.prefix}</Mono>
-              <span className="text-ink">
-                {invite.role}
-                {invite.project && ` · ${invite.project} (${invite.project_role})`}
-              </span>
-              <span className="text-xs text-ink-muted">
-                {t('{0} of {1} used', String(invite.uses), String(invite.max_uses))} · {t('until {0}', formatDate(invite.expires_at))}
-              </span>
-              <span className="flex-1" />
-              <Button size="sm" variant="ghost" onClick={() => revoke.mutate(invite.prefix)} aria-label={t('Revoke link {0}', invite.prefix)}>
-                {t('Revoke')}
-              </Button>
-            </li>
-          ))}
-        </ul>
+        <Table aria-label={t('Active links')}>
+          <thead>
+            <tr>
+              <Th>{t('Team role')}</Th>
+              <Th>{t('Also in a project')}</Th>
+              <Th>{t('Used')}</Th>
+              <Th>{t('Until')}</Th>
+              <Th>
+                <span className="sr-only">{t('Actions')}</span>
+              </Th>
+            </tr>
+          </thead>
+          <tbody>
+            {active.map((invite) => (
+              <tr key={invite.prefix}>
+                <Td title={invite.prefix}>{invite.role}</Td>
+                <Td>{invite.project ? `${invite.project}: ${invite.project_role}` : '–'}</Td>
+                <Td>{t('{0} of {1}', invite.uses, invite.max_uses)}</Td>
+                <Td className="whitespace-nowrap">{formatDate(invite.expires_at)}</Td>
+                <Td className="text-right">
+                  <Button size="sm" onClick={() => revoke.mutate(invite.prefix)} aria-label={t('Revoke link {0}', invite.prefix)}>
+                    {t('Revoke')}
+                  </Button>
+                </Td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
       )}
-    </section>
+      <div className="flex justify-end border-t border-line px-[18px] py-3">
+        <Button aria-expanded={open} onClick={() => setOpen(!open)}>
+          {t('New link')}
+        </Button>
+      </div>
+    </Card>
   );
 }

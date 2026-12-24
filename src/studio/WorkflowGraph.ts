@@ -1,11 +1,11 @@
-import { MarkerType } from '@xyflow/react';
 import YAML from 'yaml';
 import type { NodeDescription, Workflow } from '../api/types';
+import { nodeHeight } from './nodeSize';
 import { SchemaDefaults } from './SchemaDefaults';
 import { portColor, type StudioEdge, type StudioNode } from './model';
 
-const COLUMN_PX = 300;
-const ROW_PX = 170;
+const COLUMN_PX = 262;
+const GAP_PX = 16;
 
 /**
  * Converts between the canvas (React Flow nodes and edges) and the
@@ -46,7 +46,7 @@ export class WorkflowGraph {
       return {
         id: node.id,
         type: 'studio',
-        position: { x: column * COLUMN_PX, y: row * ROW_PX },
+        position: { x: column * COLUMN_PX, y: row * (nodeHeight(this.spec(node.type)!) + GAP_PX) },
         data: { spec: this.spec(node.type)!, config: node.config ?? {}, issues: [] },
       };
     });
@@ -55,6 +55,30 @@ export class WorkflowGraph {
       .filter((edge) => types.has(edge.source) && types.has(edge.target))
       .map((edge) => this.edge(edge.source, edge.source_port, edge.target, edge.target_port, this.outputType(types.get(edge.source)!, edge.source_port)));
     return { nodes, edges, unknown: [...new Set(unknown)] };
+  }
+
+  /** The nodes in columns from left to right; a node stays near its inputs. */
+  static align(nodes: StudioNode[], edges: StudioEdge[]): StudioNode[] {
+    const depth = WorkflowGraph.depths(WorkflowGraph.toWorkflow('', nodes, edges));
+    const middle = new Map<string, number>();
+    const placed = new Map<string, { x: number; y: number }>();
+    const columns = Math.max(0, ...depth.values());
+    for (let column = 0; column <= columns; column += 1) {
+      const wanted = (node: StudioNode) => {
+        const above = edges.filter((edge) => edge.target === node.id).map((edge) => middle.get(edge.source) ?? 0);
+        return above.length ? above.reduce((sum, value) => sum + value, 0) / above.length : node.position.y;
+      };
+      const inColumn = nodes.filter((node) => depth.get(node.id) === column).sort((a, b) => wanted(a) - wanted(b));
+      // Every column has its middle on one line.
+      let y = -(inColumn.reduce((sum, node) => sum + nodeHeight(node.data.spec) + GAP_PX, 0) - GAP_PX) / 2;
+      for (const node of inColumn) {
+        const height = nodeHeight(node.data.spec);
+        placed.set(node.id, { x: column * COLUMN_PX, y });
+        middle.set(node.id, y + height / 2);
+        y += height + GAP_PX;
+      }
+    }
+    return nodes.map((node) => ({ ...node, position: placed.get(node.id) ?? node.position }));
   }
 
   /** A new node of a type, with the defaults of its config schema. */
@@ -80,8 +104,7 @@ export class WorkflowGraph {
       target,
       targetHandle: targetPort,
       data: { portType },
-      style: { stroke: color, strokeWidth: 1.5 },
-      markerEnd: { type: MarkerType.ArrowClosed, color },
+      style: { stroke: color, strokeWidth: 2 },
     };
   }
 

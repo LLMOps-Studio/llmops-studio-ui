@@ -85,7 +85,7 @@ test.describe('stage 1 acceptance', () => {
     }
 
     await session.open('Providers', 'Providers');
-    const groq = page.getByRole('listitem').filter({ hasText: 'api.groq.com' });
+    const groq = page.getByRole('row').filter({ hasText: 'api.groq.com' });
     await expect(groq).toContainText(/set \(GROQ_API_KEY\)|not set \(GROQ_API_KEY\)/);
     await expect(page.getByText(/gsk_/)).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Save prices' })).toBeVisible();

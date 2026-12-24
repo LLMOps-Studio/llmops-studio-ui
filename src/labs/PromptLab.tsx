@@ -7,6 +7,7 @@ import { formatSeconds } from '../lib/format';
 import { cn } from '../lib/utils';
 import { rateWithInterval, score } from './format';
 import { LABS } from './labApi';
+import { LabBar } from './LabBar';
 import { LabShell, type LabInfo } from './LabShell';
 import { ModelSelect } from './ModelSelect';
 import type { LeaderboardRow, PromptDiff, PromptRun, PromptVersion } from './types';
@@ -132,74 +133,89 @@ function Editor({ versions }: { versions: PromptVersion[] }) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.leaderboard }),
   });
 
+  const result = run.data;
   return (
-    <div className="grid gap-6 xl:grid-cols-2">
-      <Card>
-        <CardHeader title={t('Prompt under test')} />
-        <div className="space-y-4 p-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <SelectField label={t('Version')} value={selected} onChange={(event) => setSelected(event.target.value)}>
-              {options.map((item) => (
-                <option key={item.key} value={item.key}>
-                  {item.label}
-                </option>
-              ))}
-              <option value={CUSTOM}>{t('custom (unsaved)')}</option>
-            </SelectField>
-            <ModelSelect value={model} onChange={setModel} />
-          </div>
-          <TextAreaField
-            label={t('Template')}
-            rows={8}
-            value={template}
-            onChange={(event) => setTemplate(event.target.value)}
-            hint={edited ? t('Edited: runs use this text, not the stored version.') : t('Must contain {context} and {question}.')}
-          />
-          {savePrompt.error && <ErrorState error={savePrompt.error} />}
-          {evaluate.error && <ErrorState error={evaluate.error} />}
-          <div className="flex flex-wrap items-end gap-2">
-            <div className="w-48">
-              <TextField label={t('Save as prompt')} value={name} onChange={(event) => setName(event.target.value)} />
+    <>
+      <LabBar
+        busy={run.isPending || evaluate.isPending}
+        missing={template.trim() ? null : t('The template is empty.')}
+        result={
+          result && {
+            text: result.identical === result.outputs.length ? t('STABLE') : t('NOT STABLE'),
+            tone: result.identical === result.outputs.length ? 'good' : 'wait',
+            line: t('{0} of {1} answers are the same', result.identical, result.outputs.length),
+          }
+        }
+        ready={edited ? t('Edited: runs use this text, not the stored version.') : t('Same text as {0}', stored?.label ?? '')}
+      >
+        <Button onClick={() => evaluate.mutate()} busy={evaluate.isPending}>
+          <Play aria-hidden className="size-4" /> {evaluate.isPending ? t('Scoring the golden set…') : t('Run suite')}
+        </Button>
+        <Button variant="primary" onClick={() => run.mutate(1)} busy={run.isPending && run.variables === 1}>
+          <Play aria-hidden className="size-4" /> {t('Run once')}
+        </Button>
+        <Button onClick={() => run.mutate(5)} busy={run.isPending && run.variables === 5}>
+          <Repeat aria-hidden className="size-4" /> {t('Run 5×')}
+        </Button>
+        <Term name="determinism">{t('determinism')}</Term>
+      </LabBar>
+      <div className="grid items-start gap-3.5 lg:grid-cols-2">
+        <Card>
+          <CardHeader title={t('Prompt under test')} />
+          <div className="space-y-4 px-[18px] pb-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <SelectField label={t('Version')} value={selected} onChange={(event) => setSelected(event.target.value)}>
+                {options.map((item) => (
+                  <option key={item.key} value={item.key}>
+                    {item.label}
+                  </option>
+                ))}
+                <option value={CUSTOM}>{t('custom (unsaved)')}</option>
+              </SelectField>
+              <ModelSelect value={model} onChange={setModel} />
             </div>
-            <Button onClick={saveToPrompts} busy={savePrompt.isPending} disabled={!edited || !template.trim() || !name.trim()}>
-              <Save aria-hidden className="size-4" /> {t('Save to Prompts')}
-            </Button>
-            <Button variant="primary" onClick={() => evaluate.mutate()} busy={evaluate.isPending}>
-              <Play aria-hidden className="size-4" /> {evaluate.isPending ? t('Scoring the golden set…') : t('Run suite')}
-            </Button>
-          </div>
-          <p className="text-xs text-ink-muted">{t('Run suite scores every golden item with a judge model. It takes about a minute on a 3B model.')}</p>
-        </div>
-      </Card>
-      <Card>
-        <CardHeader title={t('Sandbox')} />
-        <div className="space-y-4 p-4">
-          <TextAreaField label={t('Context')} rows={3} value={context} onChange={(event) => setContext(event.target.value)} />
-          <TextField label={t('Question')} value={question} onChange={(event) => setQuestion(event.target.value)} />
-          <div className="flex flex-wrap gap-2">
-            <Button variant="primary" onClick={() => run.mutate(1)} busy={run.isPending && run.variables === 1}>
-              <Play aria-hidden className="size-4" /> {t('Run once')}
-            </Button>
-            <Button onClick={() => run.mutate(5)} busy={run.isPending && run.variables === 5}>
-              <Repeat aria-hidden className="size-4" /> {t('Run 5× (')}<Term name="determinism">{t('determinism')}</Term>)
-            </Button>
-          </div>
-          {run.error && <ErrorState error={run.error} />}
-          {run.data && (
-            <div className="space-y-2 rounded-lg border border-line bg-canvas p-3">
-              <p className="whitespace-pre-wrap text-sm text-ink">{run.data.outputs[0]}</p>
-              <p className="flex flex-wrap gap-3 text-xs text-ink-muted">
-                <span className={cn(run.data.identical === run.data.outputs.length ? 'text-pass' : 'text-warn')}>
-                  {run.data.identical} / {run.data.outputs.length} {t('identical')}
-                </span>
-                <span>p50 {formatSeconds(run.data.latency_p50_s)}</span>
-                <Mono>{run.data.model}</Mono>
-              </p>
+            <TextAreaField
+              label={t('Template')}
+              rows={8}
+              value={template}
+              onChange={(event) => setTemplate(event.target.value)}
+              hint={edited ? t('Edited: runs use this text, not the stored version.') : t('Must contain {context} and {question}.')}
+            />
+            {savePrompt.error && <ErrorState error={savePrompt.error} />}
+            {evaluate.error && <ErrorState error={evaluate.error} />}
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="w-48">
+                <TextField label={t('Save as prompt')} value={name} onChange={(event) => setName(event.target.value)} />
+              </div>
+              <Button onClick={saveToPrompts} busy={savePrompt.isPending} disabled={!edited || !template.trim() || !name.trim()}>
+                <Save aria-hidden className="size-4" /> {t('Save to Prompts')}
+              </Button>
             </div>
-          )}
-        </div>
-      </Card>
-    </div>
+            <p className="text-xs text-ink-muted">{t('Run suite scores every golden item with a judge model. It takes about a minute on a 3B model.')}</p>
+          </div>
+        </Card>
+        <Card>
+          <CardHeader title={t('Sandbox')} />
+          <div className="space-y-4 px-[18px] pb-4">
+            <TextAreaField label={t('Context')} rows={3} value={context} onChange={(event) => setContext(event.target.value)} />
+            <TextField label={t('Question')} value={question} onChange={(event) => setQuestion(event.target.value)} />
+            {run.error && <ErrorState error={run.error} />}
+            {run.data && (
+              <div className="space-y-2 rounded-lg border border-line bg-well p-3">
+                <p className="whitespace-pre-wrap text-sm text-ink">{run.data.outputs[0]}</p>
+                <p className="flex flex-wrap gap-3 text-xs text-ink-muted">
+                  <span className={cn(run.data.identical === run.data.outputs.length ? 'text-pass' : 'text-warn')}>
+                    {run.data.identical} / {run.data.outputs.length} {t('identical')}
+                  </span>
+                  <span>p50 {formatSeconds(run.data.latency_p50_s)}</span>
+                  <Mono>{run.data.model}</Mono>
+                </p>
+              </div>
+            )}
+          </div>
+        </Card>
+      </div>
+    </>
   );
 }
 
@@ -246,12 +262,7 @@ function DiffCard({ versions }: { versions: PromptVersion[] }) {
 
 function VersionPicker({ label, names, value, onChange }: { label: string; names: string[]; value: string; onChange: (name: string) => void }) {
   return (
-    <select
-      aria-label={label}
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-      className="h-8 rounded-lg border border-line-strong bg-canvas px-2 text-sm"
-    >
+    <select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} className="h-8 rounded-lg border border-line-strong bg-canvas px-2 text-sm">
       {names.map((name) => (
         <option key={name}>{name}</option>
       ))}

@@ -1,112 +1,142 @@
-import { Link, useSearchParams } from 'react-router';
-import { useRecentGates } from '../api/queries';
-import type { GateRun } from '../api/types';
-import { headlineRate } from '../components/release';
-import { Card, EmptyState, ErrorState, IntervalTrack, PageHeader, Segmented, Spinner, Tag, VerdictBadge } from '../components/ui';
-import { Page } from '../layout/AppShell';
-import { formatAgo } from '../lib/format';
-import { NightlyChecks } from './NightlyChecks';
+import { useMemo, useState } from 'react';
+import { Navigate, useSearchParams } from 'react-router';
+import { useAgents, useGatePage, useRecentGates } from '../api/queries';
+import { Card, Chips, EmptyState, ErrorState, PageHeader, Pager, SearchBox, Segmented, Spinner } from '../components/ui';
+import { AgentGateRow, GateLines } from '../gates/AgentGateRow';
+import { AgentGates, type GateGroup } from '../gates/AgentGates';
 import { t } from '../i18n';
+import { Page } from '../layout/AppShell';
+import { cn } from '../lib/utils';
+import { useSelectedProject } from '../projects/ProjectContext';
+import { useDebounced } from '../studio/useDebounced';
 
-type Tab = 'all' | 'nightly' | 'ci';
-const TONE = { PASS: 'pass', FAIL: 'fail', NOT_ENOUGH_DATA: 'nd', ERROR: 'fail' } as const;
-const TRIGGER = { manual: 'manual', ci: 'CI', nightly: 'nightly' } as const;
+const VERDICTS = ['', 'running', 'PASS', 'FAIL', 'NOT_ENOUGH_DATA', 'ERROR', 'STOPPED'] as const;
+const TRIGGERS = ['', 'manual', 'ci', 'nightly'] as const;
+type Trigger = (typeof TRIGGERS)[number];
+const TRIGGER_LABEL: Record<Trigger, string> = { '': t('Any start'), manual: t('By hand'), ci: t('From CI'), nightly: t('Nightly') };
+const PAGE = 25;
+const RECENT = 200;
 
-/** Every gate of the project as rows of cards (canvas: Gate runs). */
+/** The gates of the project: one row per agent, or all of them in time (canvas: Gates). */
 export function GateRunsPage() {
   const [params, setParams] = useSearchParams();
-  const raw = params.get('tab');
-  const tab: Tab = raw === 'nightly' || raw === 'ci' ? raw : 'all';
+  // The address of earlier versions.
+  if (params.get('tab') === 'nightly') return <Navigate to="/checks" replace />;
+  const time = params.get('view') === 'time' || params.get('tab') === 'ci';
   return (
     <Page>
       <PageHeader
-        title={t('Gate runs')}
-        description={t('Every gate of this project: by hand, from CI and from the nightly check.')}
+        title={t('Gates')}
         actions={
           <Segmented
             label={t('Gate views')}
-            value={tab}
-            onChange={(value) => setParams(value === 'all' ? {} : { tab: value })}
+            value={time ? 'time' : 'agent'}
+            onChange={(value) => setParams(value === 'time' ? { view: 'time' } : {})}
             options={[
-              { value: 'all', label: t('All') },
-              { value: 'nightly', label: t('Nightly') },
-              { value: 'ci', label: t('From CI') },
+              { value: 'agent', label: t('By agent') },
+              { value: 'time', label: t('Timeline') },
             ]}
           />
         }
       />
-      {tab === 'nightly' && <NightlyChecks />}
-      <GateList trigger={tab === 'all' ? null : tab} />
+      {time ? <Timeline key={params.get('agent') ?? ''} agent={params.get('agent') ?? ''} trigger={params.get('tab') === 'ci' ? 'ci' : ''} /> : <ByAgent />}
     </Page>
   );
 }
 
-function GateList({ trigger }: { trigger: 'nightly' | 'ci' | null }) {
-  const gates = useRecentGates(100);
-  if (gates.error) return <ErrorState error={gates.error} />;
-  if (gates.isPending) return <Spinner />;
-  const shown = gates.data.filter((gate) => !trigger || gate.trigger === trigger);
-  if (shown.length === 0) {
-    return (
-      <Card>
-        <EmptyState title={trigger ? t('No {0} gate runs yet.', TRIGGER[trigger]) : t('No gate runs yet.')}>
-          {t('Start a gate from the page of an agent version, from CI or with the evenbeam CLI.')}
-        </EmptyState>
-      </Card>
-    );
-  }
+function NoGates() {
   return (
-    <ul aria-label={t('Gate runs')} className="flex flex-col gap-2.5">
-      {shown.map((gate) => (
-        <GateRow key={gate.id} gate={gate} />
-      ))}
-    </ul>
+    <Card>
+      <EmptyState title={t('No gate runs yet.')}>{t('Start a gate from the page of an agent version, from CI or with the evenbeam CLI.')}</EmptyState>
+    </Card>
   );
 }
 
-function GateRow({ gate }: { gate: GateRun }) {
-  const rate = headlineRate(gate.summary, 'match', 'schema_valid', 'json_valid');
-  const check = gate.summary?.checks.find((item) => item.name === rate?.name);
-  const short = gate.summary?.checks.find((item) => item.n_needed);
-  const tone = gate.verdict === null ? 'run' : (TONE[gate.verdict as keyof typeof TONE] ?? 'nd');
-  const detail =
-    gate.verdict === null
-      ? 'running'
-      : gate.verdict === 'NOT_ENOUGH_DATA' && short?.n_needed
-        ? `${short.n} of ${short.n_needed} items needed`
-        : rate
-          ? `${rate.k} / ${rate.n}${gate.baseline ? ` · vs ${gate.baseline}` : ''}`
-          : gate.baseline
-            ? `vs ${gate.baseline}`
-            : 'thresholds only';
+function ByAgent() {
+  const gates = useRecentGates(RECENT);
+  const agents = useAgents();
+  const allProjects = useSelectedProject() === null;
+  const [group, setGroup] = useState<GateGroup | 'all'>('all');
+  const [open, setOpen] = useState<string | null>(null);
+  const [offset, setOffset] = useState(0);
+  const all = useMemo(() => AgentGates.group(gates.data ?? []), [gates.data]);
+  if (gates.error) return <ErrorState error={gates.error} />;
+  if (gates.isPending) return <Spinner />;
+  if (all.length === 0) return <NoGates />;
+  const count = (wanted: GateGroup) => all.filter((agent) => agent.state === wanted).length;
+  const counters: [GateGroup | 'all', string, number, string][] = [
+    ['all', t('agents'), all.length, 'text-strong'],
+    ['look', t('to look at'), count('look'), 'text-link'],
+    ['running', t('running'), count('running'), 'text-strong'],
+    ['passed', t('passed'), count('passed'), 'text-pass'],
+  ];
+  const shown = all.filter((agent) => group === 'all' || agent.state === group);
+  const types = new Map((agents.data ?? []).map((agent) => [`${agent.project}/${agent.slug}`, agent.type]));
   return (
-    <li>
-      <Link
-        to={`/gates/${gate.id}`}
-        className="eb-enter flex flex-wrap items-center gap-4 rounded-xl border border-line bg-surface px-[18px] py-3.5 text-ink backdrop-blur-sm transition hover:border-line-strong hover:shadow-lg"
-      >
-        <VerdictBadge verdict={gate.verdict} className="w-[132px] py-1" />
-        <div className="flex min-w-[220px] flex-1 flex-col gap-0.5">
-          <span className="text-sm font-semibold text-strong">
-            #{gate.id} · {gate.version}
-          </span>
-          <span className="text-xs text-ink-muted">
-            {gate.suite} · {detail} · {gate.created_by ?? t('schedule')}
-          </span>
-        </div>
-        <div className="w-[220px]">
-          <IntervalTrack
-            size="sm"
-            lower={gate.verdict === null ? 0.5 : (rate?.lower ?? 0)}
-            upper={gate.verdict === null ? 0.9 : (rate?.upper ?? 0)}
-            threshold={check?.threshold}
-            tone={rate || gate.verdict === null ? tone : 'nd'}
-            label={rate ? t('interval {0} to {1}', rate.lower.toFixed(2), rate.upper.toFixed(2)) : t('no rate')}
-          />
-        </div>
-        <Tag className="text-xs">{TRIGGER[gate.trigger]}</Tag>
-        <span className="w-20 text-right text-xs text-ink-muted">{formatAgo(gate.created_at)}</span>
-      </Link>
-    </li>
+    <>
+      <section aria-label={t('State')} className="grid grid-cols-2 gap-3 rounded-2xl border border-line bg-surface px-5 py-[18px] lg:grid-cols-4">
+        {counters.map(([value, label, number, ink]) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={group === value}
+            onClick={() => {
+              setGroup(value);
+              setOffset(0);
+            }}
+            className={cn('flex cursor-pointer flex-col gap-1 rounded-[10px] border bg-canvas/50 px-3 py-2.5 text-left', group === value ? 'border-primary-500' : 'border-line hover:border-line-strong')}
+          >
+            <span className={cn('text-2xl leading-tight font-semibold', ink)}>{number}</span>
+            <span className="text-[13px] text-ink-muted">{label}</span>
+          </button>
+        ))}
+      </section>
+      {shown.length === 0 && <p className="text-sm text-ink-muted">{t('No agent matches the filter.')}</p>}
+      <ul aria-label={t('Agents')} className="flex flex-col gap-2.5">
+        {shown.slice(offset, offset + PAGE).map((agent) => (
+          <AgentGateRow key={agent.key} agent={agent} type={types.get(agent.key)} open={open === agent.key} showProject={allProjects} onToggle={() => setOpen(open === agent.key ? null : agent.key)} />
+        ))}
+      </ul>
+      <Pager offset={offset} limit={PAGE} total={shown.length} onChange={setOffset} />
+    </>
+  );
+}
+
+function Timeline({ agent: first, trigger: start }: { agent: string; trigger: Trigger }) {
+  const [verdict, setVerdict] = useState('');
+  const [trigger, setTrigger] = useState<Trigger>(start);
+  const [agent, setAgent] = useState(first);
+  const [offset, setOffset] = useState(0);
+  const wanted = useDebounced(agent.trim(), 300);
+  const gates = useGatePage({ trigger: trigger || null, verdict, agent: wanted, offset, limit: PAGE });
+  if (gates.error) return <ErrorState error={gates.error} />;
+  if (gates.isPending) return <Spinner />;
+  const { gates: shown, total } = gates.data;
+  if (total === 0 && !verdict && !wanted && !trigger) return <NoGates />;
+  const filter = (change: () => void) => {
+    change();
+    setOffset(0);
+  };
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <SearchBox label={t('Find an agent')} value={agent} onChange={(text) => filter(() => setAgent(text))} />
+        <Chips
+          label={t('Verdict')}
+          value={verdict}
+          onChange={(value) => filter(() => setVerdict(value))}
+          options={VERDICTS.map((value) => ({ value, label: value === '' ? t('All') : t(value === 'running' ? 'RUNNING' : value.replaceAll('_', ' ')) }))}
+        />
+        <Chips label={t('Started by')} value={trigger} onChange={(value) => filter(() => setTrigger(value))} options={TRIGGERS.map((value) => ({ value, label: TRIGGER_LABEL[value] }))} />
+      </div>
+      {shown.length === 0 ? (
+        <p className="text-sm text-ink-muted">{t('No gate run matches the filter.')}</p>
+      ) : (
+        <Card className="px-5 py-2">
+          <GateLines gates={shown} name />
+        </Card>
+      )}
+      <Pager offset={offset} limit={PAGE} total={total} onChange={setOffset} />
+    </>
   );
 }

@@ -50,7 +50,7 @@ export function ProjectMembersCard({ project }: { project: Project }) {
   };
 
   return (
-    <Card className="mt-2">
+    <Card className="overflow-hidden">
       <CardHeader title={t('Members of {0}', project.name)} />
       {members.error ? (
         <ErrorState error={members.error} />
@@ -145,7 +145,7 @@ export function ProjectActivityCard({ project }: { project: Project }) {
   const activity = useProjectActivity(project.slug, user.trim(), kind);
 
   return (
-    <Card className="mt-2">
+    <Card className="overflow-hidden">
       <CardHeader title={t('Activity of {0}', project.name)} />
       <div className="grid gap-3 p-4 md:grid-cols-[14rem_14rem]">
         <TextField label={t('User')} value={user} onChange={(event) => setUser(event.target.value)} placeholder={t('every user')} />

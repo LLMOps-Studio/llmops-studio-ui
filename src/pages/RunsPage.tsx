@@ -1,28 +1,34 @@
 import { GitCompareArrows, Workflow } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useRuns, useSavedWorkflows, useSystemStatus } from '../api/queries';
-import { Button, Card, EmptyState, ErrorState, Mono, PageHeader, Progress, SelectField, Spinner } from '../components/ui';
+import type { RunSummary } from '../api/types';
+import { Button, Card, EmptyState, ErrorState, Mono, PageHeader, Pager, Progress, SelectField, Spinner } from '../components/ui';
 import { useAccess } from '../auth/session';
 import { Page } from '../layout/AppShell';
 import { formatAgo, formatSeconds } from '../lib/format';
 import { cn } from '../lib/utils';
 import { QueuePlace } from '../runs/QueuePlace';
 import { RunQueueCard } from '../runs/RunQueueCard';
+import { StopRunButton } from '../runs/StopRunButton';
 import { t } from '../i18n';
 
 const PILL = {
   succeeded: { label: t('DONE'), className: 'bg-pass-bg text-pass', tone: 'pass', value: 1 },
   failed: { label: t('FAILED'), className: 'bg-fail-bg text-fail', tone: 'fail', value: 1 },
+  stopped: { label: t('STOPPED'), className: 'bg-nd-bg text-nd', tone: 'nd', value: 1 },
   running: { label: t('RUNNING'), className: 'bg-run-bg text-run', tone: 'run', value: 0.6 },
   queued: { label: t('QUEUED'), className: 'bg-nd-bg text-nd', tone: 'nd', value: 0 },
 } as const;
+
+const PAGE = 24;
 
 /** Workflow runs as cards; two chosen runs open the compare page (canvas: Runs). */
 export function RunsPage() {
   const [params, setParams] = useSearchParams();
   const workflowId = params.get('workflow') ? Number(params.get('workflow')) : null;
-  const runs = useRuns(workflowId);
+  const [offset, setOffset] = useState(0);
+  const runs = useRuns(workflowId, offset, PAGE);
   const workflows = useSavedWorkflows();
   const system = useSystemStatus();
   const [chosen, setChosen] = useState<string[]>([]);
@@ -30,7 +36,10 @@ export function RunsPage() {
   const canVersion = useAccess()?.can('version.create') ?? false;
 
   const toggle = (id: string) => setChosen((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id].slice(-2)));
-  const picked = (runs.data ?? []).filter((run) => chosen.includes(run.id));
+  const seen = useRef(new Map<string, RunSummary>());
+  for (const run of runs.data?.runs ?? []) seen.current.set(run.id, run);
+  // The two chosen runs can be on different pages.
+  const picked = chosen.flatMap((id) => seen.current.get(id) ?? []);
   const queue = system.data?.runs;
 
   return (
@@ -53,6 +62,7 @@ export function RunsPage() {
           value={workflowId ?? ''}
           onChange={(event) => {
             setChosen([]);
+            setOffset(0);
             setParams(event.target.value ? { workflow: event.target.value } : {});
           }}
         >
@@ -68,13 +78,13 @@ export function RunsPage() {
         <ErrorState error={runs.error} />
       ) : runs.isPending ? (
         <Spinner />
-      ) : runs.data.length === 0 ? (
+      ) : runs.data.total === 0 ? (
         <Card>
           <EmptyState title={t('No runs yet.')}>{t('Run a workflow in Studio. Save it first to see its runs here by workflow.')}</EmptyState>
         </Card>
       ) : (
         <ul aria-label={t('Runs')} className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">
-          {runs.data.map((run) => {
+          {runs.data.runs.map((run) => {
             const pill = PILL[run.status];
             const on = chosen.includes(run.id);
             const short = run.id.slice(0, 8);
@@ -100,8 +110,9 @@ export function RunsPage() {
                     {run.finished_at && ` · ${formatSeconds((Date.parse(run.finished_at) - Date.parse(run.created_at)) / 1000)}`}
                   </span>
                 </div>
-                <div className="text-[13px]">{run.status === 'queued' ? <QueuePlace runId={run.id} /> : run.status === 'running' ? t('running now') : run.status === 'failed' ? t('stopped with an error') : t('finished')}</div>
+                <div className="text-[13px]">{run.status === 'queued' ? <QueuePlace runId={run.id} /> : run.status === 'running' ? t('running now') : run.status === 'failed' ? t('stopped with an error') : run.status === 'stopped' ? t('stopped by a user') : t('finished')}</div>
                 <div className="mt-auto flex flex-wrap items-center justify-end gap-3 border-t border-line pt-2.5">
+                  {(run.status === 'queued' || run.status === 'running') && <StopRunButton runId={run.id} project={run.project ?? ''} label={t('Stop run {0}', short)} />}
                   {canVersion && run.status === 'succeeded' && (
                     <Link to={`/runs/${run.id}/version`} className="text-xs text-link hover:underline">
                       {t('Create version')}
@@ -120,6 +131,7 @@ export function RunsPage() {
           })}
         </ul>
       )}
+      <Pager offset={offset} limit={PAGE} total={runs.data?.total ?? 0} onChange={setOffset} />
       <section
         aria-label={t('Chosen runs')}
         className={cn('flex flex-wrap items-center gap-4 rounded-[14px] border bg-surface px-5 py-[18px] backdrop-blur-sm', picked.length === 2 ? 'border-primary-500' : 'border-line')}

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { useAccess, useLogout, useMe } from '../auth/session';
 import { BrandMark } from '../components/ui';
+import { InboxButton } from '../inbox/InboxButton';
 import { useInstalledLabs } from '../labs/installed';
 import { cn } from '../lib/utils';
 import { GettingStartedCard } from '../onboarding/GettingStarted';
@@ -46,6 +47,7 @@ export function TopBar() {
           <LanguageButton />
           <ThemeButton />
         </div>
+        <InboxButton />
         <HelpMenu />
         <UserBadge />
         <button
@@ -302,7 +304,7 @@ function UserBadge() {
         <span aria-hidden className="grid size-7 place-items-center rounded-full bg-primary-500 text-[11px] font-bold text-[#1e1b4b]">
           {initials}
         </span>
-        <span className="hidden max-w-40 truncate md:inline">
+        <span className="hidden max-w-40 truncate md:inline xl:max-[1400px]:hidden">
           {me?.username} · {role}
         </span>
       </span>

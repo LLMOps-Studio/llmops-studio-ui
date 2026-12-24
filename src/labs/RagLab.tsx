@@ -9,6 +9,7 @@ import { cn } from '../lib/utils';
 import { CorpusPicker } from './CorpusPicker';
 import { parseNumbers, score } from './format';
 import { LABS } from './labApi';
+import { LabBar } from './LabBar';
 import { LabShell, type LabInfo } from './LabShell';
 import { ModelSelect } from './ModelSelect';
 import type { ExtractedDocument, RagBenchmark, RagRow } from './types';
@@ -40,7 +41,10 @@ export function RagLab() {
 
   const chunkSizes = parseNumbers(sizes);
   const chunkOverlaps = parseNumbers(overlaps);
-  const questions = queries.split('\n').map((line) => line.trim()).filter(Boolean);
+  const questions = queries
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
   const configs = chunkSizes.length * chunkOverlaps.length;
 
   const upload = useMutation({
@@ -68,57 +72,83 @@ export function RagLab() {
 
   return (
     <LabShell info={RAG_LAB}>
-      <Card>
-        <CardHeader title={t('Benchmark setup')} />
-        <div className="grid gap-6 p-4 xl:grid-cols-2">
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <p className="text-sm font-medium text-ink-soft">{t('Knowledge base')}</p>
-              <input ref={file} type="file" accept=".pdf,.txt" hidden onChange={(event) => event.target.files?.[0] && upload.mutate({ picked: event.target.files[0] })} />
-              <Button size="sm" onClick={() => file.current?.click()} busy={upload.isPending}>
-                <Upload aria-hidden className="size-4" /> {t('Choose a file · PDF, TXT · max 10 MB')}
-              </Button>
-              <CorpusPicker onPick={(picked, label) => upload.mutate({ picked, label })} />
-              <p className="text-xs text-ink-muted">{t('Loaded:')} {source}</p>
-              {upload.error && <ErrorState error={upload.error} />}
-            </div>
-            <TextAreaField label={t('Knowledge text')} rows={5} value={knowledge} onChange={(event) => setKnowledge(event.target.value)} />
-          </div>
-          <div className="space-y-4">
-            <TextAreaField label={t('Test questions (one per line)')} rows={4} value={queries} onChange={(event) => setQueries(event.target.value)} hint={t('{0} questions', questions.length)} />
-            <ModelSelect value={model} onChange={setModel} />
-            {!model && <p className="text-xs text-ink-muted">{t('Choose a model: the grid runs each configuration on it.')}</p>}
-            <ModelSelect value={judge} onChange={setJudge} label={t('Judge model')} />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <TextField label={t('Chunk sizes')} value={sizes} onChange={(event) => setSizes(event.target.value)} />
-              <TextField label={t('Overlaps')} value={overlaps} onChange={(event) => setOverlaps(event.target.value)} />
-            </div>
-            <Button variant="primary" onClick={() => benchmark.mutate()} busy={benchmark.isPending} disabled={!model || !configs || !questions.length || !knowledge.trim()}>
-              <Play aria-hidden className="size-4" /> {t('Run grid ·')} {configs} {t('config')}{configs === 1 ? '' : 's'}
-            </Button>
-            {benchmark.error && <ErrorState error={benchmark.error} />}
-          </div>
-        </div>
-      </Card>
-
-      {benchmark.data &&
-        (benchmark.data.results.length === 0 ? (
+      <LabBar
+        busy={benchmark.isPending}
+        missing={
+          !knowledge.trim()
+            ? t('The document is empty.')
+            : !questions.length
+              ? t('Write one question or more.')
+              : !configs
+                ? t('Give a chunk size and an overlap.')
+                : model
+                  ? null
+                  : t('Choose a model: the grid runs each configuration on it.')
+        }
+        result={best && { text: t('DONE'), tone: 'good', line: t('best: {0} / {1}, {2}', best.chunk_size, best.chunk_overlap, best.model) }}
+        ready={t('{0} ways to try', configs)}
+      >
+        <Button variant="primary" onClick={() => benchmark.mutate()} busy={benchmark.isPending} disabled={!model || !configs || !questions.length || !knowledge.trim()}>
+          <Play aria-hidden className="size-4" /> {configs === 1 ? t('Run grid · 1 config') : t('Run grid · {0} configs', configs)}
+        </Button>
+      </LabBar>
+      <div className="grid items-start gap-3.5 lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-3.5">
           <Card>
-            <EmptyState title={t('No configuration finished.')}>{t('Check the lab log: the model may be missing or out of memory.')}</EmptyState>
-          </Card>
-        ) : (
-          <>
-            {best && (
-              <div className="grid gap-4 sm:grid-cols-3">
-                <Kpi label={t('Best config')} value={`${best.chunk_size} / ${best.chunk_overlap}`} hint={best.model} />
-                <Kpi label={t('Faithfulness')} value={score(best.avg_faithfulness)} hint={<Term name="faithfulness">{t('judge score')}</Term>} />
-                <Kpi label={t('Answer p95')} value={formatSeconds(best.latency_p95)} hint={`p50 ${formatSeconds(best.latency_p50)} · n = ${best.latency_n}`} />
+            <CardHeader title={t('Document')} note={`${t('Loaded:')} ${source}`} />
+            <div className="flex flex-col gap-4 px-[18px] pb-4">
+              <div className="space-y-1.5">
+                <input ref={file} type="file" accept=".pdf,.txt" hidden onChange={(event) => event.target.files?.[0] && upload.mutate({ picked: event.target.files[0] })} />
+                <Button size="sm" onClick={() => file.current?.click()} busy={upload.isPending}>
+                  <Upload aria-hidden className="size-4" /> {t('Choose a file · PDF, TXT · max 10 MB')}
+                </Button>
+                <CorpusPicker onPick={(picked, label) => upload.mutate({ picked, label })} />
+                {upload.error && <ErrorState error={upload.error} />}
               </div>
-            )}
-            <RagLeaderboard rows={benchmark.data.results} best={benchmark.data.best_run} />
-            <TradeOffChart rows={benchmark.data.results} />
-          </>
-        ))}
+              <TextAreaField label={t('Knowledge text')} rows={5} value={knowledge} onChange={(event) => setKnowledge(event.target.value)} />
+            </div>
+          </Card>
+          <Card>
+            <CardHeader title={t('Try')} />
+            <div className="flex flex-col gap-4 px-[18px] pb-4">
+              <TextAreaField label={t('Test questions (one per line)')} rows={4} value={queries} onChange={(event) => setQueries(event.target.value)} hint={t('{0} questions', questions.length)} />
+              <ModelSelect value={model} onChange={setModel} />
+              <ModelSelect value={judge} onChange={setJudge} label={t('Judge model')} />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <TextField label={t('Chunk sizes')} value={sizes} onChange={(event) => setSizes(event.target.value)} />
+                <TextField label={t('Overlaps')} value={overlaps} onChange={(event) => setOverlaps(event.target.value)} />
+              </div>
+            </div>
+          </Card>
+        </div>
+        <div className="flex min-w-0 flex-col gap-3.5">
+          {benchmark.error && <ErrorState error={benchmark.error} />}
+          {!benchmark.data && (
+            <Card className="overflow-hidden">
+              <CardHeader title={t('Result')} />
+              <p className="border-t border-line bg-well px-[18px] py-3 font-mono text-[13px] text-ink-muted">{t('nothing ran yet')}</p>
+            </Card>
+          )}
+          {benchmark.data &&
+            (benchmark.data.results.length === 0 ? (
+              <Card>
+                <EmptyState title={t('No configuration finished.')}>{t('Check the lab log: the model may be missing or out of memory.')}</EmptyState>
+              </Card>
+            ) : (
+              <>
+                {best && (
+                  <div className="grid gap-3.5 sm:grid-cols-3">
+                    <Kpi label={t('Best config')} value={`${best.chunk_size} / ${best.chunk_overlap}`} hint={best.model} />
+                    <Kpi label={t('Faithfulness')} value={score(best.avg_faithfulness)} hint={<Term name="faithfulness">{t('judge score')}</Term>} />
+                    <Kpi label={t('Answer p95')} value={formatSeconds(best.latency_p95)} hint={`p50 ${formatSeconds(best.latency_p50)} · n = ${best.latency_n}`} />
+                  </div>
+                )}
+                <RagLeaderboard rows={benchmark.data.results} best={benchmark.data.best_run} />
+                <TradeOffChart rows={benchmark.data.results} />
+              </>
+            ))}
+        </div>
+      </div>
     </LabShell>
   );
 }

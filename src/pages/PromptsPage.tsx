@@ -2,8 +2,8 @@ import { Plus, Save } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { usePrompt, usePrompts, usePromptsInUse, useSavePrompt } from '../api/queries';
-import type { PromptDetail } from '../api/types';
-import { useCanWrite } from '../projects/ProjectContext';
+import type { PromptDetail, PromptRecord } from '../api/types';
+import { useCanWrite, useSelectedProject } from '../projects/ProjectContext';
 import { WritesTo } from '../projects/WritesTo';
 import { PromptDiffCard } from './PromptDiffCard';
 import {
@@ -27,6 +27,7 @@ import {
   useToast,
 } from '../components/ui';
 import { Page } from '../layout/AppShell';
+import { DataTabs } from '../layout/AreaTabs';
 import { formatDate } from '../lib/format';
 import { cn } from '../lib/utils';
 import { t } from '../i18n';
@@ -41,20 +42,12 @@ export function PromptsPage() {
   const selectedId = Number(params.get('id')) || prompts.data?.[0]?.id || null;
   const detail = usePrompt(selectedId);
   const canWrite = useCanWrite('asset.write');
+  const project = useSelectedProject();
 
   return (
     <Page>
-      <PageHeader
-        title={t('Prompts')}
-        description={t('Versioned templates. A version shows the agent versions that use it. The Prompt lab saves here.')}
-        actions={
-          canWrite && (
-            <a href="#new-prompt" className={cn(BUTTON_BASE, BUTTON_SIZES.md, BUTTON_VARIANTS.primary)}>
-              {t('New prompt')}
-            </a>
-          )
-        }
-      />
+      <PageHeader crumb={`${project ?? t('All projects')} / ${t('Data')}`} title={t('Prompts')} />
+      <DataTabs />
       {prompts.error ? (
         <ErrorState error={prompts.error} />
       ) : prompts.isPending ? (
@@ -66,28 +59,8 @@ export function PromptsPage() {
               <EmptyState title={t('No saved prompts yet.')}>{t('Write one below, or save a prompt from the Prompt lab.')}</EmptyState>
             </Card>
           ) : (
-            <div className="grid gap-4 lg:grid-cols-3">
-              <ul aria-label={t('Saved prompts')} className="flex flex-col gap-2.5">
-                {prompts.data.map((prompt) => (
-                  <li key={prompt.id}>
-                    <button
-                      type="button"
-                      onClick={() => setParams({ id: String(prompt.id) })}
-                      aria-pressed={prompt.id === selectedId}
-                      className={cn(
-                        'eb-enter flex w-full flex-col gap-1.5 rounded-xl border bg-surface px-4 py-3.5 text-left backdrop-blur-sm transition hover:-translate-y-0.5',
-                        prompt.id === selectedId ? 'border-primary-500' : 'border-line hover:border-line-strong',
-                      )}
-                    >
-                      <Mono className="text-sm font-semibold text-strong">{prompt.name}</Mono>
-                      <span className="text-xs text-ink-muted">
-                        {prompt.versions} {t('version')}{prompt.versions === 1 ? '' : 's'}
-                        {prompt.latest.variables.length > 0 && ` · ${prompt.latest.variables.map((name) => `{${name}}`).join(' ')}`}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+            <div className="grid items-start gap-3.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+              <PromptList prompts={prompts.data} selected={selectedId} canWrite={canWrite} onSelect={(id) => setParams({ id: String(id) })} />
               {detail.data && <PromptPanel key={detail.data.id} prompt={detail.data} />}
             </div>
           )}
@@ -106,6 +79,46 @@ export function PromptsPage() {
         </>
       )}
     </Page>
+  );
+}
+
+function PromptList({ prompts, selected, canWrite, onSelect }: { prompts: PromptRecord[]; selected: number | null; canWrite: boolean; onSelect: (id: number) => void }) {
+  return (
+    <Card className="overflow-hidden">
+      <CardHeader title={t('Prompts')} />
+      <Table aria-label={t('Saved prompts')}>
+        <thead>
+          <tr>
+            <Th>{t('Name')}</Th>
+            <Th>{t('Newest')}</Th>
+            <Th>{t('Used by')}</Th>
+            <Th>{t('Versions')}</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {prompts.map((prompt) => (
+            <tr key={prompt.id} onClick={() => onSelect(prompt.id)} className={cn('cursor-pointer', prompt.id === selected && 'bg-amber-soft/45')}>
+              <Td>
+                <button type="button" aria-pressed={prompt.id === selected} className="text-left font-semibold text-strong hover:underline">
+                  {prompt.name}
+                </button>
+                {prompt.latest.variables.length > 0 && <span className="block font-mono text-xs text-ink-muted">{prompt.latest.variables.map((name) => `{${name}}`).join(' ')}</span>}
+              </Td>
+              <Td className="font-mono text-xs">@{prompt.latest.number}</Td>
+              <Td className="text-xs text-ink-muted">{prompt.latest.used_by?.join(', ') || '–'}</Td>
+              <Td className="font-mono text-xs">{prompt.versions}</Td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+      {canWrite && (
+        <div className="flex justify-end border-t border-line px-[18px] py-3">
+          <a href="#new-prompt" className={cn(BUTTON_BASE, BUTTON_SIZES.md, BUTTON_VARIANTS.primary)}>
+            {t('New prompt')}
+          </a>
+        </div>
+      )}
+    </Card>
   );
 }
 
@@ -132,9 +145,9 @@ function PromptPanel({ prompt }: { prompt: PromptDetail }) {
   const version = prompt.history.find((item) => item.number === number) ?? prompt.latest;
   const ordered = [...prompt.history].sort((a, b) => a.number - b.number);
   return (
-    <Card className="flex flex-col gap-3.5 p-5 lg:col-span-2">
+    <Card className="flex flex-col gap-3.5 px-[18px] py-4">
       <div className="flex flex-wrap items-center gap-2.5">
-        <Mono className="text-lg font-semibold text-strong">{prompt.name}</Mono>
+        <Mono className="text-sm font-semibold text-strong">{prompt.name}</Mono>
         <div role="tablist" aria-label={t('Versions')} className="flex gap-1 rounded-lg bg-well p-[3px]">
           {ordered.map((item) => (
             <button

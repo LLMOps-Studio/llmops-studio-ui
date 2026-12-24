@@ -195,9 +195,11 @@ test.describe('stage 3: teams, projects and project roles', () => {
 
     const session = new DemoSession(page);
     await session.signIn('vic', DEMO_PASSWORD);
-    await session.openVersion(TEAM, 'refund-bot', 2);
+    await session.openVersion(TEAM, 'refund-bot', 2, 'gates');
     await expect(page.getByRole('button', { name: 'Run gate' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Promote|Retire|Make candidate/ })).toHaveCount(0);
+    await page.getByRole('tab', { name: 'Comments' }).click();
+    await expect(page.getByRole('heading', { name: 'Notes on the agent' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add note' })).toHaveCount(0);
   });
 

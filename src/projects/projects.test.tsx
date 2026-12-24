@@ -124,8 +124,10 @@ describe('teams page', () => {
       .install();
     renderRoutes(routes, '/teams');
 
-    expect(await screen.findByText('no lead')).toBeInTheDocument();
-    expect(screen.getAllByText('no lead')).toHaveLength(1);
+    const ops = await screen.findByRole('button', { name: /^Ops.*NO LEAD$/ });
+    expect(screen.queryByText(/Nobody of the team can approve/)).not.toBeInTheDocument();
+    await userEvent.click(ops);
+    expect(screen.getByText(/Nobody of the team can approve/)).toBeInTheDocument();
   });
 });
 

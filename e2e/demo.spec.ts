@@ -45,7 +45,7 @@ test.describe('demo script', () => {
       if (!fleet.some((entry) => entry.stage === 'production')) {
         await expect(page.getByText(/Setup \d of 5/)).toBeVisible();
       }
-      await session.open('How to use', 'How to use');
+      await session.open('How to use', 'What Evenbeam does');
       await expect(page.getByText(/the pessimistic end of the Wilson interval/)).toBeVisible();
       // The demo works in the team's project, not in the admin's personal one.
       await session.chooseProject(TEAM);
@@ -53,7 +53,7 @@ test.describe('demo script', () => {
 
     await test.step('3. team with a lead and a viewer, new agent and version', async () => {
       await session.open('Teams', 'Teams');
-      const members = page.getByRole('list', { name: /^Members of / });
+      const members = page.getByRole('table', { name: /^Members of / });
       await expect(members.getByText('lena', { exact: true }).first()).toBeVisible();
       await expect(members.getByText('vic', { exact: true }).first()).toBeVisible();
       await session.open('Agents', 'Agents');
@@ -156,7 +156,7 @@ test.describe('demo script', () => {
       await page.getByRole('button', { name: /^Built-in suites/ }).click();
       await expect(page.getByRole('cell', { name: 'chat@1' })).toBeVisible();
       await session.open('Prompts', 'Prompts');
-      await expect(page.getByRole('list', { name: 'Saved prompts' }).getByText('refund-answer').first()).toBeVisible();
+      await expect(page.getByRole('table', { name: 'Saved prompts' }).getByText('refund-answer').first()).toBeVisible();
     });
 
     await test.step('5b. a golden set: upload, fix a row, gate on the new version', async () => {
@@ -175,13 +175,14 @@ test.describe('demo script', () => {
       await page.getByRole('button', { name: 'Save as new version' }).click();
       await expect(page.getByText('Version 2 saved.')).toBeVisible();
 
-      await session.openVersion(TEAM, agent, 1);
+      await session.openVersion(TEAM, agent, 1, 'settings');
       await page.locator('div').filter({ has: page.getByRole('heading', { name: 'Gate settings' }) }).getByRole('button', { name: 'Edit', exact: true }).last().click();
       await page.getByLabel('Agent suite').selectOption('chat');
       await page.getByLabel('Dataset', { exact: true }).selectOption({ label: golden });
       await page.getByLabel('Dataset version').selectOption({ label: 'v2 · 5 rows · row 1 had the wrong label' });
       await page.getByRole('button', { name: 'Save gate settings' }).click();
       await expect(page.getByText('Gate settings saved. The next gate uses them.')).toBeVisible();
+      await page.getByRole('tab', { name: /^Gates/ }).click();
       await expect(page.getByText(`Dataset ${golden}@2 and the agent's gate settings.`)).toBeVisible();
 
       // Five rows are fewer than the suite's minimum: the verdict shows that
@@ -200,7 +201,7 @@ test.describe('demo script', () => {
     const verdicts: Record<number, string> = {};
     for (const number of [1, 2]) {
       await test.step(`6. gate of v${number}`, async () => {
-        await session.openVersion(TEAM, BOT, number);
+        await session.openVersion(TEAM, BOT, number, 'gates');
         await page.getByLabel('Suite', { exact: true }).selectOption('chat');
         await page.getByRole('button', { name: 'Run gate' }).click();
         await expect(page).toHaveURL(/\/gates\/\d+(\?|$)/);
@@ -233,14 +234,15 @@ test.describe('demo script', () => {
         await page.getByRole('button', { name: 'Confirm' }).click();
         if (verdicts[number] === 'PASS') {
           await expect(page.getByText(`v${number} is now production.`)).toBeVisible();
-          await expect(page.getByText(`“gate of v${number}: PASS”`)).toBeVisible();
+          await expect(page.getByText(`gate of v${number}: PASS`, { exact: true })).toBeVisible();
+          await page.getByRole('tab', { name: /^Versions/ }).click();
           await expect(page.getByLabel('Export text')).toContainText('chat.completions.create');
         } else await expect(page.getByText(/production needs PASS/)).toBeVisible();
       }
     });
 
     await test.step('7b. compare the gates of v1 and v2', async () => {
-      await session.openVersion(TEAM, BOT, 2);
+      await session.openVersion(TEAM, BOT, 2, 'versions');
       await page.getByLabel('Version A').selectOption('1');
       await page.getByLabel('Version B').selectOption('2');
       await page.getByRole('button', { name: 'Compare versions' }).click();
@@ -262,7 +264,7 @@ test.describe('demo script', () => {
     });
 
     await test.step('10. a viewer reads but does not act', async () => {
-      await session.openVersion(TEAM, BOT, 2);
+      await session.openVersion(TEAM, BOT, 2, 'gates');
       await expect(page.getByRole('button', { name: 'Run gate' })).toHaveCount(0);
       await expect(page.getByRole('button', { name: /Promote|Retire|Make candidate/ })).toHaveCount(0);
       // A viewer may write in a personal project, not in the team's project.

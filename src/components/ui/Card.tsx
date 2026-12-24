@@ -1,15 +1,16 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 import { cn } from '../../lib/utils';
 
-/** A glass card on the aurora (canvas: radius 14, line border). */
+/** A glass card on the aurora (canvas: radius 16, line border). */
 export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
-  return <div {...rest} className={cn('eb-enter rounded-[14px] border border-line bg-surface backdrop-blur-sm', className)} />;
+  return <div {...rest} className={cn('eb-enter rounded-2xl border border-line bg-surface backdrop-blur-sm', className)} />;
 }
 
-export function CardHeader({ title, actions }: { title: ReactNode; actions?: ReactNode }) {
+export function CardHeader({ title, note, actions }: { title: ReactNode; note?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-[18px] pb-2">
-      <h2 className="text-[15px] font-semibold text-strong">{title}</h2>
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-[18px] py-[13px]">
+      <h2 className="text-sm font-semibold text-strong">{title}</h2>
+      {note && <span className={cn('text-xs text-ink-muted', actions !== undefined && 'mr-auto')}>{note}</span>}
       {actions}
     </div>
   );

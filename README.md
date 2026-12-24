@@ -34,14 +34,16 @@ _Formerly LLMOps Studio._
 
 | Area | Function |
 |---|---|
-| Fleet | The production and candidate versions of each agent, with the Wilson 95% intervals, the latency and the baseline comparison of their latest gate. Filters for project, agent type and verdict, and pages of 25 for a large fleet. |
+| Fleet | A table of the agents with their state, the Wilson 95% interval and the latency of the latest gate. The agents that need a person are at the top. A search box, filters and pages of 25 for a large fleet. |
 | Nightly check | The versions that the next check will run, with the changed inputs, and a report of each check: which gate ran and why. |
 | Queue and quotas | A waiting run shows its place in the queue. A project shows its model use today against its daily limits; an admin sets the limits. |
 | Release gates | Start a gate, follow its nodes live (SSE), read each check with its interval and threshold, download a Markdown report. |
-| Promotion | Stage changes in the limits of the team role. The API refuses a promotion without a `PASS` gate. |
+| Promotion | Stage changes in the limits of the team role. The API refuses a promotion without a `PASS` gate. The agent page shows the next step of a version. |
+| Inbox | What waits for you: a live agent that fails, a candidate to approve, a part that does not answer. The page calculates it from the state of the project, so an item goes away when it is done. |
+| Change of model | A copy of the live version with another model, a gate against the live version, then live in one click and back in one click. |
 | Workflow Studio | A canvas with a palette from the node catalog, typed ports, config forms from JSON Schema, live validation, runs with live status, and YAML import and export. |
 | Labs | One frame for the five labs: the Studio node, the standalone mode, the API docs. Each lab does one job with a model from the gateway. |
-| Help | A ? button in the top bar with help for the page (also the ? key), ? icons on the statistical terms, a getting-started checklist that ticks steps from real data, and a help page. |
+| Help | A ? button in the top bar with help for the page (also the ? key), ? icons on the statistical terms, a getting-started checklist that ticks steps from real data, and documentation in folders with examples to try. |
 | Access | Sign-in with a session cookie and CSRF protection. Sign-up with a team invite link. API keys. Users, teams and the audit log for admins. |
 | Layout | A top bar with menu groups, dark theme (default) and light theme. Under 1280 px the menu groups go into a menu button. |
 | Typed API | The client types come from the OpenAPI document of studio-core. |
@@ -51,18 +53,20 @@ _Formerly LLMOps Studio._
 | Path | Page | Function |
 |---|---|---|
 | `/login`, `/join/{token}` | Sign in, sign up | Sign in with a username and a password. An invite link opens `/join/{token}`: pick a username and a password and join the team. |
-| `/fleet` | Fleet | Agent versions with the figures of their latest gate. The home page. With "All projects", a project filter. |
-| `/agents`, `/agents/{project}/{agent}` | Agents | The agent list and a form to register an agent. An agent page has a form for a new version and shows the versions, the spec next to the production spec, the gate history, and the gate and stage actions. |
-| `/gates`, `/gates/{id}` | Gate runs | The newest gate runs. The **Nightly** tab (`/gates?tab=nightly`) shows the affected versions and the reports of the nightly checks; an admin can start a check. A gate page shows the verdict in words, the trigger, the changed inputs, the checks, the workflow nodes, the report and a re-run. A gate that waits shows its place in the queue. |
-| `/suites` | Suites | Each suite file with its dataset, scorer and thresholds. |
+| `/fleet` | Fleet | The state of each agent and the figures of its latest gate, the worst first. The home page. |
+| `/inbox` | Inbox | What waits for you in the project. |
+| `/agents`, `/agents/{project}/{agent}` | Agents | The agent list and a form to register an agent. An agent page has a version picker, the state and the next step of the version, and tabs (`?tab=`): the spec next to the production spec, the versions, the gates, the datasets, the settings and the comments. |
+| `/agents/{project}/{agent}/model` | Change the model | Copy the live version with another model, run its gate, make it live or go back. |
+| `/gates`, `/gates/{id}` | Gate runs | The newest gate runs. The **Nightly** tab (`/gates?tab=nightly`) shows the affected versions and the reports of the nightly checks; an admin can start a check. A gate page shows the verdict in words, the trigger, the changed inputs, the checks, the workflow nodes, the report and a re-run. A gate that waits shows its place in the queue. **Stop** ends a waiting or running gate; an earlier verdict stays. |
+| `/suites` | Gate catalog | The order of a gate and the checks of each suite: what a check asks, what it needs, when it fails and its limit. |
 | `/datasets` | Datasets | The dataset files with item count, content hash and the suites that read them, and sample rows. |
 | `/prompts` | Prompts | The prompts of the agent versions, with variables and the versions that use them. |
 | `/studio` | Workflow Studio | The canvas. `/studio?run={id}` shows the graph of a run with its node status. `/studio?add={node type}` adds a node. |
 | `/projects` | Projects | The projects that you see, with your role. The model-use panel shows the requests and tokens of today against the daily limits. A team project has a members panel (the lead adds and removes members and changes roles) and an activity panel (who did what, with filters for user and kind). A project with no role for you shows its name only. |
 | `/labs/{lab}` | Labs | The lab calls go through the studio (`/api/v1/labs/{lab}`), which checks your role in the selected project. RAG (upload, grid, trade-off), Prompt (sandbox, diff, leaderboard), Schema (schema builder, empty-input probe), Memory (chat, feedback, consistency), Review (findings by line, agent steps). |
 | `/observability` | Observability | Gateway latency percentiles with n, overhead, rejections and queue wait, per key and model. |
-| `/access`, `/teams`, `/audit`, `/providers` | Operate | API keys (for all your projects, or for one project with a role), users, teams and their invite links, the audit log. The Providers page also sets the projects that can use each provider. |
-| `/help` | How to use | The release flow, the labs and the terms. |
+| `/checks`, `/operate/labs`, `/providers`, `/access`, `/audit`, `/teams` | Operate | The nightly checks, the state of the labs, the providers, People (users and API keys, for all your projects or for one project with a role), the audit log, teams and their invite links. The Providers page also sets the projects that can use each provider. |
+| `/help/{topic}` | Documentation | Folders with one page for each topic, with examples to try. |
 
 The top bar shows the project, the gateway status and the egress mode.
 
@@ -107,7 +111,12 @@ cd ../evenbeam-ui && npm run gen:api
 ## Workflow Studio
 
 - The palette comes from `GET /api/v1/nodes`. Click a node type or drag it to the canvas.
-- A connection is possible only from an output to a free input of the same port type. The colour of a port shows its type.
+- A connection is possible only from an output to a free input of the same port type. The colour of a port shows its type. A refused connection shows the reason and, when one node type solves it, a button that puts it between.
+- The canvas shows the nodes that fit after the selected node, and the nodes on the canvas that can take its output. A line that ends on the empty canvas shows the nodes that fit there.
+- An empty canvas has three ways to start: an agent, a gate, or your own nodes. A node shows a preview before you add it.
+- The steps at the top show how far the work is: agent, try, build, gate, live.
+- **Start with a gate** puts the nodes of a gate on an empty canvas. **Align** puts the nodes in columns.
+- Hold Shift and drag to select many nodes, or use the hand button. Move or delete them together.
 - The inspector makes the config form from the JSON Schema of the node config: text, numbers, booleans, enums, lists (one item for each line) and JSON for other shapes.
 - `POST /api/v1/workflows/validate` checks the graph 400 ms after each change. The issues show on their nodes.
 - **Run** starts the workflow. The nodes show their status, and the log shows the events.
@@ -190,6 +199,7 @@ The English text is the key: `t('Fleet')` shows the Turkish text from `src/i18n/
 
 ```
 src/
+├── agent/        # parts of the agent page: state line, next step, forms
 ├── api/          # typed client, query hooks, SSE run events
 ├── app/          # router, query client
 ├── auth/         # session hooks, Access (permissions from /me)
@@ -198,12 +208,17 @@ src/
 ├── components/
 │   ├── ui/       # Button, Card, Field, Table, Badge, Toast, states
 │   └── release/  # interval bar, check table, KPI, rate cell
+├── fleet/        # the state of an agent, the fleet table
+├── gates/        # the four steps of a gate, the check texts
+├── help/         # documentation topics and their examples
+├── inbox/        # what waits for the user
 ├── labs/         # lab frame, lab API client, the five lab pages
 ├── onboarding/   # getting-started checklist, help icons, page help
 ├── layout/       # app shell, top bar, system status
 ├── lib/          # formatting, gate report
 ├── pages/        # one module for each route
-├── studio/       # canvas: graph model, node card, palette, inspector, schema form
+├── studio/       # canvas: graph model, wiring rules, node card, palette, inspector, schema form
+├── teams/        # the tabs of the Teams page
 └── test/         # test helpers and fixtures
 e2e/              # Playwright demo flow
 api/openapi.json  # API document of studio-core
