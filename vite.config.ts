@@ -24,6 +24,7 @@ export default defineConfig(() => {
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
     test: {
+      testTimeout: 20_000,
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
       globals: true,

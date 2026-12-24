@@ -2,14 +2,15 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { api } from '../api/client';
-import { keys, useProjects, useUsers } from '../api/queries';
+import { keys, useProjects } from '../api/queries';
 import type { ApiKey, ApiKeyCreated, ProjectRole } from '../api/types';
 import { useAccess } from '../auth/session';
-import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, PageHeader, SelectField, Spinner, Table, Tag, Td, TextField, Th, useToast } from '../components/ui';
+import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, PageHeader, SelectField, Spinner, Tag, TextField, useToast } from '../components/ui';
 import { cn } from '../lib/utils';
 import { Page } from '../layout/AppShell';
 import { formatDate } from '../lib/format';
 import { t } from '../i18n';
+import { MyPassword, UsersCard } from './UsersCard';
 
 export function AccessPage() {
   const access = useAccess();
@@ -18,9 +19,10 @@ export function AccessPage() {
       <PageHeader title={t('Access')} description={t('API keys for CI and scripts. A key has the access of its user, or works in one project only with at most a role you choose.')} />
       <div className="flex flex-col gap-5">
         <ApiKeys />
+        <MyPassword />
         {access?.canAdmin('user.manage') && (
           <>
-            <Users />
+            <UsersCard />
             <CreateUser />
           </>
         )}
@@ -166,45 +168,6 @@ function ApiKeys() {
         </ul>
       )}
     </section>
-  );
-}
-
-function Users() {
-  const users = useUsers(true);
-  return (
-    <Card>
-      <CardHeader title={t('Users')} />
-      {users.error ? (
-        <div className="p-4">
-          <ErrorState error={users.error} />
-        </div>
-      ) : users.isPending ? (
-        <Spinner />
-      ) : (
-        <Table>
-          <thead>
-            <tr>
-              <Th>{t('Username')}</Th>
-              <Th>{t('Display name')}</Th>
-              <Th>{t('Role')}</Th>
-              <Th>{t('Status')}</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {users.data.map((user) => (
-              <tr key={user.id}>
-                <Td>
-                  <Mono>{user.username}</Mono>
-                </Td>
-                <Td>{user.display_name || <span className="text-ink-muted">{t('none')}</span>}</Td>
-                <Td>{user.is_admin ? t('platform admin') : t('team roles only')}</Td>
-                <Td>{user.is_active ? t('active') : <span className="text-ink-muted">{t('disabled')}</span>}</Td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      )}
-    </Card>
   );
 }
 

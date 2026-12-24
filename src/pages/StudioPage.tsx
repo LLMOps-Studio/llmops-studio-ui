@@ -22,6 +22,7 @@ import { useAccess } from '../auth/session';
 import { useCanWrite } from '../projects/ProjectContext';
 import { Button, ErrorState, Spinner, useToast } from '../components/ui';
 import { cn } from '../lib/utils';
+import { StopRunButton } from '../runs/StopRunButton';
 import { Inspector } from '../studio/Inspector';
 import type { StudioEdge, StudioNode } from '../studio/model';
 import { DRAG_TYPE, NodeMenu } from '../studio/Palette';
@@ -230,7 +231,7 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
       const output = source?.data.spec.outputs.find((port) => port.name === connection.sourceHandle);
       const input = target?.data.spec.inputs.find((port) => port.name === connection.targetHandle);
       const taken = edges.some((edge) => edge.target === connection.target && edge.targetHandle === connection.targetHandle);
-      return Boolean(output && input && output.type === input.type && !taken && connection.source !== connection.target);
+      return Boolean(output && input && output.type === input.type && (!taken || input.multiple) && connection.source !== connection.target);
     },
     [nodes, edges],
   );
@@ -351,7 +352,7 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
   };
 
   const selectedNode = nodes.find((node) => node.id === selected);
-  const running = Boolean(runId) && !progress.finished && nodeRuns.data?.status !== 'succeeded' && nodeRuns.data?.status !== 'failed';
+  const running = Boolean(runId) && !progress.finished && nodeRuns.data?.status !== 'succeeded' && nodeRuns.data?.status !== 'failed' && nodeRuns.data?.status !== 'stopped';
   const canRun = useCanWrite('run.create');
 
   return (
@@ -403,6 +404,7 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
               <Save aria-hidden className="size-4" /> {t('Save')}
             </Button>
           )}
+          {running && nodeRuns.data && <StopRunButton runId={nodeRuns.data.id} project={nodeRuns.data.project ?? ''} label={t('Stop the run')} />}
           {canRun && (
             <Button variant="primary" className="min-h-[38px]" onClick={run} busy={start.isPending || running} disabled={readOnly || !validation.data?.valid || nodes.length === 0}>
               <Play aria-hidden className="size-4" /> {t('Run')}

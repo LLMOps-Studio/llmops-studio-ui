@@ -12,6 +12,7 @@ import { formatDate, formatSeconds, suiteName } from '../lib/format';
 import { GateReport } from '../lib/gateReport';
 import { cn } from '../lib/utils';
 import { QueuePlace } from '../runs/QueuePlace';
+import { StopRunButton } from '../runs/StopRunButton';
 import { t } from '../i18n';
 
 export function GateRunPage() {
@@ -61,7 +62,7 @@ export function GateRunPage() {
   );
 }
 
-const TONE = { PASS: 'pass', FAIL: 'fail', NOT_ENOUGH_DATA: 'nd', ERROR: 'fail' } as const;
+const TONE = { PASS: 'pass', FAIL: 'fail', NOT_ENOUGH_DATA: 'nd', ERROR: 'fail', STOPPED: 'nd' } as const;
 
 /** The verdict, the headline rate on its scale and the reason in one sentence (canvas: Gate). */
 function GateHero({ gate }: { gate: GateRun }) {
@@ -135,6 +136,7 @@ function VerdictReason({ gate }: { gate: GateRun }) {
   let text: string;
   if (gate.verdict === null) text = t('The gate runs. The page follows its nodes and shows the checks when it ends.');
   else if (gate.verdict === 'PASS') text = t('All {0} checks passed. The version can go to production.', checks.length);
+  else if (gate.verdict === 'STOPPED') text = t('The gate was stopped before it ended. It gives no verdict; an earlier verdict of this version stays. Re-run it to get one.');
   else if (gate.verdict === 'ERROR') text = t('The run stopped with an error before the gate node. Look at the failed node below.');
   else {
     const bound =
@@ -202,6 +204,7 @@ function GateActions({ gate }: { gate: GateRun }) {
     );
   return (
     <div className="flex flex-wrap gap-2.5">
+      {gate.run_id && gate.verdict === null && <StopRunButton runId={gate.run_id} project={project} label={t('Stop gate {0}', gate.id)} />}
       {gate.run_id && (
         <Link to={`/studio?run=${gate.run_id}`} className={cn(BUTTON_BASE, BUTTON_SIZES.sm, 'min-h-9', BUTTON_VARIANTS.secondary)}>
           <Workflow aria-hidden className="size-4" /> {t('Open in Studio')}
@@ -221,6 +224,7 @@ function GateActions({ gate }: { gate: GateRun }) {
 
 const NODE_STATUS: Record<string, string> = {
   succeeded: 'text-pass',
+  stopped: 'text-ink-muted',
   failed: 'text-fail',
   running: 'text-run',
   skipped: 'text-ink-muted',

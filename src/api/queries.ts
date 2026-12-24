@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { projectSelection } from '../projects/selection';
 import { api } from './client';
 import type {
@@ -91,9 +91,10 @@ export const keys = {
   providers: ['admin', 'providers'] as const,
   prices: ['admin', 'prices'] as const,
   gates: ['gates'] as const,
+  gatePage: (filter: GateQuery) => ['gates', 'page', filter] as const,
   gate: (id: number) => ['gates', id] as const,
   run: (id: string) => ['runs', id] as const,
-  runs: (workflowId: number | null) => ['runs', 'list', workflowId ?? 'all'] as const,
+  runs: (workflowId: number | null, offset: number) => ['runs', 'list', workflowId ?? 'all', offset] as const,
   runComparison: (a: string, b: string) => ['runs', 'compare', a, b] as const,
   versionSpecDraft: (runId: string) => ['runs', runId, 'version-spec'] as const,
   gateComparison: (a: number, b: number) => ['gates', 'compare', a, b] as const,
@@ -297,6 +298,44 @@ export function useRecentGates(limit = 50) {
     queryKey: [...keys.gates, limit],
     queryFn: async (): Promise<GateRun[]> => (await api.GET('/api/v1/gates', { params: { query: { limit } } })).data ?? [],
     refetchInterval: (query) => whileRunning(query.state.data),
+  });
+}
+
+/** Filters and one page of the gate runs; the server counts all matches. */
+export interface GateQuery {
+  trigger: GateRun['trigger'] | null;
+  /** A verdict, "running", or "" for all. */
+  verdict: string;
+  agent: string;
+  offset: number;
+  limit: number;
+}
+
+export interface GatePageData {
+  gates: GateRun[];
+  total: number;
+}
+
+export function useGatePage(filter: GateQuery) {
+  return useQuery({
+    queryKey: keys.gatePage(filter),
+    queryFn: async (): Promise<GatePageData> => {
+      const { data, response } = await api.GET('/api/v1/gates', {
+        params: {
+          query: {
+            trigger: filter.trigger ?? undefined,
+            verdict: filter.verdict || undefined,
+            agent: filter.agent || undefined,
+            offset: filter.offset,
+            limit: filter.limit,
+          },
+        },
+      });
+      const gates = data ?? [];
+      return { gates, total: Number(response.headers.get('X-Total-Count') ?? gates.length) };
+    },
+    placeholderData: keepPreviousData,
+    refetchInterval: (query) => whileRunning(query.state.data?.gates),
   });
 }
 
@@ -704,12 +743,35 @@ export function useStartRun() {
   });
 }
 
-/** The newest runs; with ``workflowId``, the runs of one saved workflow. */
-export function useRuns(workflowId: number | null = null) {
+export interface RunPageData {
+  runs: RunSummary[];
+  total: number;
+}
+
+/** One page of the newest runs; with ``workflowId``, of one saved workflow. */
+export function useRuns(workflowId: number | null, offset: number, limit: number) {
   return useQuery({
-    queryKey: keys.runs(workflowId),
-    queryFn: async (): Promise<RunSummary[]> =>
-      (await api.GET('/api/v1/runs', { params: { query: { limit: 200, workflow_id: workflowId } } })).data ?? [],
+    queryKey: keys.runs(workflowId, offset),
+    queryFn: async (): Promise<RunPageData> => {
+      const { data, response } = await api.GET('/api/v1/runs', { params: { query: { limit, offset, workflow_id: workflowId } } });
+      const runs = data ?? [];
+      return { runs, total: Number(response.headers.get('X-Total-Count') ?? runs.length) };
+    },
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Stops a queued or running run; the record of its gate gets STOPPED. */
+export function useStopRun() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (runId: string) => (await api.POST('/api/v1/runs/{run_id}/stop', { params: { path: { run_id: runId } } })).data,
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['runs'] });
+      void queryClient.invalidateQueries({ queryKey: keys.gates });
+      void queryClient.invalidateQueries({ queryKey: keys.agents });
+      void queryClient.invalidateQueries({ queryKey: keys.fleet });
+    },
   });
 }
 

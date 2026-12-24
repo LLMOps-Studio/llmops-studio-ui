@@ -2,7 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api } from '../api/client';
 import { ApiError } from '../api/errors';
-import { keys, useTeams } from '../api/queries';
+import { useSetRollbackGate } from '../api/accounts';
+import { keys, useTeams, useUsers } from '../api/queries';
 import type { Role, Team } from '../api/types';
 import { useAccess } from '../auth/session';
 import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, PageHeader, SelectField, Spinner, TextField, useToast } from '../components/ui';
@@ -46,11 +47,14 @@ function CreateTeam() {
   const toast = useToast();
   const [slug, setSlug] = useState('');
   const [name, setName] = useState('');
+  const [lead, setLead] = useState('');
+  const users = useUsers(true);
   const create = useMutation({
-    mutationFn: async () => (await api.POST('/api/v1/teams', { body: { slug, name } })).data,
+    mutationFn: async () => (await api.POST('/api/v1/teams', { body: { slug, name, lead: lead || null } })).data,
     onSuccess: () => {
       setSlug('');
       setName('');
+      setLead('');
       toast(t('Team {0} created.', slug), 'success');
       void queryClient.invalidateQueries({ queryKey: keys.teams });
     },
@@ -62,9 +66,19 @@ function CreateTeam() {
   return (
     <Card>
       <CardHeader title={t('New team')} />
-      <form onSubmit={submit} className="grid gap-4 px-5 pb-5 sm:grid-cols-[1fr_1fr_auto] sm:items-start">
+      <form onSubmit={submit} className="grid gap-4 px-5 pb-5 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-start">
         <TextField label={t('Slug')} required pattern="[a-z0-9-]+" hint={t('Lowercase letters, digits and dashes.')} value={slug} onChange={(e) => setSlug(e.target.value)} />
         <TextField label={t('Name')} required value={name} onChange={(e) => setName(e.target.value)} />
+        <SelectField label={t('Lead')} hint={t('The lead adds the members and can change the rules of the team.')} value={lead} onChange={(e) => setLead(e.target.value)}>
+          <option value="">{t('Choose later')}</option>
+          {(users.data ?? [])
+            .filter((user) => user.is_active)
+            .map((user) => (
+              <option key={user.id} value={user.username}>
+                {user.display_name || user.username}
+              </option>
+            ))}
+        </SelectField>
         <div className="sm:pt-[26px]">
           <Button type="submit" variant="primary" busy={create.isPending}>
             {t('Create')}
@@ -183,7 +197,31 @@ function TeamCard({ team, canManage }: { team: Team; canManage: boolean }) {
           </div>
         </form>
       )}
+      <RollbackRule team={team} canManage={canManage} />
       {canManage && <TeamInvites team={team} />}
     </li>
+  );
+}
+
+/** The team rule for a roll back. Everybody reads it, a lead changes it. */
+function RollbackRule({ team, canManage }: { team: Team; canManage: boolean }) {
+  const toast = useToast();
+  const save = useSetRollbackGate(team.slug);
+  const text = team.rollback_needs_gate ? t('A roll back needs a gate first.') : t('A roll back needs a note, but no gate.');
+  if (!canManage) return <p className="border-t border-line pt-3.5 text-xs text-ink-muted">{text}</p>;
+  return (
+    <label className="flex items-start gap-2.5 border-t border-line pt-3.5 text-[13px] text-ink-soft">
+      <input
+        type="checkbox"
+        className="mt-0.5 size-4 accent-primary-500"
+        checked={team.rollback_needs_gate}
+        disabled={save.isPending}
+        onChange={(event) => save.mutate(event.target.checked, { onError: (error) => toast(error.message, 'error') })}
+      />
+      <span>
+        {t('A roll back needs a gate')}
+        <span className="block text-xs text-ink-muted">{t('Off: a lead can put an earlier production version back at once, with a note.')}</span>
+      </span>
+    </label>
   );
 }

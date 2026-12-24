@@ -71,7 +71,7 @@ export class DemoData {
       support: [
         'team.read', 'agent.read', 'version.read', 'gate.read', 'run.read', 'asset.read', 'agent.create', 'version.create',
         'version.stage_candidate', 'gate.run', 'run.create', 'asset.write', 'note.write', 'lab.use', 'project.write',
-        'agent.update', 'team.members', 'project.members', 'dataset.mark_official', 'version.promote', 'version.retire',
+        'agent.update', 'team.members', 'project.members', 'dataset.mark_official', 'version.promote', 'version.retire', 'run.stop',
       ],
     },
     admin_permissions: ['platform.admin', 'user.manage', 'team.create', 'audit.read', 'gate.override'],
@@ -91,7 +91,7 @@ export class DemoData {
   }
 
   static readonly teams: Team[] = [
-    { slug: 'support', name: 'Customer Support', members: { lena: 'lead', can: 'engineer', ece: 'engineer', vic: 'viewer', ali: 'viewer' } },
+    { slug: 'support', name: 'Customer Support', members: { lena: 'lead', can: 'engineer', ece: 'engineer', vic: 'viewer', ali: 'viewer' }, rollback_needs_gate: false },
   ];
 
   static readonly users: User[] = [
@@ -156,6 +156,7 @@ export class DemoData {
       created_by: number === 1 ? 'lena' : 'can',
       created_at: DemoData.ago(hours),
       last_gate: lastGate,
+      can_roll_back: false,
       decision: decided,
     };
   }

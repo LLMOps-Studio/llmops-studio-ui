@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { useFleet, useRecentGates, useSystemStatus } from '../api/queries';
 import type { FleetEntry, GateRun } from '../api/types';
 import { Kpi } from '../components/release';
-import { BUTTON_BASE, BUTTON_SIZES, BUTTON_VARIANTS, Card, Chips, EmptyState, ErrorState, IntervalTrack, Mono, PageHeader, Spinner, VerdictBadge } from '../components/ui';
+import { BUTTON_BASE, BUTTON_SIZES, BUTTON_VARIANTS, Card, Chips, EmptyState, ErrorState, IntervalTrack, Mono, PageHeader, Pager, SearchBox, Spinner, VerdictBadge } from '../components/ui';
 import { AgentRelease } from '../fleet/AgentRelease';
 import { Page } from '../layout/AppShell';
 import { formatAgo, formatSeconds } from '../lib/format';
@@ -12,6 +12,7 @@ import { GettingStarted, SetupProgress } from '../onboarding/GettingStarted';
 import { useSelectedProject, useWritableProjects } from '../projects/ProjectContext';
 import { t } from '../i18n';
 
+const PAGE = 24;
 const WEEK_MS = 7 * 24 * 3600 * 1000;
 type Filter = 'all' | 'attention' | 'candidates';
 
@@ -23,8 +24,12 @@ export function FleetPage() {
   const allProjects = useSelectedProject() === null;
   const writable = useWritableProjects('agent.create');
   const [filter, setFilter] = useState<Filter>('all');
+  const [search, setSearch] = useState('');
+  const [offset, setOffset] = useState(0);
   const agents = AgentRelease.fromFleet(fleet.data ?? []);
-  const shown = agents.filter((agent) => (filter === 'attention' ? agent.needsAttention : filter === 'candidates' ? Boolean(agent.candidate) || agent.head.stage === 'candidate' : true));
+  const wanted = search.trim().toLowerCase();
+  const found = agents.filter((agent) => agent.key.toLowerCase().includes(wanted));
+  const shown = found.filter((agent) => (filter === 'attention' ? agent.needsAttention : filter === 'candidates' ? Boolean(agent.candidate) || agent.head.stage === 'candidate' : true));
 
   return (
     <Page>
@@ -60,14 +65,25 @@ export function FleetPage() {
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-[15px] font-semibold text-strong">{t('Agents')}</h2>
             <span className="flex-1" />
+            <SearchBox
+              label={t('Find an agent')}
+              value={search}
+              onChange={(text) => {
+                setSearch(text);
+                setOffset(0);
+              }}
+            />
             <Chips
               label={t('Show agents')}
               value={filter}
-              onChange={setFilter}
+              onChange={(value) => {
+                setFilter(value);
+                setOffset(0);
+              }}
               options={[
-                { value: 'all', label: t('All {0}', agents.length) },
-                { value: 'attention', label: t('Needs attention {0}', agents.filter((agent) => agent.needsAttention).length) },
-                { value: 'candidates', label: t('Candidates {0}', agents.filter((agent) => agent.candidate || agent.head.stage === 'candidate').length) },
+                { value: 'all', label: t('All {0}', found.length) },
+                { value: 'attention', label: t('Needs attention {0}', found.filter((agent) => agent.needsAttention).length) },
+                { value: 'candidates', label: t('Candidates {0}', found.filter((agent) => agent.candidate || agent.head.stage === 'candidate').length) },
               ]}
             />
           </div>
@@ -75,11 +91,12 @@ export function FleetPage() {
             <p className="text-sm text-ink-muted">{t('No agent matches the filter.')}</p>
           ) : (
             <ul aria-label={t('Agents')} className="grid gap-4 lg:grid-cols-2">
-              {shown.map((agent) => (
+              {shown.slice(offset, offset + PAGE).map((agent) => (
                 <AgentCard key={agent.key} agent={agent} showProject={allProjects} />
               ))}
             </ul>
           )}
+          <Pager offset={offset} limit={PAGE} total={shown.length} onChange={setOffset} />
         </>
       )}
     </Page>

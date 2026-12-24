@@ -607,7 +607,9 @@ export interface paths {
         /**
          * Recent Gates
          * @description The newest gate runs of ``?project=``; without it, of every
-         *     project.
+         *     project. ``trigger``, ``verdict`` (or ``running``) and ``agent`` (a
+         *     part of its slug) filter the runs; ``offset`` and ``limit`` give one
+         *     page, and the X-Total-Count header the count of all that match.
          */
         get: operations["recent_gates_api_v1_gates_get"];
         put?: never;
@@ -842,6 +844,26 @@ export interface paths {
         post?: never;
         /** Revoke Key */
         delete: operations["revoke_key_api_v1_me_api_keys__prefix__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change Password
+         * @description The other sessions of the user end; this one stays.
+         */
+        put: operations["change_password_api_v1_me_password_put"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1243,7 +1265,8 @@ export interface paths {
         /**
          * List Runs
          * @description The newest runs of ``?project=`` (without it, of every project);
-         *     with ``workflow_id``, only the runs of that saved workflow.
+         *     with ``workflow_id``, only the runs of that saved workflow. The
+         *     X-Total-Count header has the count of all that match.
          */
         get: operations["list_runs_api_v1_runs_get"];
         put?: never;
@@ -1333,6 +1356,26 @@ export interface paths {
         get: operations["stream_events_api_v1_runs__run_id__events_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/{run_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop Run
+         * @description Stop a queued or running run; 409 when it has already ended.
+         */
+        post: operations["stop_run_api_v1_runs__run_id__stop_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1433,6 +1476,23 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Team */
+        patch: operations["update_team_api_v1_teams__team__patch"];
         trace?: never;
     };
     "/api/v1/teams/{team}/agents": {
@@ -1666,6 +1726,47 @@ export interface paths {
         put?: never;
         /** Create User */
         post: operations["create_user_api_v1_users_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{username}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update User
+         * @description Deactivate or activate a user. Deactivation ends the sessions and
+         *     revokes the API keys of the user.
+         */
+        patch: operations["update_user_api_v1_users__username__patch"];
+        trace?: never;
+    };
+    "/api/v1/users/{username}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reset Password
+         * @description A new password for another user. The sessions of the user end.
+         */
+        put: operations["reset_password_api_v1_users__username__password_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3068,6 +3169,24 @@ export interface components {
             margin: number;
         };
         /**
+         * PasswordChange
+         * @description A new password that the user sets.
+         */
+        PasswordChange: {
+            /** Current */
+            current: string;
+            /** Password */
+            password: string;
+        };
+        /**
+         * PasswordReset
+         * @description A new password that an admin gives to another user.
+         */
+        PasswordReset: {
+            /** Password */
+            password: string;
+        };
+        /**
          * PendingChange
          * @description A production version whose inputs differ now from its last gate.
          */
@@ -3726,7 +3845,7 @@ export interface components {
          * RunStatus
          * @enum {string}
          */
-        RunStatus: "queued" | "running" | "succeeded" | "failed";
+        RunStatus: "queued" | "running" | "succeeded" | "failed" | "stopped";
         /** RunSummary */
         RunSummary: {
             /**
@@ -3946,6 +4065,11 @@ export interface components {
         };
         /** TeamCreate */
         TeamCreate: {
+            /**
+             * Lead
+             * @description Username of the first lead; none: no member
+             */
+            lead?: string | null;
             /** Name */
             name: string;
             /** Slug */
@@ -3959,8 +4083,15 @@ export interface components {
             };
             /** Name */
             name: string;
+            /** Rollback Needs Gate */
+            rollback_needs_gate: boolean;
             /** Slug */
             slug: string;
+        };
+        /** TeamUpdate */
+        TeamUpdate: {
+            /** Rollback Needs Gate */
+            rollback_needs_gate: boolean;
         };
         /**
          * TraceFormat
@@ -4031,6 +4162,11 @@ export interface components {
             /** Username */
             username: string;
         };
+        /** UserUpdate */
+        UserUpdate: {
+            /** Is Active */
+            is_active: boolean;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -4067,6 +4203,11 @@ export interface components {
         };
         /** VersionCreated */
         VersionCreated: {
+            /**
+             * Can Roll Back
+             * @default false
+             */
+            can_roll_back: boolean;
             /** Content Hash */
             content_hash: string;
             /** Created */
@@ -4090,6 +4231,11 @@ export interface components {
         };
         /** VersionRecord */
         VersionRecord: {
+            /**
+             * Can Roll Back
+             * @default false
+             */
+            can_roll_back: boolean;
             /** Content Hash */
             content_hash: string;
             /**
@@ -5529,8 +5675,12 @@ export interface operations {
     recent_gates_api_v1_gates_get: {
         parameters: {
             query?: {
-                limit?: number;
                 project?: string | null;
+                trigger?: components["schemas"]["GateTrigger"] | null;
+                verdict?: string | null;
+                agent?: string | null;
+                offset?: number;
+                limit?: number;
             };
             header?: never;
             path?: never;
@@ -5972,6 +6122,37 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_password_api_v1_me_password_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordChange"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {
@@ -6738,6 +6919,7 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
+                offset?: number;
                 workflow_id?: number | null;
                 project?: string | null;
             };
@@ -6925,6 +7107,37 @@ export interface operations {
             };
         };
     };
+    stop_run_api_v1_runs__run_id__stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     version_spec_api_v1_runs__run_id__version_spec_get: {
         parameters: {
             query?: never;
@@ -7062,6 +7275,41 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_team_api_v1_teams__team__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7736,6 +7984,74 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["UserRecord"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_user_api_v1_users__username__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserRecord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_password_api_v1_users__username__password_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordReset"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

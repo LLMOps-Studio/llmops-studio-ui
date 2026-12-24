@@ -7,6 +7,7 @@ const VERDICTS: Record<string, { label: string; className: string }> = {
   FAIL: { label: t('FAIL'), className: 'bg-fail-bg text-fail' },
   NOT_ENOUGH_DATA: { label: t('NOT ENOUGH DATA'), className: 'bg-nd-bg text-nd' },
   ERROR: { label: t('ERROR'), className: 'bg-fail-bg text-fail' },
+  STOPPED: { label: t('STOPPED'), className: 'bg-nd-bg text-nd' },
 };
 
 export const PILL = 'inline-flex items-center justify-center rounded-full px-2.5 py-[3px] text-[11px] font-bold whitespace-nowrap';

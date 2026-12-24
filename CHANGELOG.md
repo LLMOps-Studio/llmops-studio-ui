@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.1 (2026-12-24)
+
+### Added
+- **Stop** for a running or queued gate or workflow run, and the state STOPPED. An earlier verdict of the version stays.
+- **Roll back to this version** on a version that was in production before. It needs a note.
+- Team rule "A roll back needs a gate" on the Teams page, for the team lead. A new team can get its lead at once.
+- Access page: deactivate or activate a user, set a new password for a user, change your own password, find a user.
+- Pages and a search box on the Fleet, Agents and Gate runs pages. Pages on the Runs page. A verdict filter on the Gate runs page.
+
+### Fixed
+- Workflow Studio: an input that takes more than one connection (the rates of a gate node) accepts the second one.
+- The Gate runs page showed only the newest 100 gates and the Runs page only the newest 200 runs.
+
 ## 1.0.0 (2026-12-22)
 
 ### Changed

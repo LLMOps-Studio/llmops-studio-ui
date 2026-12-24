@@ -126,7 +126,11 @@ export class DemoApi {
   private gates(url: URL) {
     const version = url.searchParams.get('version');
     const trigger = url.searchParams.get('trigger');
-    return DemoData.gates.filter((gate) => (!version || gate.version === version) && (!trigger || gate.trigger === trigger));
+    const verdict = url.searchParams.get('verdict');
+    const agent = url.searchParams.get('agent')?.toLowerCase();
+    return DemoData.gates.filter(
+      (gate) => (!version || gate.version === version) && (!trigger || gate.trigger === trigger) && (!verdict || gate.verdict === verdict) && (!agent || gate.version.toLowerCase().includes(agent)),
+    );
   }
 
   private audit(url: URL) {

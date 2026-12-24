@@ -1,7 +1,7 @@
 import { Check, Play, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { useAgent, useChangeStage, useGateSettings, useStartGate, useSuites, useVersionGates, useVersions } from '../api/queries';
+import { useAgent, useChangeStage, useGateSettings, useStartGate, useSuites, useVersionGates, useVersions, useTeams } from '../api/queries';
 import type { Agent, Stage, Version } from '../api/types';
 import { useAccess } from '../auth/session';
 import { GateLink } from '../components/release';
@@ -335,6 +335,8 @@ const MOVES: Record<Stage, { to: Stage; label: string; permission: string }[]> =
   retired: [],
 };
 
+const ROLL_BACK: { to: Stage; label: string; permission: string }[] = [{ to: 'production', label: t('Roll back to this version'), permission: 'version.promote' }];
+
 function VersionPanel({
   agent,
   version,
@@ -390,9 +392,12 @@ function VersionPanel({
       },
     );
   // Production without a PASS is an admin override: the note is required.
-  const override = moving === 'production' && version.last_gate !== 'PASS';
+  const rollback = version.stage === 'retired' && version.can_roll_back;
+  const teams = useTeams();
+  const gateFirst = rollback && version.last_gate !== 'PASS' && (teams.data?.find((team) => team.slug === agent.team)?.rollback_needs_gate ?? false);
+  const override = moving === 'production' && !rollback && version.last_gate !== 'PASS';
 
-  const moves = MOVES[version.stage].filter((item) => access?.canIn(item.permission, agent.team, agent.project));
+  const moves = (rollback ? ROLL_BACK : MOVES[version.stage]).filter((item) => access?.canIn(item.permission, agent.team, agent.project));
   return (
     <Card>
       <CardHeader
@@ -433,10 +438,16 @@ function VersionPanel({
               label={t('Decision note for {0}', moving)}
               rows={2}
               value={note}
-              required={override}
+              required={override || rollback}
               onChange={(event) => setNote(event.target.value)}
               hint={
-                override
+                gateFirst
+                  ? t('A rule of this team asks for a gate first, and the last gate of v{0} is not PASS. Run a gate below, then roll back.', version.number)
+                  : rollback
+                  ? production
+                    ? t('v{0} was in production before. It takes the place of v{1} now, without a new gate. Write why: the note stays with the version and in the audit log.', version.number, production.number)
+                    : t('v{0} was in production before. It goes back now, without a new gate. Write why: the note stays with the version and in the audit log.', version.number)
+                  : override
                   ? t('The latest gate is not PASS: only an admin can do this, and the note is required. It goes to the audit log.')
                   : t('Why this change? Optional; kept with the version and in the audit log.')
               }

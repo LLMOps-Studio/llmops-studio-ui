@@ -32,6 +32,7 @@ const VERSION = (number: number, stage: Version['stage'], extra: Partial<Version
   created_by: 'lead',
   created_at: '2026-12-09T10:00:00Z',
   last_gate: 'PASS',
+  can_roll_back: false,
   ...extra,
 });
 const GATE = (id: number, version: string, suite = 'rag@1', created_at = '2026-12-09T10:00:00Z'): GateRun => ({

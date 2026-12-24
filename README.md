@@ -53,7 +53,7 @@ _Formerly LLMOps Studio._
 | `/login`, `/join/{token}` | Sign in, sign up | Sign in with a username and a password. An invite link opens `/join/{token}`: pick a username and a password and join the team. |
 | `/fleet` | Fleet | Agent versions with the figures of their latest gate. The home page. With "All projects", a project filter. |
 | `/agents`, `/agents/{project}/{agent}` | Agents | The agent list and a form to register an agent. An agent page has a form for a new version and shows the versions, the spec next to the production spec, the gate history, and the gate and stage actions. |
-| `/gates`, `/gates/{id}` | Gate runs | The newest gate runs. The **Nightly** tab (`/gates?tab=nightly`) shows the affected versions and the reports of the nightly checks; an admin can start a check. A gate page shows the verdict in words, the trigger, the changed inputs, the checks, the workflow nodes, the report and a re-run. A gate that waits shows its place in the queue. |
+| `/gates`, `/gates/{id}` | Gate runs | The newest gate runs. The **Nightly** tab (`/gates?tab=nightly`) shows the affected versions and the reports of the nightly checks; an admin can start a check. A gate page shows the verdict in words, the trigger, the changed inputs, the checks, the workflow nodes, the report and a re-run. A gate that waits shows its place in the queue. **Stop** ends a waiting or running gate; an earlier verdict stays. |
 | `/suites` | Suites | Each suite file with its dataset, scorer and thresholds. |
 | `/datasets` | Datasets | The dataset files with item count, content hash and the suites that read them, and sample rows. |
 | `/prompts` | Prompts | The prompts of the agent versions, with variables and the versions that use them. |
