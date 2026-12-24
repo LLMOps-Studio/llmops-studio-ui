@@ -52,16 +52,20 @@ export class AgentRelease {
     return this.head.gate ? this.head.gate.verdict : undefined;
   }
 
-  /** Register, version, gate, candidate, production: how many are done for the newest version. */
-  get stepsDone(): number {
-    const newest = this.newest;
-    return [true, true, Boolean(newest.gate), ['candidate', 'production'].includes(newest.stage), newest.stage === 'production'].filter(Boolean).length;
+  /** The version that is not live yet but could be. */
+  get waiting(): FleetEntry | undefined {
+    return this.candidate ?? (this.head.stage === 'candidate' ? this.head : undefined);
+  }
+
+  /** Needs a person now. */
+  get waits(): boolean {
+    return ['fails', 'unchecked', 'approve'].includes(this.state);
   }
 
   /** The state of the agent in one word; the first one that is true. */
   get state(): AgentState {
     const live = this.head.stage === 'production';
-    const waiting = this.candidate ?? (this.head.stage === 'candidate' ? this.head : undefined);
+    const { waiting } = this;
     if (live && (this.verdict === 'FAIL' || this.verdict === 'ERROR')) return 'fails';
     if (this.verdict === null) return 'running';
     if (live && this.verdict !== 'PASS') return 'unchecked';
@@ -76,10 +80,6 @@ export class AgentRelease {
     return [...agents].sort((a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state) || a.key.localeCompare(b.key));
   }
 
-  get needsAttention(): boolean {
-    return this.verdict !== 'PASS' && this.verdict !== null;
-  }
-
   /** The headline rate of the head gate and its check. */
   get rate(): { label: string; rate: RateSummary; check: CheckSummary | undefined } | undefined {
     for (const [name, label] of RATE_NAMES) {
@@ -87,20 +87,5 @@ export class AgentRelease {
       if (rate) return { label: t(label), rate, check: this.summary?.checks.find((check) => check.name === name) };
     }
     return undefined;
-  }
-
-  /** The next thing to do, in a few words. */
-  get next(): string {
-    if (!this.head.gate) return t('run a gate');
-    if (this.head.gate.verdict === null) return t('gate running');
-    if (this.candidate && this.head.stage === 'production') return t('v{0} is a candidate', this.candidate.number);
-    if (this.head.gate.verdict === 'NOT_ENOUGH_DATA') {
-      const check = this.summary?.checks.find((item) => item.n_needed);
-      return check?.n_needed ? t('add {0} rows', Math.max(0, check.n_needed - check.n)) : t('add rows');
-    }
-    if (this.head.gate.verdict === 'FAIL') return t('see why it failed');
-    if (this.head.stage === 'candidate') return t('ready to promote');
-    if (this.head.stage === 'production') return t('in production');
-    return t('make it a candidate');
   }
 }

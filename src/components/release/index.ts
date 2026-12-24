@@ -1,3 +1,4 @@
+export { DiffLines, type DiffPart } from './DiffLines';
 export { CheckTable } from './CheckTable';
 export { GateLink } from './GateLink';
 export { InputChanges } from './InputChanges';

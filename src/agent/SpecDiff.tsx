@@ -3,10 +3,9 @@ import { Mono, Table, Td, Th } from '../components/ui';
 import { t } from '../i18n';
 import { cn } from '../lib/utils';
 
-/** The spec of a version next to the production spec. */
-export function SpecDiff({ version, production }: { version: Version; production: Version | undefined }) {
-  const compare = production && production.number !== version.number ? production : undefined;
-  const rows: [string, (spec: Version['spec']) => string][] = [
+/** The parts of a spec, by the names that the user sees. */
+export function specParts(): [string, (spec: Version['spec']) => string][] {
+  return [
     [t('Model'), (spec) => spec.model],
     [t('Prompt'), (spec) => `${spec.prompt.name}@${spec.prompt.version ?? '1'}`],
     [t('Template'), (spec) => spec.prompt.template],
@@ -20,8 +19,16 @@ export function SpecDiff({ version, production }: { version: Version; production
     [t('Corpus'), (spec) => (spec.corpus_ref ? t('sha {0}', spec.corpus_ref.slice(0, 12)) : t('none'))],
     [t('Judge'), (spec) => spec.judge ?? t('none')],
   ];
+}
+
+/** The spec of a version next to the production spec. */
+export function SpecDiff({ version, production }: { version: Version; production: Version | undefined }) {
+  const compare = production && production.number !== version.number ? production : undefined;
+  const rows = specParts();
+  // A part that neither version has says nothing.
+  const used = rows.filter(([, read]) => read(version.spec) !== t('none') || (compare !== undefined && read(compare.spec) !== t('none')));
   return (
-    <Table>
+    <Table pills>
       <thead>
         <tr>
           <Th>{t('Part')}</Th>
@@ -30,7 +37,7 @@ export function SpecDiff({ version, production }: { version: Version; production
         </tr>
       </thead>
       <tbody>
-        {rows.map(([label, read]) => {
+        {used.map(([label, read]) => {
           const value = read(version.spec);
           const changed = compare !== undefined && read(compare.spec) !== value;
           return (
@@ -43,7 +50,7 @@ export function SpecDiff({ version, production }: { version: Version; production
               )}
               <Td>
                 <Mono className={cn('line-clamp-2 break-all', changed && 'text-link')}>{value}</Mono>
-                {changed && <span className="ml-2 text-[11px] text-link">{t('changed')}</span>}
+                {changed && <span className="sr-only"> {t('changed')}</span>}
               </Td>
             </tr>
           );

@@ -259,6 +259,23 @@
   background: var(--eb-raised);
 }
 
+/* Table rows with a line between them (canvas: every list). */
+.eb-lines > * > tr > * {
+  border-top: 1px solid var(--eb-line);
+}
+.eb-lines > tbody > tr > td {
+  height: 46px;
+}
+.eb-lines > * > tr > :first-child {
+  padding-left: 18px;
+}
+.eb-lines > * > tr > :last-child {
+  padding-right: 18px;
+}
+.eb-lines > tbody > tr:hover {
+  background: color-mix(in srgb, var(--eb-raised) 45%, transparent);
+}
+
 /* A running figure: the bar slides back and forth (canvas: eb-slide). */
 @keyframes eb-slide {
   from { transform: translateX(-18px); }

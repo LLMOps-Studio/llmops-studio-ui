@@ -18,7 +18,7 @@ export function GateHistory({ agent, number }: { agent: Agent; number: number })
       ) : gates.data.length === 0 ? (
         <EmptyState title={t('No gate runs for this version.')} />
       ) : (
-        <Table>
+        <Table pills>
           <thead>
             <tr>
               <Th>{t('Run')}</Th>

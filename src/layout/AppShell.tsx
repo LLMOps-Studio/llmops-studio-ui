@@ -41,5 +41,5 @@ export function AppShell() {
 
 /** Content width and padding of an ordinary page. */
 export function Page({ children }: { children: React.ReactNode }) {
-  return <div className="mx-auto flex max-w-[1280px] flex-col gap-5 px-4 py-7 sm:px-7">{children}</div>;
+  return <div className="mx-auto flex max-w-[1328px] flex-col gap-3.5 px-4 pt-[22px] pb-10 sm:px-6">{children}</div>;
 }

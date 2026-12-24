@@ -118,7 +118,7 @@ export function AgentDetailPage() {
         }}
       />
       {move && <StageForm key={`${selected.number}-${move}`} agent={data} version={selected} production={production} to={move} onDone={() => go({ move: null })} />}
-      <Tabs label={t('Agent sections')} items={tabs} value={tab} onChange={(value) => go({ tab: value, move })} />
+      <Tabs pills label={t('Agent sections')} items={tabs} value={tab} onChange={(value) => go({ tab: value, move })} />
       <div key={tab} role="tabpanel" aria-label={tabs.find((item) => item.value === tab)?.label} className="eb-enter flex flex-col gap-4">
         {tab === 'overview' && (
           <div className="grid items-start gap-4 lg:grid-cols-[1fr_20rem]">

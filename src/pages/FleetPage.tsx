@@ -1,26 +1,27 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { useFleet, useRecentGates, useSystemStatus } from '../api/queries';
-import type { FleetEntry, GateRun } from '../api/types';
-import { Kpi } from '../components/release';
+import { useAgents, useFleet, useNight, useNights } from '../api/queries';
 import { BUTTON_BASE, BUTTON_SIZES, BUTTON_VARIANTS, Card, Chips, EmptyState, ErrorState, Mono, PageHeader, Pager, SearchBox, Spinner } from '../components/ui';
 import { AgentRelease } from '../fleet/AgentRelease';
 import { FleetTable } from '../fleet/FleetTable';
+import { NightResults } from '../fleet/NightResults';
+import { t } from '../i18n';
 import { Page } from '../layout/AppShell';
 import { cn } from '../lib/utils';
 import { GettingStarted, SetupProgress } from '../onboarding/GettingStarted';
 import { useSelectedProject, useWritableProjects } from '../projects/ProjectContext';
-import { t } from '../i18n';
 
 const PAGE = 25;
-const WEEK_MS = 7 * 24 * 3600 * 1000;
-type Filter = 'all' | 'attention' | 'candidates';
+/** Up to this many agents fit on one screen: no search box. */
+const SMALL = 10;
+type Filter = 'all' | 'waiting' | 'live';
 
-/** The agents of the project as a table, the worst first. */
+/** The agents of the project as a table, the worst first (canvas: Fleet). */
 export function FleetPage() {
   const fleet = useFleet();
-  const gates = useRecentGates(200);
-  const system = useSystemStatus();
+  const records = useAgents();
+  const nights = useNights();
+  const night = useNight(nights.data?.[0]?.id ?? null);
   const allProjects = useSelectedProject() === null;
   const writable = useWritableProjects('agent.create');
   const [filter, setFilter] = useState<Filter>('all');
@@ -29,13 +30,19 @@ export function FleetPage() {
   const agents = AgentRelease.fromFleet(fleet.data ?? []);
   const wanted = search.trim().toLowerCase();
   const found = agents.filter((agent) => agent.key.toLowerCase().includes(wanted));
-  const shown = found.filter((agent) => (filter === 'attention' ? agent.needsAttention : filter === 'candidates' ? Boolean(agent.candidate) || agent.head.stage === 'candidate' : true));
+  const waiting = found.filter((agent) => agent.waits);
+  const live = found.filter((agent) => agent.head.stage === 'production');
+  const shown = { all: found, waiting, live }[filter];
+  const owners = new Map((records.data ?? []).flatMap((agent) => (agent.owner ? [[`${agent.project}/${agent.slug}`, agent.owner] as const] : [])));
+  const filtered = (change: () => void) => {
+    change();
+    setOffset(0);
+  };
 
   return (
     <Page>
       <PageHeader
         title={t('Fleet')}
-        description={t('Production and candidate versions of the agents in this project.')}
         actions={
           <>
             <SetupProgress />
@@ -48,7 +55,6 @@ export function FleetPage() {
         }
       />
       <GettingStarted />
-      <FleetKpis entries={fleet.data ?? []} gates={gates.data ?? []} gateway={system.data?.gateway.egress_mode} />
       {fleet.error ? (
         <ErrorState error={fleet.error} />
       ) : fleet.isPending ? (
@@ -63,61 +69,29 @@ export function FleetPage() {
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-[15px] font-semibold text-strong">{t('Agents')}</h2>
-            <span className="flex-1" />
-            <SearchBox
-              label={t('Find an agent')}
-              value={search}
-              onChange={(text) => {
-                setSearch(text);
-                setOffset(0);
-              }}
-            />
             <Chips
               label={t('Show agents')}
               value={filter}
-              onChange={(value) => {
-                setFilter(value);
-                setOffset(0);
-              }}
+              onChange={(value) => filtered(() => setFilter(value))}
               options={[
                 { value: 'all', label: t('All {0}', found.length) },
-                { value: 'attention', label: t('Needs attention {0}', found.filter((agent) => agent.needsAttention).length) },
-                { value: 'candidates', label: t('Candidates {0}', found.filter((agent) => agent.candidate || agent.head.stage === 'candidate').length) },
+                { value: 'waiting', label: t('Waiting for you {0}', waiting.length) },
+                { value: 'live', label: t('Live {0}', live.length) },
               ]}
             />
+            <span className="flex-1" />
+            {agents.length > SMALL && <SearchBox label={t('Find an agent')} value={search} onChange={(text) => filtered(() => setSearch(text))} />}
           </div>
           {shown.length === 0 ? (
             <p className="text-sm text-ink-muted">{t('No agent matches the filter.')}</p>
           ) : (
-            <Card>
-              <FleetTable agents={AgentRelease.worstFirst(shown).slice(offset, offset + PAGE)} showProject={allProjects} />
+            <Card className="overflow-hidden">
+              <FleetTable agents={AgentRelease.worstFirst(shown).slice(offset, offset + PAGE)} owners={owners} night={new NightResults(night.data)} showProject={allProjects} />
             </Card>
           )}
           <Pager offset={offset} limit={PAGE} total={shown.length} onChange={setOffset} />
         </>
       )}
     </Page>
-  );
-}
-
-function FleetKpis({ entries, gates, gateway }: { entries: FleetEntry[]; gates: GateRun[]; gateway: string | null | undefined }) {
-  const since = Date.now() - WEEK_MS;
-  const week = gates.filter((gate) => gate.verdict !== null && new Date(gate.created_at).getTime() >= since);
-  const passed = week.filter((gate) => gate.verdict === 'PASS').length;
-  const running = gates.filter((gate) => gate.verdict === null).length;
-  return (
-    <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-      <Kpi label={t('In production')} value={entries.filter((entry) => entry.stage === 'production').length} hint={t('agent versions')} />
-      <Kpi label={t('Candidates')} value={entries.filter((entry) => entry.stage === 'candidate').length} hint={t('waiting for promotion')} help="candidate" />
-      <Kpi label={t('Gates passed, 7 days')} value={`${passed}/${week.length}`} hint={running ? t('{0} running now', running) : t('none running')} help="gatesPassed" />
-      <Kpi
-        label={t('Gateway egress')}
-        value={gateway ?? 'unreachable'}
-        hint={gateway === 'local-only' ? t('no data leaves the machine') : t('model traffic policy')}
-        help="egress"
-        mono
-      />
-    </div>
   );
 }
