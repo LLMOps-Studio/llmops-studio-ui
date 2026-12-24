@@ -104,6 +104,7 @@ describe('teams', () => {
     fetch.install();
     renderRoutes(routes, '/teams');
 
+    await userEvent.click(await screen.findByRole('tab', { name: 'Rules' }));
     await userEvent.click(await screen.findByRole('checkbox', { name: /A roll back needs a gate/ }));
     expect(await sent(fetch, 'PATCH', '/teams/support')).toEqual({ rollback_needs_gate: true });
   });
@@ -113,6 +114,7 @@ describe('teams', () => {
     fetch.install();
     renderRoutes(routes, '/teams');
 
+    await userEvent.click(await screen.findByRole('button', { name: 'New team' }));
     await userEvent.type(await screen.findByLabelText('Slug'), 'sales');
     await userEvent.type(screen.getByLabelText('Name'), 'Sales');
     await screen.findByRole('option', { name: 'Eve' });

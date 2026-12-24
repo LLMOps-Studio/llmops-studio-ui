@@ -1,4 +1,5 @@
 import type {
+  ModelList,
   Agent,
   AgentDatasets,
   ApiKey,
@@ -261,6 +262,11 @@ export class DemoData {
 
   // Catalog (from a real studio) ----------------------------------------------
 
+  static readonly models: ModelList = (() => {
+    const models = ['llama3.2:3b', 'llama3.2:1b', 'qwen2.5:7b', 'qwen2.5-coder:7b', 'groq-gpt-oss-120b'];
+    const details = models.map((name) => (name.startsWith('groq') ? { name, provider: 'groq', local: false } : { name, provider: 'ollama', local: true }));
+    return { reachable: true, models, details };
+  })();
   static readonly nodes = catalog.nodes as unknown as NodeDescription[];
   static readonly suiteNames = catalog.suites;
   static suite(name: string): SuiteDetail | undefined {

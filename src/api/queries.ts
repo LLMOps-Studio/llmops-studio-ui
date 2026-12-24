@@ -380,11 +380,11 @@ export function useSystemStatus() {
 }
 
 /** Models of the gateway, for the model pickers of the labs. */
-export function useModels() {
+export function useModels(project?: string) {
   return useQuery({
     // The list depends on the project (its providers); the request adds it.
-    queryKey: [...keys.models, projectSelection.concrete],
-    queryFn: async (): Promise<ModelList> => (await api.GET('/api/v1/models')).data!,
+    queryKey: [...keys.models, project ?? projectSelection.concrete],
+    queryFn: async (): Promise<ModelList> => (await api.GET('/api/v1/models', project ? { params: { query: { project } } } : {})).data!,
     staleTime: 60_000,
     // A gateway that did not answer gets asked again, so a model picker
     // that shows a text box comes back when the gateway does.
@@ -683,6 +683,25 @@ export function useStartGate() {
       void queryClient.invalidateQueries({ queryKey: keys.versionGates(project, agent, number) });
       void queryClient.invalidateQueries({ queryKey: keys.gates });
       void queryClient.invalidateQueries({ queryKey: keys.fleet });
+    },
+  });
+}
+
+/** A new version like ``spec`` with another model; the same spec gives the same version. */
+export function useCopyWithModel(agent: { project: string; slug: string }) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ spec, model }: { spec: Version['spec']; model: string }) =>
+      (
+        await api.POST('/api/v1/agents/{agent}/versions', {
+          params: { path: { agent: agent.slug }, query: { project: agent.project } },
+          body: { ...spec, model },
+        })
+      ).data!,
+    onSuccess: () => {
+      // The page needs the copy in the list before it shows it.
+      void queryClient.invalidateQueries({ queryKey: keys.fleet });
+      return queryClient.invalidateQueries({ queryKey: keys.versions(agent.project, agent.slug) });
     },
   });
 }

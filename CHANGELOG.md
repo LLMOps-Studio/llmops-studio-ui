@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased (1.1)
+
+### Added
+- **Inbox** (`/inbox`, with a number in the top bar): what waits for you in the project. A live agent that fails its gate, a candidate to approve, a live agent without a clear gate, a lab or gateway that does not answer. An item goes away when it is done.
+- **Change the model** on the agent page: a copy of the live version with another model, a gate against the live version, then one click to make it live and one click to go back. Each model shows if it is local or from a provider.
+- Workflow Studio: the reason of a refused connection and a button that puts the missing node between, the nodes that fit after the selected one, connections to nodes that are on the canvas already, **Start with a gate**, **Align**, selection with a box, and what goes in and out of each node.
+- A gate page shows the four steps of the gate (rows, answers, checks, verdict) and where it is.
+
+### Changed
+- The agent page has tabs (Overview, Versions, Gates, Datasets, Settings, Comments), a version picker and a line with the state of the version and its next step. The tab is in the address.
+- Fleet is a table, with the agents that need a person at the top.
+- The Suites page explains each check (what it asks, what it needs, when it fails), the order of a gate and how to add a suite.
+- The Teams page shows one team at a time, with tabs for members, projects, invite links and rules, and a table of what each role may do.
+- The documentation has folders and pages with examples to try.
+
 ## 1.0.1 (2026-12-24)
 
 ### Added

@@ -1,7 +1,8 @@
 /** One short explanation per page, for "Explain this page" in the ? menu. */
 export class PageHelp {
   private static readonly PAGES: [prefix: string, title: string, text: string][] = [
-    ['/fleet', 'Fleet', 'The agents of the project with their production version and the figures of their latest gate. A card shows where the agent is in the release flow.'],
+    ['/fleet', 'Fleet', 'The agents of the project with their production version and the figures of their latest gate. The agents that need you are at the top.'],
+    ['/inbox', 'Inbox', 'What waits for you: a live agent that fails, a candidate to approve, a part that does not answer. An item goes away when it is done.'],
     ['/agents/', 'Agent', 'The release flow of one agent: register, version, gate, candidate, production. Run a gate on a version; a lead promotes a version with a PASS gate.'],
     ['/agents', 'Agents', 'The agents of the project. Open an agent to push a version and run its gate.'],
     ['/gates/', 'Gate run', 'The verdict of one gate. PASS needs the lower bound of the 95% interval over the threshold; with few items the interval is wide.'],

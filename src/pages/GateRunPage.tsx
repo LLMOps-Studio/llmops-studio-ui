@@ -7,6 +7,8 @@ import type { GateRun, Run } from '../api/types';
 import { useAccess } from '../auth/session';
 import { CheckTable, InputChanges, Kpi, ResolvedInputs, UsageCard, headlineRate, metricLabel } from '../components/release';
 import { BUTTON_BASE, BUTTON_SIZES, BUTTON_VARIANTS, Button, Card, CardHeader, ErrorState, GLOSSARY, HelpTip, IntervalTrack, Mono, Spinner, Table, Td, Th, VerdictBadge, useToast } from '../components/ui';
+import { GateProgress } from '../gates/GateProgress';
+import { GateSteps } from '../gates/GateSteps';
 import { Page } from '../layout/AppShell';
 import { formatDate, formatSeconds, suiteName } from '../lib/format';
 import { GateReport } from '../lib/gateReport';
@@ -46,6 +48,8 @@ export function GateRunPage() {
         </span>
       </nav>
       <GateHero gate={gate.data} />
+      {run.data && <GateSteps steps={GateProgress.steps(gate.data, run.data, progress.nodes)} />}
+      <GateActions gate={gate.data} />
       <GateFigures gate={gate.data} />
       {gate.data.summary && (
         <Card>
@@ -53,7 +57,6 @@ export function GateRunPage() {
           <CheckTable summary={gate.data.summary} />
         </Card>
       )}
-      <GateActions gate={gate.data} />
       <UsageCard latency={gate.data.summary?.latency} usage={gate.data.usage} />
       {gate.data.changes && <InputChanges changes={gate.data.changes} />}
       {gate.data.resolved && <ResolvedInputs resolved={gate.data.resolved} />}

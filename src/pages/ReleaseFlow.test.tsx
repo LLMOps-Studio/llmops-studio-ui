@@ -75,6 +75,7 @@ describe('release flow on the agent page', () => {
     fetch.install();
     renderRoutes(routes, `/agents/support/refund-bot?v=2`);
 
+    await userEvent.click(await screen.findByRole('tab', { name: /Gates/ }));
     await userEvent.selectOptions(await screen.findByLabelText('Baseline'), '1');
     expect(screen.getByText('Compares with v1.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Run gate/ }));
@@ -110,9 +111,10 @@ describe('release flow on the agent page', () => {
     renderRoutes(routes, `/agents/support/refund-bot?v=1`);
 
     expect((await screen.findAllByText('admin override')).length).toBeGreaterThan(0);
-    expect(screen.getByText('“incident fix”')).toBeInTheDocument();
+    expect(screen.getByText('incident fix')).toBeInTheDocument();
     expect(screen.getByText('chunk 200 / overlap 20 · top 2 · chroma-default')).toBeInTheDocument();
     expect(screen.getByText('judge-model')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: /Versions/ }));
     expect(screen.getByLabelText('Export text')).toHaveTextContent('model="llama3.2:3b"');
     await userEvent.click(screen.getByRole('tab', { name: 'curl' }));
     expect(screen.getByLabelText('Export text')).toHaveTextContent('chat/completions');
@@ -122,6 +124,7 @@ describe('release flow on the agent page', () => {
     stub([VERSION(2, 'candidate'), VERSION(1, 'production')]).install();
     const { router } = renderRoutes(routes, `/agents/support/refund-bot?v=2`);
 
+    await userEvent.click(await screen.findByRole('button', { name: 'Compare versions' }));
     expect(await screen.findByText('Gate #5 and gate #9, suite rag@1.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Compare versions/ }));
     const search = new URLSearchParams(router.state.location.search);

@@ -5,14 +5,16 @@ import {
   Controls,
   ReactFlow,
   ReactFlowProvider,
+  SelectionMode,
   useEdgesState,
   useNodesState,
   useReactFlow,
   type Connection,
   type IsValidConnection,
+  type OnConnectEnd,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { Download, Play, Redo2, Save, Trash2, Undo2, Upload } from 'lucide-react';
+import { AlignHorizontalDistributeCenter, BoxSelect, Download, FilePlus2, Hand, Play, Redo2, Save, Undo2, Upload } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useNodeSpecs, useRun, useSavedWorkflows, useSavedWorkflowVersion, useSaveWorkflow, useStartRun, useValidation } from '../api/queries';
@@ -23,6 +25,8 @@ import { useCanWrite } from '../projects/ProjectContext';
 import { Button, ErrorState, Spinner, useToast } from '../components/ui';
 import { cn } from '../lib/utils';
 import { StopRunButton } from '../runs/StopRunButton';
+import { useInstalledLabs } from '../labs/installed';
+import { EmptyCanvas, NextNodes, RefusedLine } from '../studio/CanvasHints';
 import { Inspector } from '../studio/Inspector';
 import type { StudioEdge, StudioNode } from '../studio/model';
 import { DRAG_TYPE, NodeMenu } from '../studio/Palette';
@@ -32,10 +36,13 @@ import { OpenWorkflow, SaveForm, VersionSwitch, type SavedRef } from '../studio/
 import { StudioNodeCard } from '../studio/StudioNodeCard';
 import { UndoHistory } from '../studio/UndoHistory';
 import { useDebounced } from '../studio/useDebounced';
+import { Wiring, type OpenPort, type Refusal } from '../studio/Wiring';
 import { WorkflowGraph } from '../studio/WorkflowGraph';
 import { t } from '../i18n';
 
 const NODE_TYPES = { studio: StudioNodeCard };
+/** The node types of "Start with a gate", in the order they are added. */
+const STARTER = ['dataset_loader', 'model_ref', 'prompt_template', 'generate', 'match_scorer', 'latency_profile', 'gate', 'report'];
 const DRAFT_KEY = 'evenbeam.studio.draft';
 
 export function StudioPage() {
@@ -96,6 +103,12 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
   const openedVersion = useRef<string | null>(null);
   const history = useRef(new UndoHistory());
   const [, setHistoryTick] = useState(0);
+  const labs = useInstalledLabs();
+  const usable = useMemo(() => specs.filter((spec) => labs.isInstalled(spec.lab)), [specs, labs]);
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [boxSelect, setBoxSelect] = useState(false);
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
+  const [offer, setOffer] = useState<{ open: OpenPort; at: { x: number; y: number } } | null>(null);
 
   const place = useCallback(
     (workflow: Draft['workflow'], positions?: Positions) => {
@@ -224,20 +237,36 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
     setNodes((current) => current.map((node) => ({ ...node, data: { ...node.data, status: statuses[node.id] } })));
   }, [runId, progress.nodes, nodeRuns.data, setNodes]);
 
+  const wiring = useMemo(() => new Wiring(graph, usable, nodes, edges), [graph, usable, nodes, edges]);
   const isValidConnection: IsValidConnection<StudioEdge> = useCallback(
-    (connection) => {
-      const source = nodes.find((node) => node.id === connection.source);
-      const target = nodes.find((node) => node.id === connection.target);
-      const output = source?.data.spec.outputs.find((port) => port.name === connection.sourceHandle);
-      const input = target?.data.spec.inputs.find((port) => port.name === connection.targetHandle);
-      const taken = edges.some((edge) => edge.target === connection.target && edge.targetHandle === connection.targetHandle);
-      return Boolean(output && input && output.type === input.type && (!taken || input.multiple) && connection.source !== connection.target);
+    (connection) => wiring.refuse({ source: connection.source, sourcePort: connection.sourceHandle ?? '', target: connection.target, targetPort: connection.targetHandle ?? '' }) === null,
+    [wiring],
+  );
+
+  // A line that ends on a wrong port tells why; one that ends on the empty
+  // canvas offers the nodes that fit there.
+  const onConnectEnd: OnConnectEnd = useCallback(
+    (event, state) => {
+      const { fromNode, fromHandle, toNode, toHandle } = state;
+      if (state.isValid || !fromNode || !fromHandle?.id) return;
+      const forward = fromHandle.type === 'source';
+      if (toNode && toHandle?.id) {
+        const ends = [{ node: fromNode.id, port: fromHandle.id }, { node: toNode.id, port: toHandle.id }];
+        const [source, target] = forward ? ends : ends.reverse();
+        setOffer(null);
+        setRefusal(wiring.refuse({ source: source.node, sourcePort: source.port, target: target.node, targetPort: target.port }));
+      } else if (!toNode) {
+        const point = 'changedTouches' in event ? event.changedTouches[0] : event;
+        setRefusal(null);
+        setOffer({ open: { node: fromNode.id, port: fromHandle.id, side: forward ? 'output' : 'input' }, at: flow.screenToFlowPosition({ x: point.clientX, y: point.clientY }) });
+      }
     },
-    [nodes, edges],
+    [wiring, flow],
   );
 
   const onConnect = useCallback(
     (connection: Connection) => {
+      setRefusal(null);
       const source = nodes.find((node) => node.id === connection.source);
       const type = source ? graph.outputType(source.data.spec.type, connection.sourceHandle ?? '') : '';
       const edge = graph.edge(connection.source, connection.sourceHandle ?? '', connection.target, connection.targetHandle ?? '', type);
@@ -257,6 +286,53 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
     [flow, graph, nodes, setNodes],
   );
 
+  /** Adds a node next to a port and draws its lines. */
+  const addAt = useCallback(
+    (type: string, open: OpenPort, position?: { x: number; y: number }) => {
+      const from = nodes.find((node) => node.id === open.node);
+      const beside = { x: (from?.position.x ?? 0) + (open.side === 'output' ? 300 : -300), y: from?.position.y ?? 0 };
+      while (!position && nodes.some((node) => Math.abs(node.position.x - beside.x) < 240 && Math.abs(node.position.y - beside.y) < 180)) beside.y += 210;
+      const node = { ...graph.createNode(type, position ?? beside, new Set(nodes.map((item) => item.id))), selected: true };
+      setNodes((current) => [...current.map((item) => ({ ...item, selected: false })), node]);
+      setEdges(wiring.withLines(wiring.connect(node, open)));
+      setSelected(node.id);
+      setOffer(null);
+    },
+    [graph, nodes, wiring, setNodes, setEdges],
+  );
+
+  /** Puts a node between two ports of different types. */
+  const bridge = useCallback(
+    (type: string, { link }: Refusal) => {
+      const ends = [link.source, link.target].map((id) => nodes.find((node) => node.id === id)?.position ?? { x: 0, y: 0 });
+      const node = graph.createNode(type, { x: (ends[0].x + ends[1].x) / 2, y: Math.max(ends[0].y, ends[1].y) + 210 }, new Set(nodes.map((item) => item.id)));
+      const lines = [...wiring.connect(node, { node: link.source, port: link.sourcePort, side: 'output' }, link.target), ...wiring.connect(node, { node: link.target, port: link.targetPort, side: 'input' })];
+      setNodes((current) => [...current, node]);
+      setEdges(wiring.withLines(lines));
+      setRefusal(null);
+    },
+    [graph, nodes, wiring, setNodes, setEdges],
+  );
+
+  const align = useCallback(() => {
+    setNodes((current) => WorkflowGraph.align(current, edges));
+    window.setTimeout(() => flow.fitView({ padding: 0.2, maxZoom: 1, duration: 250 }), 50);
+  }, [edges, flow, setNodes]);
+
+  /** A whole gate on the empty canvas: rows, answers, checks, verdict. */
+  const startGate = useCallback(() => {
+    const placed: StudioNode[] = [];
+    const lines: StudioEdge[] = [];
+    for (const type of STARTER) {
+      const node = graph.createNode(type, { x: 0, y: placed.length * 210 }, new Set(placed.map((item) => item.id)));
+      lines.push(...new Wiring(graph, usable, placed, lines).connect(node));
+      placed.push(node);
+    }
+    setNodes(WorkflowGraph.align(placed, lines));
+    setEdges(lines);
+    window.setTimeout(() => flow.fitView({ padding: 0.2, maxZoom: 1 }), 50);
+  }, [graph, usable, flow, setNodes, setEdges]);
+
   // "Open as Studio node" on a lab page links here with ?add=<node type>.
   const addParam = params.get('add');
   const added = useRef<string | null>(null);
@@ -273,6 +349,12 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
       { replace: true },
     );
   }, [addParam, readOnly, specs, add, toast, setParams]);
+
+  // Stable, because the canvas calls it again when the function changes.
+  const onSelectionChange = useCallback(({ nodes: picked }: { nodes: StudioNode[] }) => {
+    setSelected(picked[0]?.id ?? null);
+    setChosen((current) => (current.length === picked.length && picked.every((node, index) => node.id === current[index]) ? current : picked.map((node) => node.id)));
+  }, []);
 
   const onDrop = (event: DragEvent) => {
     event.preventDefault();
@@ -354,13 +436,16 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
   const selectedNode = nodes.find((node) => node.id === selected);
   const running = Boolean(runId) && !progress.finished && nodeRuns.data?.status !== 'succeeded' && nodeRuns.data?.status !== 'failed' && nodeRuns.data?.status !== 'stopped';
   const canRun = useCanWrite('run.create');
+  const suggestFor = chosen.length > 1 ? undefined : (selectedNode ?? wiring.waiting());
+  const titleOf = (id: string) => nodes.find((node) => node.id === id)?.data.spec.title ?? id;
+  const suggestions = suggestFor ? wiring.next(suggestFor) : [];
 
   return (
     <div className="flex h-[calc(100vh-57px)] w-full flex-col gap-3 px-3 py-3 sm:px-5">
-      <header className="flex flex-wrap items-center gap-2">
+      <header className="flex flex-wrap items-center gap-2 rounded-[14px] border border-line bg-surface px-3 py-2">
         <input
           aria-label={t('Workflow name')}
-          className="w-52 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-[22px] font-semibold text-strong hover:border-line focus:border-primary-500 focus:outline-none"
+          className="w-44 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-lg font-semibold text-strong hover:border-line focus:border-primary-500 focus:outline-none"
           value={name}
           readOnly={readOnly}
           onChange={(event) => setName(event.target.value)}
@@ -383,19 +468,32 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
             <Button size="sm" variant="ghost" onClick={redo} disabled={!history.current.canRedo} aria-label={t('Redo')} title={t('Redo (Ctrl+Shift+Z or Ctrl+Y)')}>
               <Redo2 aria-hidden className="size-4" />
             </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-pressed={boxSelect}
+              aria-label={t('Select with a box')}
+              title={boxSelect ? t('Drag on the canvas to select. Click to move the canvas again.') : t('Select many nodes with a box (or hold Shift and drag)')}
+              onClick={() => setBoxSelect(!boxSelect)}
+            >
+              {boxSelect ? <BoxSelect aria-hidden className="size-4 text-link" /> : <Hand aria-hidden className="size-4" />}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={align} disabled={nodes.length < 2} aria-label={t('Align')} title={t('Put the nodes in order, left to right')}>
+              <AlignHorizontalDistributeCenter aria-hidden className="size-4" /> <span className="hidden 2xl:inline">{t('Align')}</span>
+            </Button>
           </div>
         )}
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <OpenWorkflow onOpen={openSaved} />
           <input ref={fileInput} type="file" accept=".yaml,.yml" className="hidden" aria-label={t('Import YAML file')} onChange={(event) => event.target.files?.[0] && void importYaml(event.target.files[0])} />
-          <Button size="sm" onClick={() => fileInput.current?.click()}>
-            <Upload aria-hidden className="size-4" /> {t('Import YAML')}
+          <Button size="sm" variant="ghost" onClick={() => fileInput.current?.click()} aria-label={t('Import YAML')} title={t('Import YAML')}>
+            <Upload aria-hidden className="size-4" /> <span className="hidden 2xl:inline">{t('Import YAML')}</span>
           </Button>
-          <Button size="sm" onClick={exportYaml} disabled={nodes.length === 0}>
-            <Download aria-hidden className="size-4" /> {t('Export YAML')}
+          <Button size="sm" variant="ghost" onClick={exportYaml} disabled={nodes.length === 0} aria-label={t('Export YAML')} title={t('Export YAML')}>
+            <Download aria-hidden className="size-4" /> <span className="hidden 2xl:inline">{t('Export YAML')}</span>
           </Button>
-          <Button size="sm" variant="ghost" onClick={clear} aria-label={t('New workflow')}>
-            <Trash2 aria-hidden className="size-4" /> {t('New')}
+          <Button size="sm" variant="ghost" onClick={clear} aria-label={t('New workflow')} title={t('New workflow')}>
+            <FilePlus2 aria-hidden className="size-4" /> <span className="hidden 2xl:inline">{t('New')}</span>
           </Button>
           {!readOnly && <NodeMenu specs={specs} onAdd={(type) => add(type)} />}
           {canRun && !readOnly && saving && <SaveForm busy={saveWorkflow.isPending} onSave={save} onCancel={() => setSaving(false)} />}
@@ -427,7 +525,15 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
               onEdgesChange={onEdgesChange}
               onConnect={onConnect}
               isValidConnection={isValidConnection}
-              onSelectionChange={({ nodes: chosen }) => setSelected(chosen[0]?.id ?? null)}
+              onConnectStart={() => {
+                setRefusal(null);
+                setOffer(null);
+              }}
+              onConnectEnd={readOnly ? undefined : onConnectEnd}
+              onSelectionChange={onSelectionChange}
+              selectionOnDrag={boxSelect}
+              panOnDrag={boxSelect ? [1, 2] : true}
+              selectionMode={SelectionMode.Partial}
               nodesConnectable={!readOnly}
               nodesDraggable
               deleteKeyCode={readOnly ? null : ['Backspace', 'Delete']}
@@ -440,25 +546,42 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
               <Background variant={BackgroundVariant.Dots} gap={20} size={1.2} color="var(--eb-line-strong)" />
               <Controls showInteractive={false} />
             </ReactFlow>
-            {nodes.length === 0 && (
-              <p className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 text-sm text-ink-muted">
-                {t('Add a node with + Node, or import a workflow YAML file.')}
-              </p>
+            {nodes.length === 0 && !readOnly && <EmptyCanvas onStart={startGate} canStart={STARTER.every((type) => graph.spec(type))} />}
+            {!readOnly && refusal && <RefusedLine refusal={refusal} onBridge={(spec) => bridge(spec.type, refusal)} onClose={() => setRefusal(null)} />}
+            {!readOnly && !refusal && offer && (
+              <NextNodes
+                title={offer.open.side === 'output' ? t('Fits after {0}:', offer.open.port) : t('Fits before {0}:', offer.open.port)}
+                options={wiring.fits(offer.open)}
+                onAdd={(spec) => addAt(spec.type, offer.open, offer.at)}
+                onClose={() => setOffer(null)}
+              />
+            )}
+            {!readOnly && !refusal && !offer && !running && suggestFor && (
+              <NextNodes
+                title={t('After {0}:', suggestFor.data.spec.title)}
+                options={suggestions.map((item) => item.spec)}
+                links={wiring.links(suggestFor).map((link) => ({ link, label: nodes.filter((node) => node.data.spec.title === titleOf(link.target)).length > 1 ? link.target : titleOf(link.target) }))}
+                onLink={(link) => onConnect({ source: link.source, sourceHandle: link.sourcePort, target: link.target, targetHandle: link.targetPort })}
+                onAdd={(spec) => addAt(spec.type, suggestions.find((item) => item.spec === spec)!.open)}
+              />
             )}
           </div>
           {runId && <RunLog runId={runId} progress={progress} usage={nodeRuns.data?.usage} />}
         </div>
         <Inspector
           node={selectedNode}
+          chosen={chosen.length}
           run={nodeRuns.data?.nodes.find((node) => node.node_id === selected)}
           readOnly={readOnly}
           onConfig={(config) =>
             setNodes((current) => current.map((node) => (node.id === selected ? { ...node, data: { ...node.data, config } } : node)))
           }
           onDelete={() => {
-            setNodes((current) => current.filter((node) => node.id !== selected));
-            setEdges((current) => current.filter((edge) => edge.source !== selected && edge.target !== selected));
+            const gone = new Set(chosen.length > 1 ? chosen : [selected]);
+            setNodes((current) => current.filter((node) => !gone.has(node.id)));
+            setEdges((current) => current.filter((edge) => !gone.has(edge.source) && !gone.has(edge.target)));
             setSelected(null);
+            setChosen([]);
           }}
         />
       </div>

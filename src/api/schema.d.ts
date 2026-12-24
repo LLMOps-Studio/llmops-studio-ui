@@ -2953,10 +2953,27 @@ export interface components {
         };
         /** ModelList */
         ModelList: {
+            /**
+             * Details
+             * @default []
+             */
+            details: components["schemas"]["ModelPlace"][];
             /** Models */
             models: string[];
             /** Reachable */
             reachable: boolean;
+        };
+        /**
+         * ModelPlace
+         * @description Where a model of the gateway runs.
+         */
+        ModelPlace: {
+            /** Local */
+            local?: boolean | null;
+            /** Name */
+            name: string;
+            /** Provider */
+            provider?: string | null;
         };
         /**
          * ModelUsage

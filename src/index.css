@@ -277,3 +277,18 @@
 @media (prefers-reduced-motion: reduce) {
   .eb-slide, .eb-enter { animation: none; }
 }
+
+/* The dot of a node story: it moves only under the pointer. */
+@keyframes eb-story {
+  from { left: 0; }
+  to { left: calc(100% - 6px); }
+}
+.group\/node:hover .eb-story-dot,
+.group\/story:hover .eb-story-dot {
+  animation: eb-story 900ms ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .eb-story-dot {
+    animation: none !important;
+  }
+}

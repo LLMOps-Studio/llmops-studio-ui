@@ -5,7 +5,8 @@ import { SchemaDefaults } from './SchemaDefaults';
 import { portColor, type StudioEdge, type StudioNode } from './model';
 
 const COLUMN_PX = 300;
-const ROW_PX = 170;
+const ROW_PX = 210;
+const GAP_PX = 36;
 
 /**
  * Converts between the canvas (React Flow nodes and edges) and the
@@ -55,6 +56,29 @@ export class WorkflowGraph {
       .filter((edge) => types.has(edge.source) && types.has(edge.target))
       .map((edge) => this.edge(edge.source, edge.source_port, edge.target, edge.target_port, this.outputType(types.get(edge.source)!, edge.source_port)));
     return { nodes, edges, unknown: [...new Set(unknown)] };
+  }
+
+  /** The nodes in columns from left to right; a node stays near its inputs. */
+  static align(nodes: StudioNode[], edges: StudioEdge[]): StudioNode[] {
+    const depth = WorkflowGraph.depths(WorkflowGraph.toWorkflow('', nodes, edges));
+    const middle = new Map<string, number>();
+    const placed = new Map<string, { x: number; y: number }>();
+    const columns = Math.max(0, ...depth.values());
+    for (let column = 0; column <= columns; column += 1) {
+      const wanted = (node: StudioNode) => {
+        const above = edges.filter((edge) => edge.target === node.id).map((edge) => middle.get(edge.source) ?? 0);
+        return above.length ? above.reduce((sum, value) => sum + value, 0) / above.length : node.position.y;
+      };
+      const inColumn = nodes.filter((node) => depth.get(node.id) === column).sort((a, b) => wanted(a) - wanted(b));
+      let y = 0;
+      for (const node of inColumn) {
+        const height = node.measured?.height ?? ROW_PX - GAP_PX;
+        placed.set(node.id, { x: column * COLUMN_PX, y });
+        middle.set(node.id, y + height / 2);
+        y += height + GAP_PX;
+      }
+    }
+    return nodes.map((node) => ({ ...node, position: placed.get(node.id) ?? node.position }));
   }
 
   /** A new node of a type, with the defaults of its config schema. */

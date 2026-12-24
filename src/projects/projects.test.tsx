@@ -124,8 +124,10 @@ describe('teams page', () => {
       .install();
     renderRoutes(routes, '/teams');
 
-    expect(await screen.findByText('no lead')).toBeInTheDocument();
-    expect(screen.getAllByText('no lead')).toHaveLength(1);
+    expect(await screen.findByRole('option', { name: 'Ops · no lead' })).toBeInTheDocument();
+    expect(screen.queryByText('no lead')).not.toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText('Team'), 'ops');
+    expect(screen.getByText('no lead')).toBeInTheDocument();
   });
 });
 

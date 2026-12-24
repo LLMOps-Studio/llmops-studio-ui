@@ -1,6 +1,7 @@
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import { cn } from '../lib/utils';
 import { portColor, type StudioNode } from './model';
+import { NodeStory } from './NodeStory';
 import { nodeTag } from './nodeTag';
 import { t } from '../i18n';
 
@@ -13,7 +14,7 @@ const STATUS: Record<string, string> = {
 };
 
 const PORT_ROW_PX = 22;
-const PORTS_TOP_PX = 76;
+const PORTS_TOP_PX = 104;
 
 /** A node on the canvas: category, title, status and typed ports. */
 export function StudioNodeCard({ id, data, selected }: NodeProps<StudioNode>) {
@@ -22,7 +23,7 @@ export function StudioNodeCard({ id, data, selected }: NodeProps<StudioNode>) {
   return (
     <div
       className={cn(
-        'w-60 rounded-xl border bg-pop text-left shadow-[0_6px_16px_rgba(2,6,23,.25)] transition-colors',
+        'group/node w-60 rounded-xl border bg-pop text-left shadow-[0_6px_16px_rgba(2,6,23,.25)] transition-colors',
         issues.length ? 'border-fail-bar' : selected ? 'border-primary-500' : 'border-line-strong',
       )}
       style={{ minHeight: PORTS_TOP_PX + rows * PORT_ROW_PX + 8 }}
@@ -37,6 +38,7 @@ export function StudioNodeCard({ id, data, selected }: NodeProps<StudioNode>) {
       <div className="px-3 pt-1.5">
         <p className="truncate text-[13px] font-semibold text-strong">{spec.title}</p>
         <p className="truncate font-mono text-[10px] text-ink-muted">{id}</p>
+        <NodeStory type={spec.type} colour={nodeTag(spec.category).colour} className="mt-1.5 h-6" />
       </div>
       {spec.inputs.map((port, index) => (
         <PortHandle key={`in-${port.name}`} kind="target" name={port.name} type={port.type} index={index} />

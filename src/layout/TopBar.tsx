@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { useAccess, useLogout, useMe } from '../auth/session';
 import { BrandMark } from '../components/ui';
+import { InboxButton } from '../inbox/InboxButton';
 import { useInstalledLabs } from '../labs/installed';
 import { cn } from '../lib/utils';
 import { GettingStartedCard } from '../onboarding/GettingStarted';
@@ -46,6 +47,7 @@ export function TopBar() {
           <LanguageButton />
           <ThemeButton />
         </div>
+        <InboxButton />
         <HelpMenu />
         <UserBadge />
         <button

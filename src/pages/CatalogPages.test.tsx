@@ -19,7 +19,7 @@ const routes = [
       { path: '/prompts', element: <PromptsPage /> },
       { path: '/observability', element: <ObservabilityPage /> },
       { path: '/fleet', element: <FleetPage /> },
-      { path: '/help', element: <HelpPage /> },
+      { path: '/help/:topic', element: <HelpPage /> },
     ],
   },
 ];
@@ -243,8 +243,21 @@ describe('getting started', () => {
 describe('help', () => {
   it('explains the release flow and the terms', async () => {
     stub().install();
-    renderRoutes(routes, '/help');
-    expect(await screen.findByRole('link', { name: '4. Gate' })).toHaveAttribute('href', '/gates');
+    renderRoutes(routes, '/help/words');
+    expect(await screen.findByRole('link', { name: 'Why PASS or FAIL' })).toHaveAttribute('href', '/help/pass');
     expect(screen.getByText(/the pessimistic end of the Wilson interval/)).toBeInTheDocument();
+  });
+
+  it('lets the reader change the answers and see the verdict', async () => {
+    stub().install();
+    renderRoutes(routes, '/help/pass');
+    // 36 of 40 right clears the limit; five more wrong answers do not.
+    expect(await screen.findByText('36 of 40 right')).toBeInTheDocument();
+    expect(screen.getByText('PASS')).toBeInTheDocument();
+    for (const number of [1, 2, 3, 6, 7]) await userEvent.click(screen.getByRole('button', { name: `Question ${number}` }));
+    expect(screen.getByText('31 of 40 right')).toBeInTheDocument();
+    expect(screen.getByText('FAIL')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: '10 rows' }));
+    expect(screen.getByText('NOT ENOUGH DATA')).toBeInTheDocument();
   });
 });

@@ -3,12 +3,15 @@ import type { NodeRun } from '../api/types';
 import { Button, Mono } from '../components/ui';
 import { formatSeconds } from '../lib/format';
 import { portColor, type StudioNode } from './model';
+import { NodeStory } from './NodeStory';
 import { nodeTag } from './nodeTag';
 import { SchemaForm } from './SchemaForm';
 import { t } from '../i18n';
 
 interface InspectorProps {
   node: StudioNode | undefined;
+  /** How many nodes are selected. */
+  chosen: number;
   run: NodeRun | undefined;
   readOnly: boolean;
   onConfig: (config: Record<string, unknown>) => void;
@@ -16,7 +19,20 @@ interface InspectorProps {
 }
 
 /** The selected node: its config form, ports, issues and last run. */
-export function Inspector({ node, run, readOnly, onConfig, onDelete }: InspectorProps) {
+export function Inspector({ node, chosen, run, readOnly, onConfig, onDelete }: InspectorProps) {
+  if (chosen > 1) {
+    return (
+      <aside aria-label={t('Node settings')} className="eb-pop flex w-[300px] shrink-0 flex-col gap-3 rounded-[14px] border border-line bg-surface p-[18px] text-sm">
+        <span className="font-semibold text-strong">{t('{0} nodes selected', chosen)}</span>
+        <span className="text-xs text-ink-muted">{t('Drag one of them to move them all.')}</span>
+        {!readOnly && (
+          <Button size="sm" variant="danger" onClick={onDelete} className="self-start">
+            <Trash2 aria-hidden className="size-4" /> {t('Delete {0} nodes', chosen)}
+          </Button>
+        )}
+      </aside>
+    );
+  }
   if (!node) {
     return (
       <aside aria-label={t('Node settings')} className="eb-enter hidden w-[300px] shrink-0 rounded-[14px] border border-line bg-surface p-[18px] text-sm text-ink-muted md:block">
@@ -43,6 +59,7 @@ export function Inspector({ node, run, readOnly, onConfig, onDelete }: Inspector
           )}
         </div>
         <p className="mt-2 text-xs text-ink-muted">{spec.description}</p>
+        <NodeStory type={spec.type} colour={nodeTag(spec.category).colour} className="mt-3 text-xs" />
       </div>
       {issues.length > 0 && (
         <ul className="space-y-1 border-b border-line bg-fail-bg/30 p-4 text-xs text-fail">
@@ -81,10 +98,10 @@ function Ports({ title, ports }: { title: string; ports: { name: string; type: s
       {ports.length === 0 && <p className="text-ink-muted">{t('none')}</p>}
       <ul className="space-y-0.5">
         {ports.map((port) => (
-          <li key={port.name} className="flex items-center gap-1.5">
+          <li key={port.name} className="flex flex-wrap items-center gap-x-1.5">
             <span aria-hidden className="size-2 rounded-full" style={{ background: portColor(port.type) }} />
             <Mono className="text-[11px]">{port.name}</Mono>
-            <span className="text-ink-muted">{port.type}</span>
+            {port.type !== port.name && <span className="text-ink-muted">{port.type}</span>}
           </li>
         ))}
       </ul>

@@ -51,7 +51,7 @@ export class DemoApi {
     [/^\/api\/v1\/workflows\/(\d+)\/versions\/(\d+)$/, (m) => DemoData.workflowVersion(Number(m[1]))],
     [/^\/api\/v1\/workflows\/validate$/, () => ({ valid: true, issues: [] })],
     [/^\/api\/v1\/nodes$/, () => DemoData.nodes],
-    [/^\/api\/v1\/models$/, () => ({ reachable: true, models: ['llama3.2:3b', 'llama3.2:1b', 'qwen2.5:7b', 'qwen2.5-coder:7b', 'groq-gpt-oss-120b'] })],
+    [/^\/api\/v1\/models$/, () => DemoData.models],
     [/^\/api\/v1\/runs$/, () => DemoData.runs],
     [/^\/api\/v1\/runs\/queue$/, () => []],
     [/^\/api\/v1\/runs\/compare$/, (_, url) => this.compareRuns(url.searchParams.get('a') ?? '', url.searchParams.get('b') ?? '')],

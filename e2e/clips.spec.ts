@@ -170,7 +170,7 @@ test.describe('promo clips', () => {
     await page.goto(`/fleet?project=${TEAM}`);
     await expect(page.getByRole('heading', { level: 1, name: 'Fleet' })).toBeVisible();
     await act.pause(1500);
-    await act.point(page.getByRole('listitem').filter({ hasText: 'refund-bot' }).first());
+    await act.point(page.getByRole('row').filter({ hasText: 'refund-bot' }).first());
     await act.pause(1500);
     await act.scroll(600);
   });
@@ -192,7 +192,7 @@ test.describe('promo clips', () => {
     test.skip(!pass || !fail, 'Needs the FAIL gate of v1 and the PASS gate of v2.');
     await signIn(page);
     const act = new Director(page);
-    await page.goto(`/agents/${TEAM}/refund-bot?v=2&project=${TEAM}`);
+    await page.goto(`/agents/${TEAM}/refund-bot?v=2&tab=versions&project=${TEAM}`);
     await expect(page.getByText(`${TEAM}/refund-bot@v2`).first()).toBeVisible();
     await act.select(page.getByLabel('Version A'), '1');
     await act.select(page.getByLabel('Version B'), '2');
@@ -254,7 +254,7 @@ test.describe('promo clips', () => {
   test('07-agent-datasets: the datasets that the gates of an agent read', async ({ page }) => {
     await signIn(page);
     const act = new Director(page);
-    await page.goto(`/agents/${TEAM}/refund-bot?project=${TEAM}`);
+    await page.goto(`/agents/${TEAM}/refund-bot?tab=datasets&project=${TEAM}`);
     const card = page.getByText('Dataset version');
     await expect(card).toBeVisible();
     await act.point(card);

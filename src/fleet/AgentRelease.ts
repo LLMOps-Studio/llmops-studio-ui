@@ -8,6 +8,11 @@ const RATE_NAMES: [name: string, label: string][] = [
   ['security_recall', 'Security recall'],
 ];
 
+export type AgentState = 'fails' | 'unchecked' | 'approve' | 'close' | 'running' | 'ok' | 'offline';
+const ORDER: AgentState[] = ['fails', 'unchecked', 'approve', 'close', 'running', 'ok', 'offline'];
+/** A lower bound less than this above the limit is close to it. */
+const CLOSE = 0.02;
+
 /**
  * One agent of the fleet, from the fleet entries of its versions: the head
  * version (production, else the newest), the candidate, the release step.
@@ -51,6 +56,24 @@ export class AgentRelease {
   get stepsDone(): number {
     const newest = this.newest;
     return [true, true, Boolean(newest.gate), ['candidate', 'production'].includes(newest.stage), newest.stage === 'production'].filter(Boolean).length;
+  }
+
+  /** The state of the agent in one word; the first one that is true. */
+  get state(): AgentState {
+    const live = this.head.stage === 'production';
+    const waiting = this.candidate ?? (this.head.stage === 'candidate' ? this.head : undefined);
+    if (live && (this.verdict === 'FAIL' || this.verdict === 'ERROR')) return 'fails';
+    if (this.verdict === null) return 'running';
+    if (live && this.verdict !== 'PASS') return 'unchecked';
+    if (waiting?.gate?.verdict === 'PASS') return 'approve';
+    if (!live) return 'offline';
+    const limit = this.rate?.check?.threshold;
+    return this.rate && limit !== null && limit !== undefined && this.rate.rate.lower - limit < CLOSE ? 'close' : 'ok';
+  }
+
+  /** The agents that need a person first; the same state by name. */
+  static worstFirst(agents: AgentRelease[]): AgentRelease[] {
+    return [...agents].sort((a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state) || a.key.localeCompare(b.key));
   }
 
   get needsAttention(): boolean {

@@ -80,7 +80,7 @@ export function TeamInvites({ team }: { team: Team }) {
   const active = (invites.data ?? []).filter((invite) => invite.active);
 
   return (
-    <section aria-label={t('Invite links of {0}', team.name)} className="flex flex-col gap-2.5 border-t border-line pt-3.5">
+    <section aria-label={t('Invite links of {0}', team.name)} className="flex flex-col gap-2.5">
       <div className="flex items-center gap-2">
         <h3 className="text-sm font-semibold text-strong">{t('Invite links')}</h3>
         <span className="flex-1" />

@@ -3043,6 +3043,14 @@
       },
       "ModelList": {
         "properties": {
+          "details": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ModelPlace"
+            },
+            "title": "Details",
+            "type": "array"
+          },
           "models": {
             "items": {
               "type": "string"
@@ -3060,6 +3068,42 @@
           "reachable"
         ],
         "title": "ModelList",
+        "type": "object"
+      },
+      "ModelPlace": {
+        "description": "Where a model of the gateway runs.",
+        "properties": {
+          "local": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Local"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ModelPlace",
         "type": "object"
       },
       "ModelUsage": {
