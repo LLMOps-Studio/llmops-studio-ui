@@ -21,6 +21,7 @@ export const router = createBrowserRouter(
         { path: 'agents/:project/:agent/model', lazy: async () => ({ Component: (await import('../pages/ChangeModelPage')).ChangeModelPage }) },
         { path: 'inbox', lazy: async () => ({ Component: (await import('../pages/InboxPage')).InboxPage }) },
         { path: 'gates', lazy: async () => ({ Component: (await import('../pages/GateRunsPage')).GateRunsPage }) },
+        { path: 'checks', lazy: async () => ({ Component: (await import('../pages/ChecksPage')).ChecksPage }) },
         { path: 'gates/:id', lazy: async () => ({ Component: (await import('../pages/GateRunPage')).GateRunPage }) },
         { path: 'suites', lazy: async () => ({ Component: (await import('../pages/SuitesPage')).SuitesPage }) },
         { path: 'datasets', lazy: async () => ({ Component: (await import('../pages/DatasetsPage')).DatasetsPage }) },

@@ -109,4 +109,13 @@ describe('WorkflowGraph.align', () => {
     expect(at.match_scorer.x).toBeLessThan(at.gate.x);
     expect(Math.abs(at.match_scorer.y - at.latency_profile.y)).toBeGreaterThan(150);
   });
+
+  it('suggests the lines that have one possible source', () => {
+    expect(ids(canvas(['dataset_loader', 'generate']).wiring.suggestions())).toEqual(['dataset_loader.dataset->generate.dataset']);
+    expect(ids(canvas(['match_scorer', 'latency_profile', 'gate'], ['match_scorer.rate>gate.rates']).wiring.suggestions())).toEqual(['latency_profile.latency->gate.latency']);
+  });
+
+  it('leaves two inputs of one type to the user', () => {
+    expect(canvas(['match_scorer', 'compare_paired']).wiring.suggestions()).toEqual([]);
+  });
 });

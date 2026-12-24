@@ -97,7 +97,7 @@ export const HELP: HelpFolder[] = [
           [t('Same inputs, no new run'), t('If the model, the prompt, the dataset and the suite are the same, the last result stays. This saves time and money.')],
           [t('Nothing goes back by itself'), t('A FAIL in the night does not change the live version. It goes to the top of Fleet and into the inbox, and a person decides.')],
         ],
-        open: { to: '/gates?tab=nightly', label: t('Open the nightly checks') },
+        open: { to: '/checks', label: t('Open the nightly checks') },
       },
     ],
   },

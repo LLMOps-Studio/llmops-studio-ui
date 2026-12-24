@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { Button, Card, IntervalTrack, Segmented, VerdictBadge } from '../components/ui';
 import { t } from '../i18n';
 import { cn } from '../lib/utils';
-import { nodeStory } from '../studio/nodeStory';
-import { NodeStory } from '../studio/NodeStory';
+import { nodeSay } from '../studio/nodeArt';
+import { NodePicture } from '../studio/NodePicture';
 import { Wilson } from './Wilson';
 
 const LIMIT = 0.7;
@@ -102,12 +102,13 @@ const COLOURS = ['#60a5fa', '#a78bfa', '#4ade80', '#4ade80'];
 export function NodesDemo() {
   return (
     <ol aria-label={t('A workflow')} className="grid gap-3 sm:grid-cols-4">
-      {LINE.filter((type) => nodeStory(type)).map((type, index) => (
-        <li key={type} className="group/node flex flex-col gap-2 rounded-xl border border-line-strong bg-pop p-3.5">
+      {LINE.map((type, index) => (
+        <li key={type} className="eb-art-host flex flex-col gap-2.5 overflow-hidden rounded-xl border border-line-strong bg-pop p-3.5">
           <span className="text-[13px] font-semibold" style={{ color: COLOURS[index] }}>
             {index + 1}. {NAMES[type]}
           </span>
-          <NodeStory type={type} colour={COLOURS[index]} className="text-xs" />
+          <NodePicture type={type} />
+          <span className="text-[13px] leading-snug text-ink-soft">{nodeSay(type)}</span>
         </li>
       ))}
     </ol>

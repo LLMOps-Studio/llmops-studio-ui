@@ -122,6 +122,7 @@
   --eb-aurora-opacity: 0.8;
 }
 
+/* A light green ground in the place of white: easier on the eyes. */
 :root[data-theme="light"] {
   color-scheme: light;
   --eb-primary-50: #fffbeb;
@@ -137,33 +138,33 @@
   --eb-primary-950: #fffbeb;
   --eb-on-primary: #ffffff;
 
-  --eb-canvas: #f8fafc;
-  --eb-surface: rgb(255 255 255 / 0.9);
-  --eb-raised: #f1f5f9;
-  --eb-pop: #ffffff;
-  --eb-line: #e2e8f0;
-  --eb-line-strong: #cbd5e1;
+  --eb-canvas: #dfffd6;
+  --eb-surface: rgb(243 252 239 / 0.92);
+  --eb-raised: #e3f3dc;
+  --eb-pop: #f3fcef;
+  --eb-line: #c5dfbd;
+  --eb-line-strong: #9fbf97;
   --eb-text: #0f172a;
   --eb-text-soft: #1e293b;
-  --eb-text-muted: #475569;
-  --eb-glass: rgb(255 255 255 / 0.8);
+  --eb-text-muted: #43564a;
+  --eb-glass: rgb(236 251 230 / 0.85);
 
   --eb-strong: #1e1b4b;
   --eb-link: #1e1b4b;
-  --eb-well: #f1f5f9;
-  --eb-track: #e2e8f0;
+  --eb-well: #e3f3dc;
+  --eb-track: #c9e0c1;
   --eb-chip: #fef3c7;
   --eb-chip-ink: #1e1b4b;
   --eb-amber-soft: #fef3c7;
   --eb-done: #16a34a;
 
-  --eb-pass-bg: #dcfce7;
-  --eb-pass: #166534;
+  --eb-pass-bg: #b4e8b8;
+  --eb-pass: #14532d;
   --eb-pass-bar: #16a34a;
   --eb-fail-bg: #fee2e2;
   --eb-fail: #991b1b;
   --eb-fail-bar: #dc2626;
-  --eb-nd-bg: #e2e8f0;
+  --eb-nd-bg: #d3e0cf;
   --eb-nd: #334155;
   --eb-run-bg: #fef3c7;
   --eb-run: #92400e;
@@ -172,7 +173,7 @@
   --eb-aurora-1: rgb(129 140 248 / 0.45);
   --eb-aurora-2: rgb(251 191 36 / 0.45);
   --eb-aurora-3: rgb(45 212 191 / 0.32);
-  --eb-aurora-opacity: 0.7;
+  --eb-aurora-opacity: 0.45;
 }
 
 @layer base {
@@ -278,17 +279,22 @@
   .eb-slide, .eb-enter { animation: none; }
 }
 
-/* The dot of a node story: it moves only under the pointer. */
-@keyframes eb-story {
-  from { left: 0; }
-  to { left: calc(100% - 6px); }
-}
-.group\/node:hover .eb-story-dot,
-.group\/story:hover .eb-story-dot {
-  animation: eb-story 900ms ease-in-out infinite;
-}
+/* The pictures of the nodes: they move only in use or under the pointer. */
+@keyframes eb-art-in { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+@keyframes eb-art-move { from { opacity: 0; transform: translateX(-46px); } to { opacity: 1; transform: none; } }
+@keyframes eb-art-grow { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes eb-art-rise { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes eb-art-pop { 0% { opacity: 0; transform: scale(.3); } 60% { opacity: 1; transform: scale(1.15); } 100% { opacity: 1; transform: none; } }
+.eb-art-grow { transform-origin: left; }
+.eb-art-rise { transform-origin: bottom; }
+:is(.eb-art-play, .eb-art-host:hover, .eb-art-host:focus-visible) .eb-art-in { animation: eb-art-in .5s ease-out both; }
+:is(.eb-art-play, .eb-art-host:hover, .eb-art-host:focus-visible) .eb-art-move { animation: eb-art-move .6s ease-out both; }
+:is(.eb-art-play, .eb-art-host:hover, .eb-art-host:focus-visible) .eb-art-grow { animation: eb-art-grow .5s ease-out both; }
+:is(.eb-art-play, .eb-art-host:hover, .eb-art-host:focus-visible) .eb-art-rise { animation: eb-art-rise .5s ease-out both; }
+:is(.eb-art-play, .eb-art-host:hover, .eb-art-host:focus-visible) .eb-art-pop { animation: eb-art-pop .5s ease-out both; }
+/* The next thing to click: two soft pulses, then still. */
+@keyframes eb-beckon { 0%, 100% { box-shadow: 0 0 0 2px rgb(245 158 11 / .35); } 50% { box-shadow: 0 0 0 6px rgb(245 158 11 / .4); } }
+.eb-beckon { box-shadow: 0 0 0 2px rgb(245 158 11 / .35); animation: eb-beckon 1.3s ease-in-out 2; }
 @media (prefers-reduced-motion: reduce) {
-  .eb-story-dot {
-    animation: none !important;
-  }
+  [class*='eb-art-'], .eb-beckon { animation: none !important; }
 }

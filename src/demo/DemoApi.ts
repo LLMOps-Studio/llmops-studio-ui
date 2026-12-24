@@ -2,13 +2,14 @@ import type { GateComparison, MetricPair, ProjectQuota, PromptDiff, RunCompariso
 import { t } from '../i18n';
 import { DemoData } from './data';
 import { DemoEventSource } from './DemoEventSource';
+import { NOT_RECORDED, Recording, recording } from './Recording';
 
 type Handler = (match: RegExpMatchArray, url: URL) => unknown;
 
 /**
  * The studio API of the demo, in the browser: it answers every /api/v1 call
- * from {@link DemoData}. Reads work; a change gets 403 with a short note, so
- * the pages show what they do without a server.
+ * from {@link DemoData}. Reads work; a change gets 403 with a short note.
+ * The project of {@link Recording} also runs gates: it plays recorded ones.
  */
 export class DemoApi {
   private static readonly PROJECT_LISTS = /^\/api\/v1\/(agents|fleet|gates|assets|prompts|prompts\/in-use|workflows|runs|notes|imports)$/;
@@ -17,8 +18,8 @@ export class DemoApi {
   private readonly routes: [RegExp, Handler][] = [
     [/^\/api\/v1\/me$/, () => DemoData.me],
     [/^\/api\/v1\/system\/status$/, () => DemoData.status],
-    [/^\/api\/v1\/projects$/, () => DemoData.projects],
-    [/^\/api\/v1\/projects\/([^/]+)$/, (m) => DemoData.projects.find((project) => project.slug === m[1])],
+    [/^\/api\/v1\/projects$/, () => [...DemoData.projects, Recording.project]],
+    [/^\/api\/v1\/projects\/([^/]+)$/, (m) => [...DemoData.projects, Recording.project].find((project) => project.slug === m[1])],
     [/^\/api\/v1\/projects\/([^/]+)\/members$/, () => DemoData.members],
     [/^\/api\/v1\/projects\/([^/]+)\/activity$/, () => DemoData.audit],
     [/^\/api\/v1\/projects\/([^/]+)\/quota$/, (m) => this.quota(m[1])],
@@ -84,15 +85,18 @@ export class DemoApi {
       const url = new URL(request.url, window.location.href);
       const at = url.pathname.indexOf('/api/v1/');
       if (at < 0) return network(input, init);
-      return api.answer(request.method, url, url.pathname.slice(at));
+      const body = request.method === 'GET' ? {} : ((await request.clone().json().catch(() => ({}))) as Record<string, unknown>);
+      return api.answer(request.method, url, url.pathname.slice(at), body);
     };
   }
 
-  private async answer(method: string, url: URL, path: string): Promise<Response> {
+  private async answer(method: string, url: URL, path: string, sent: Record<string, unknown>): Promise<Response> {
     await new Promise((resolve) => setTimeout(resolve, 120));
+    const played = recording.answer(method, path, url.searchParams.get('project'), sent);
+    if (played !== NOT_RECORDED) return this.json(played);
     if (method !== 'GET') {
       if (DemoApi.ACCEPTED_WRITES.some((pattern) => pattern.test(path))) return this.json(path.endsWith('login') ? DemoData.me : path.endsWith('validate') ? { valid: true, issues: [] } : null, path.endsWith('logout') ? 204 : 200);
-      return this.json({ error: { code: 'demo_read_only', message: t('This is a read-only demo with sample data. Install Evenbeam to run gates and save changes.') } }, 403);
+      return this.json({ error: { code: 'demo_read_only', message: t('The demo does not save this change. Click “Watch a real run” to see gates run.') } }, 403);
     }
     const project = url.searchParams.get('project');
     if (project && project !== DemoData.PROJECT && DemoApi.PROJECT_LISTS.test(path)) return this.json([]);

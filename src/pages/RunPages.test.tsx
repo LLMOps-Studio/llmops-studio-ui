@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { OpenWorkflow, SaveForm } from '../studio/SavedWorkflows';
+import { SavedList, SaveForm } from '../studio/SavedWorkflows';
 import { ME } from '../test/fixtures';
 import { FetchStub, renderRoutes } from '../test/render';
 import { RunComparePage } from './RunComparePage';
@@ -104,9 +104,8 @@ describe('saved workflows in studio', () => {
   it('opens the latest version of a saved workflow', async () => {
     stub().install();
     const opened: [number, number][] = [];
-    renderRoutes([{ path: '/', element: <OpenWorkflow onOpen={(id, number) => opened.push([id, number])} /> }], '/');
+    renderRoutes([{ path: '/', element: <SavedList onOpen={(id, number) => opened.push([id, number])} /> }], '/');
 
-    await userEvent.click(screen.getByRole('button', { name: /Open/ }));
     await userEvent.click(await screen.findByRole('button', { name: /triage/ }));
 
     expect(opened).toEqual([[3, 2]]);

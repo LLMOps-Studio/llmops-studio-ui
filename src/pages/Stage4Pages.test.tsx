@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { AppShell } from '../layout/AppShell';
 import { ME } from '../test/fixtures';
 import { FetchStub, renderRoutes } from '../test/render';
-import { GateRunsPage } from './GateRunsPage';
+import { ChecksPage } from './ChecksPage';
 import { ProjectsPage } from './ProjectsPage';
 import { RunsPage } from './RunsPage';
 
@@ -16,7 +16,7 @@ const routes = [
   {
     element: <AppShell />,
     children: [
-      { path: '/gates', element: <GateRunsPage /> },
+      { path: '/checks', element: <ChecksPage /> },
       { path: '/runs', element: <RunsPage /> },
       { path: '/projects', element: <ProjectsPage /> },
     ],
@@ -44,7 +44,7 @@ describe('nightly checks', () => {
         ],
       })
       .install();
-    renderRoutes(routes, '/gates?tab=nightly');
+    renderRoutes(routes, '/checks');
 
     expect(await screen.findByText('Check #3')).toBeInTheDocument();
     const pending = (await screen.findByText('support/triage@v1', { selector: 'td > span' })).closest('tr')!;

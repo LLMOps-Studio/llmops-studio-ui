@@ -14,6 +14,7 @@ import {
   ListChecks,
   ListTodo,
   MessageSquareText,
+  MoonStar,
   NotebookText,
   ScrollText,
   ShieldCheck,
@@ -67,6 +68,7 @@ export const NAVIGATION: NavGroup[] = [
     items: [
       { label: t('Projects'), to: '/projects', icon: Layers, hint: t('Your projects, roles and quotas') },
       { label: t('Observability'), to: '/observability', icon: LineChart, hint: t('Latency, tokens and errors') },
+      { label: t('Checks'), to: '/checks', icon: MoonStar, hint: t('The nightly gate of the live versions') },
       { label: t('Access'), to: '/access', icon: KeyRound, hint: t('API keys for CI and scripts') },
       { label: t('Teams'), to: '/teams', icon: Users, hint: t('Members and roles') },
       { label: t('Audit log'), to: '/audit', icon: ScrollText, hint: t('Who changed what'), visible: (access) => access.canAdmin('audit.read') },

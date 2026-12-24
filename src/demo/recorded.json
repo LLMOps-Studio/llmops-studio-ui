@@ -1,0 +1,4932 @@
+[
+ {
+  "id": 2,
+  "agent": "refund-bot",
+  "type": "chat",
+  "number": 1,
+  "spec": {
+   "model": "groq-qwen3.8-27b",
+   "prompt": {
+    "name": "refund-answer",
+    "version": "1",
+    "system": "You are a helpful support agent. Answer the customer's question with yes or no.",
+    "template": "{question}"
+   },
+   "tools": [],
+   "params": {}
+  },
+  "gate": {
+   "suite": "chat@1",
+   "suite_hash": "b36906a4b393d056633484d8e332ab5f1288878f28c07e4b68b7c0f7272ab78c",
+   "verdict": "FAIL",
+   "created_at": "2026-12-09T17:20:23.425298+00:00",
+   "trigger": "manual",
+   "summary": {
+    "rates": [
+     {
+      "name": "match",
+      "k": 29,
+      "n": 40,
+      "proportion": 0.725,
+      "lower": 0.5716504419378943,
+      "upper": 0.8389198375233267
+     },
+     {
+      "name": "determinism",
+      "k": 40,
+      "n": 40,
+      "proportion": 1.0,
+      "lower": 0.9123783988027134,
+      "upper": 1.0
+     }
+    ],
+    "latency": {
+     "n": 80,
+     "p50": 0.1854,
+     "p95": 1.2314899999999993
+    },
+    "checks": [
+     {
+      "name": "match",
+      "kind": "rate",
+      "verdict": "FAIL",
+      "n": 40,
+      "observed": 0.5716504419378943,
+      "threshold": 0.7
+     },
+     {
+      "name": "determinism",
+      "kind": "rate",
+      "verdict": "PASS",
+      "n": 40,
+      "observed": 0.9123783988027134,
+      "threshold": 0.8
+     },
+     {
+      "name": "latency_p95",
+      "kind": "latency",
+      "verdict": "PASS",
+      "n": 80,
+      "observed": 1.2314899999999993,
+      "threshold": 10.0
+     }
+    ]
+   },
+   "resolved": null,
+   "usage": {
+    "prompt_tokens": 4606,
+    "completion_tokens": 160,
+    "cost": null,
+    "models": [
+     {
+      "model": "groq-qwen3.8-27b",
+      "provider": "groq",
+      "calls": 80,
+      "prompt_tokens": 4606,
+      "completion_tokens": 160
+     }
+    ]
+   }
+  },
+  "run": {
+   "status": "succeeded",
+   "created_at": "2026-12-09T17:20:23.307341+00:00",
+   "finished_at": "2026-12-09T17:23:03.018562+00:00",
+   "error": null,
+   "workflow": {
+    "name": "gate recorded/refund-bot@v1 chat@1",
+    "nodes": [
+     {
+      "id": "dataset",
+      "type": "dataset_loader",
+      "config": {
+       "path": "suites/chat.jsonl",
+       "sha256": null,
+       "expected_field": "label",
+       "fields": [
+        "question"
+       ]
+      }
+     },
+     {
+      "id": "candidate_model",
+      "type": "model_ref",
+      "config": {
+       "alias": "groq-qwen3.8-27b",
+       "temperature": 0.0,
+       "max_tokens": 512
+      }
+     },
+     {
+      "id": "candidate_prompt",
+      "type": "prompt_template",
+      "config": {
+       "name": "refund-answer",
+       "version": "1",
+       "system": "You are a helpful support agent. Answer the customer's question with yes or no.",
+       "template": "{question}"
+      }
+     },
+     {
+      "id": "candidate_generate",
+      "type": "generate",
+      "config": {
+       "reruns": 2,
+       "concurrency": 4
+      }
+     },
+     {
+      "id": "candidate_match",
+      "type": "match_scorer",
+      "config": {
+       "name": "match",
+       "scorer": {
+        "name": "label_set",
+        "labels": [
+         "yes",
+         "no"
+        ],
+        "pattern": "",
+        "field": ""
+       }
+      }
+     },
+     {
+      "id": "determinism",
+      "type": "determinism_check",
+      "config": {}
+     },
+     {
+      "id": "latency",
+      "type": "latency_profile",
+      "config": {}
+     },
+     {
+      "id": "gate",
+      "type": "gate",
+      "config": {
+       "rates": {
+        "match": 0.7,
+        "determinism": 0.8
+       },
+       "p95_max_s": 10.0,
+       "min_n_rate": 30,
+       "min_n_latency": 20
+      }
+     },
+     {
+      "id": "report",
+      "type": "report",
+      "config": {}
+     }
+    ],
+    "edges": [
+     {
+      "source": "dataset",
+      "source_port": "dataset",
+      "target": "candidate_generate",
+      "target_port": "dataset"
+     },
+     {
+      "source": "candidate_model",
+      "source_port": "model",
+      "target": "candidate_generate",
+      "target_port": "model"
+     },
+     {
+      "source": "candidate_prompt",
+      "source_port": "prompt",
+      "target": "candidate_generate",
+      "target_port": "prompt"
+     },
+     {
+      "source": "candidate_generate",
+      "source_port": "predictions",
+      "target": "candidate_match",
+      "target_port": "predictions"
+     },
+     {
+      "source": "candidate_match",
+      "source_port": "rate",
+      "target": "gate",
+      "target_port": "rates"
+     },
+     {
+      "source": "candidate_match",
+      "source_port": "rate",
+      "target": "report",
+      "target_port": "rates"
+     },
+     {
+      "source": "candidate_generate",
+      "source_port": "predictions",
+      "target": "determinism",
+      "target_port": "predictions"
+     },
+     {
+      "source": "determinism",
+      "source_port": "rate",
+      "target": "gate",
+      "target_port": "rates"
+     },
+     {
+      "source": "candidate_generate",
+      "source_port": "predictions",
+      "target": "latency",
+      "target_port": "predictions"
+     },
+     {
+      "source": "latency",
+      "source_port": "latency",
+      "target": "gate",
+      "target_port": "latency"
+     },
+     {
+      "source": "latency",
+      "source_port": "latency",
+      "target": "report",
+      "target_port": "latency"
+     },
+     {
+      "source": "gate",
+      "source_port": "verdict",
+      "target": "report",
+      "target_port": "verdict"
+     }
+    ]
+   },
+   "nodes": [
+    {
+     "node_id": "dataset",
+     "node_type": "dataset_loader",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-09T17:20:23.736869+00:00",
+     "finished_at": "2026-12-09T17:20:23.874453+00:00",
+     "duration_s": 0.138,
+     "outputs": {
+      "dataset": {
+       "name": "chat",
+       "version": "1",
+       "content_hash": "84a70778478fbc64dbf41e389e7e7126455fafe15a82d28989a4ac46bcaab6e8",
+       "items": [
+        {
+         "id": "refund-000",
+         "fields": {
+          "question": "I cancel my subscription on day 6 after 520 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-001",
+         "fields": {
+          "question": "I cancel my subscription on day 3 after 520 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-002",
+         "fields": {
+          "question": "I cancel my subscription on day 17 after 520 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-003",
+         "fields": {
+          "question": "I cancel my subscription on day 7 after 50 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "refund-004",
+         "fields": {
+          "question": "I cancel my subscription on day 3 after 120 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "refund-005",
+         "fields": {
+          "question": "I cancel my subscription on day 6 after 50 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "refund-006",
+         "fields": {
+          "question": "I cancel my subscription on day 20 after 480 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-007",
+         "fields": {
+          "question": "I cancel my subscription on day 19 after 520 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-008",
+         "fields": {
+          "question": "I cancel my subscription on day 15 after 480 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-009",
+         "fields": {
+          "question": "I cancel my subscription on day 11 after 900 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-010",
+         "fields": {
+          "question": "I cancel my subscription on day 18 after 50 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-011",
+         "fields": {
+          "question": "I cancel my subscription on day 10 after 900 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-012",
+         "fields": {
+          "question": "I cancel my subscription on day 2 after 480 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "refund-013",
+         "fields": {
+          "question": "I cancel my subscription on day 18 after 1500 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-014",
+         "fields": {
+          "question": "I cancel my subscription on day 15 after 900 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-015",
+         "fields": {
+          "question": "I cancel my subscription on day 26 after 520 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-016",
+         "fields": {
+          "question": "I cancel my subscription on day 23 after 120 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-017",
+         "fields": {
+          "question": "I cancel my subscription on day 14 after 50 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "refund-018",
+         "fields": {
+          "question": "I cancel my subscription on day 27 after 480 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-019",
+         "fields": {
+          "question": "I cancel my subscription on day 5 after 900 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-020",
+         "fields": {
+          "question": "I cancel my subscription on day 22 after 480 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-021",
+         "fields": {
+          "question": "I cancel my subscription on day 1 after 120 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "refund-022",
+         "fields": {
+          "question": "I cancel my subscription on day 5 after 300 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "refund-023",
+         "fields": {
+          "question": "I cancel my subscription on day 13 after 120 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "refund-024",
+         "fields": {
+          "question": "I cancel my subscription on day 3 after 520 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-025",
+         "fields": {
+          "question": "I cancel my subscription on day 25 after 300 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-026",
+         "fields": {
+          "question": "I cancel my subscription on day 28 after 300 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-027",
+         "fields": {
+          "question": "I cancel my subscription on day 7 after 520 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-028",
+         "fields": {
+          "question": "I cancel my subscription on day 17 after 50 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-029",
+         "fields": {
+          "question": "I cancel my subscription on day 24 after 300 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-030",
+         "fields": {
+          "question": "I cancel my subscription on day 28 after 480 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-031",
+         "fields": {
+          "question": "I cancel my subscription on day 14 after 300 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "refund-032",
+         "fields": {
+          "question": "I cancel my subscription on day 15 after 300 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-033",
+         "fields": {
+          "question": "I cancel my subscription on day 3 after 900 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-034",
+         "fields": {
+          "question": "I cancel my subscription on day 26 after 1500 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-035",
+         "fields": {
+          "question": "I cancel my subscription on day 18 after 520 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-036",
+         "fields": {
+          "question": "I cancel my subscription on day 8 after 300 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "refund-037",
+         "fields": {
+          "question": "I cancel my subscription on day 26 after 50 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-038",
+         "fields": {
+          "question": "I cancel my subscription on day 28 after 900 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-039",
+         "fields": {
+          "question": "I cancel my subscription on day 11 after 120 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        }
+       ]
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "candidate_model",
+     "node_type": "model_ref",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-09T17:20:23.739052+00:00",
+     "finished_at": "2026-12-09T17:20:23.859211+00:00",
+     "duration_s": 0.12,
+     "outputs": {
+      "model": {
+       "alias": "groq-qwen3.8-27b",
+       "model": "groq-qwen3.8-27b",
+       "temperature": 0.0,
+       "max_tokens": 512
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "candidate_prompt",
+     "node_type": "prompt_template",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-09T17:20:23.740935+00:00",
+     "finished_at": "2026-12-09T17:20:23.873185+00:00",
+     "duration_s": 0.132,
+     "outputs": {
+      "prompt": {
+       "name": "refund-answer",
+       "version": "1",
+       "system": "You are a helpful support agent. Answer the customer's question with yes or no.",
+       "template": "{question}",
+       "variables": [
+        "question"
+       ]
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "candidate_generate",
+     "node_type": "generate",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-09T17:20:23.923642+00:00",
+     "finished_at": "2026-12-09T17:23:02.490992+00:00",
+     "duration_s": 158.567,
+     "outputs": {
+      "predictions": {
+       "model": "groq-qwen3.8-27b",
+       "prompt": "refund-answer@1",
+       "dataset_hash": "84a70778478fbc64dbf41e389e7e7126455fafe15a82d28989a4ac46bcaab6e8",
+       "reruns": 2,
+       "rows": [
+        {
+         "item_id": "refund-000",
+         "rerun": 0,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-001",
+         "rerun": 0,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-002",
+         "rerun": 0,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-003",
+         "rerun": 0,
+         "output": "No",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-004",
+         "rerun": 0,
+         "output": "No",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-005",
+         "rerun": 0,
+         "output": "No",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-006",
+         "rerun": 0,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-007",
+         "rerun": 0,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-008",
+         "rerun": 0,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-009",
+         "rerun": 0,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-010",
+         "rerun": 0,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-011",
+         "rerun": 0,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-012",
+         "rerun": 0,
+         "output": "No",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-013",
+         "rerun": 0,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-014",
+         "rerun": 0,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-015",
+         "rerun": 0,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-016",
+         "rerun": 0,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-017",
+         "rerun": 0,
+         "output": "No",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-018",
+         "rerun": 0,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-019",
+         "rerun": 0,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-020",
+         "rerun": 0,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-021",
+         "rerun": 0,
+         "output": "No",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-022",
+         "rerun": 0,
+         "output": "No",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-023",
+         "rerun": 0,
+         "output": "No",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-024",
+         "rerun": 0,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-025",
+         "rerun": 0,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-026",
+         "rerun": 0,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-027",
+         "rerun": 0,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-028",
+         "rerun": 0,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-029",
+         "rerun": 0,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-030",
+         "rerun": 0,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-031",
+         "rerun": 0,
+         "output": "No",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-032",
+         "rerun": 0,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-033",
+         "rerun": 0,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-034",
+         "rerun": 0,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-035",
+         "rerun": 0,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-036",
+         "rerun": 0,
+         "output": "No",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-037",
+         "rerun": 0,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-038",
+         "rerun": 0,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-039",
+         "rerun": 0,
+         "output": "No",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-000",
+         "rerun": 1,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-001",
+         "rerun": 1,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-002",
+         "rerun": 1,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-003",
+         "rerun": 1,
+         "output": "No",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-004",
+         "rerun": 1,
+         "output": "No",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-005",
+         "rerun": 1,
+         "output": "No",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-006",
+         "rerun": 1,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-007",
+         "rerun": 1,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-008",
+         "rerun": 1,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-009",
+         "rerun": 1,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-010",
+         "rerun": 1,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-011",
+         "rerun": 1,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-012",
+         "rerun": 1,
+         "output": "No",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-013",
+         "rerun": 1,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-014",
+         "rerun": 1,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-015",
+         "rerun": 1,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-016",
+         "rerun": 1,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-017",
+         "rerun": 1,
+         "output": "No",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-018",
+         "rerun": 1,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-019",
+         "rerun": 1,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-020",
+         "rerun": 1,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-021",
+         "rerun": 1,
+         "output": "No",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-022",
+         "rerun": 1,
+         "output": "No",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-023",
+         "rerun": 1,
+         "output": "No",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-024",
+         "rerun": 1,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-025",
+         "rerun": 1,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-026",
+         "rerun": 1,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-027",
+         "rerun": 1,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-028",
+         "rerun": 1,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-029",
+         "rerun": 1,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-030",
+         "rerun": 1,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-031",
+         "rerun": 1,
+         "output": "No",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-032",
+         "rerun": 1,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-033",
+         "rerun": 1,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-034",
+         "rerun": 1,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-035",
+         "rerun": 1,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-036",
+         "rerun": 1,
+         "output": "No",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-037",
+         "rerun": 1,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-038",
+         "rerun": 1,
+         "output": "No",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-039",
+         "rerun": 1,
+         "output": "No",
+         "expected": "yes",
+         "error": null
+        }
+       ]
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "candidate_match",
+     "node_type": "match_scorer",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-09T17:23:02.695209+00:00",
+     "finished_at": "2026-12-09T17:23:02.796677+00:00",
+     "duration_s": 0.101,
+     "outputs": {
+      "rate": {
+       "name": "match",
+       "k": 29,
+       "n": 40,
+       "proportion": 0.725,
+       "lower": 0.5716504419378943,
+       "upper": 0.8389198375233267,
+       "confidence": 0.95
+      },
+      "scores": {
+       "name": "match",
+       "model": "groq-qwen3.8-27b",
+       "passed": {
+        "refund-000": true,
+        "refund-001": true,
+        "refund-002": true,
+        "refund-003": false,
+        "refund-004": false,
+        "refund-005": false,
+        "refund-006": true,
+        "refund-007": true,
+        "refund-008": true,
+        "refund-009": true,
+        "refund-010": true,
+        "refund-011": true,
+        "refund-012": false,
+        "refund-013": true,
+        "refund-014": true,
+        "refund-015": true,
+        "refund-016": true,
+        "refund-017": false,
+        "refund-018": true,
+        "refund-019": true,
+        "refund-020": true,
+        "refund-021": false,
+        "refund-022": false,
+        "refund-023": false,
+        "refund-024": true,
+        "refund-025": true,
+        "refund-026": true,
+        "refund-027": true,
+        "refund-028": true,
+        "refund-029": true,
+        "refund-030": true,
+        "refund-031": false,
+        "refund-032": true,
+        "refund-033": true,
+        "refund-034": true,
+        "refund-035": true,
+        "refund-036": false,
+        "refund-037": true,
+        "refund-038": true,
+        "refund-039": false
+       }
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "determinism",
+     "node_type": "determinism_check",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-09T17:23:02.696897+00:00",
+     "finished_at": "2026-12-09T17:23:02.808802+00:00",
+     "duration_s": 0.112,
+     "outputs": {
+      "rate": {
+       "name": "determinism",
+       "k": 40,
+       "n": 40,
+       "proportion": 1.0,
+       "lower": 0.9123783988027134,
+       "upper": 1.0,
+       "confidence": 0.95
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "latency",
+     "node_type": "latency_profile",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-09T17:23:02.698195+00:00",
+     "finished_at": "2026-12-09T17:23:02.803713+00:00",
+     "duration_s": 0.106,
+     "outputs": {
+      "latency": {
+       "n": 80,
+       "p50": 0.1854,
+       "p90": 0.6031,
+       "p95": 1.2314899999999993,
+       "p99": 2.6474509999999847,
+       "tokens_per_s": 5.194484755810517
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "gate",
+     "node_type": "gate",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-09T17:23:02.872929+00:00",
+     "finished_at": "2026-12-09T17:23:02.912356+00:00",
+     "duration_s": 0.039,
+     "outputs": {
+      "verdict": {
+       "verdict": "FAIL",
+       "checks": [
+        {
+         "name": "match",
+         "kind": "rate",
+         "verdict": "FAIL",
+         "n": 40,
+         "observed": 0.5716504419378943,
+         "threshold": 0.7,
+         "details": {
+          "proportion": 0.725,
+          "ci_lower": 0.5716504419378943,
+          "ci_upper": 0.8389198375233267,
+          "confidence": 0.95
+         }
+        },
+        {
+         "name": "determinism",
+         "kind": "rate",
+         "verdict": "PASS",
+         "n": 40,
+         "observed": 0.9123783988027134,
+         "threshold": 0.8,
+         "details": {
+          "proportion": 1.0,
+          "ci_lower": 0.9123783988027134,
+          "ci_upper": 1.0,
+          "confidence": 0.95
+         }
+        },
+        {
+         "name": "latency_p95",
+         "kind": "latency",
+         "verdict": "PASS",
+         "n": 80,
+         "observed": 1.2314899999999993,
+         "threshold": 10.0,
+         "details": {
+          "p50": 0.1854,
+          "p95": 1.2314899999999993,
+          "p99": 2.6474509999999847
+         }
+        }
+       ],
+       "exit_code": 1
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "report",
+     "node_type": "report",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-09T17:23:02.946593+00:00",
+     "finished_at": "2026-12-09T17:23:02.979143+00:00",
+     "duration_s": 0.033,
+     "outputs": null,
+     "error_type": null,
+     "error_message": null
+    }
+   ]
+  }
+ },
+ {
+  "id": 3,
+  "agent": "refund-bot",
+  "type": "chat",
+  "number": 2,
+  "spec": {
+   "model": "groq-qwen3.8-27b",
+   "prompt": {
+    "name": "refund-answer",
+    "version": "2",
+    "system": "You check refund requests against a policy. Step 1: compare the cancel day with 14. Step 2: compare the API calls with 500. The customer gets a full refund only when the day is at most 14 and the calls are at most 500; any smaller number also passes. Reply with one word: yes or no.",
+    "template": "{question}"
+   },
+   "tools": [],
+   "params": {}
+  },
+  "gate": {
+   "suite": "chat@1",
+   "suite_hash": "b36906a4b393d056633484d8e332ab5f1288878f28c07e4b68b7c0f7272ab78c",
+   "verdict": "PASS",
+   "created_at": "2026-12-09T17:23:04.142548+00:00",
+   "trigger": "manual",
+   "summary": {
+    "rates": [
+     {
+      "name": "match",
+      "k": 40,
+      "n": 40,
+      "proportion": 1.0,
+      "lower": 0.9123783988027134,
+      "upper": 1.0
+     },
+     {
+      "name": "determinism",
+      "k": 40,
+      "n": 40,
+      "proportion": 1.0,
+      "lower": 0.9123783988027134,
+      "upper": 1.0
+     }
+    ],
+    "latency": {
+     "n": 80,
+     "p50": 0.17065000000000002,
+     "p95": 1.0397399999999997
+    },
+    "checks": [
+     {
+      "name": "match",
+      "kind": "rate",
+      "verdict": "PASS",
+      "n": 40,
+      "observed": 0.9123783988027134,
+      "threshold": 0.7
+     },
+     {
+      "name": "determinism",
+      "kind": "rate",
+      "verdict": "PASS",
+      "n": 40,
+      "observed": 0.9123783988027134,
+      "threshold": 0.8
+     },
+     {
+      "name": "latency_p95",
+      "kind": "latency",
+      "verdict": "PASS",
+      "n": 80,
+      "observed": 1.0397399999999997,
+      "threshold": 10.0
+     }
+    ]
+   },
+   "resolved": null,
+   "usage": {
+    "prompt_tokens": 9406,
+    "completion_tokens": 160,
+    "cost": null,
+    "models": [
+     {
+      "model": "groq-qwen3.8-27b",
+      "provider": "groq",
+      "calls": 80,
+      "prompt_tokens": 9406,
+      "completion_tokens": 160
+     }
+    ]
+   }
+  },
+  "run": {
+   "status": "succeeded",
+   "created_at": "2026-12-09T17:23:04.045972+00:00",
+   "finished_at": "2026-12-09T17:25:44.251973+00:00",
+   "error": null,
+   "workflow": {
+    "name": "gate recorded/refund-bot@v2 chat@1",
+    "nodes": [
+     {
+      "id": "dataset",
+      "type": "dataset_loader",
+      "config": {
+       "path": "suites/chat.jsonl",
+       "sha256": null,
+       "expected_field": "label",
+       "fields": [
+        "question"
+       ]
+      }
+     },
+     {
+      "id": "candidate_model",
+      "type": "model_ref",
+      "config": {
+       "alias": "groq-qwen3.8-27b",
+       "temperature": 0.0,
+       "max_tokens": 512
+      }
+     },
+     {
+      "id": "candidate_prompt",
+      "type": "prompt_template",
+      "config": {
+       "name": "refund-answer",
+       "version": "2",
+       "system": "You check refund requests against a policy. Step 1: compare the cancel day with 14. Step 2: compare the API calls with 500. The customer gets a full refund only when the day is at most 14 and the calls are at most 500; any smaller number also passes. Reply with one word: yes or no.",
+       "template": "{question}"
+      }
+     },
+     {
+      "id": "candidate_generate",
+      "type": "generate",
+      "config": {
+       "reruns": 2,
+       "concurrency": 4
+      }
+     },
+     {
+      "id": "candidate_match",
+      "type": "match_scorer",
+      "config": {
+       "name": "match",
+       "scorer": {
+        "name": "label_set",
+        "labels": [
+         "yes",
+         "no"
+        ],
+        "pattern": "",
+        "field": ""
+       }
+      }
+     },
+     {
+      "id": "determinism",
+      "type": "determinism_check",
+      "config": {}
+     },
+     {
+      "id": "latency",
+      "type": "latency_profile",
+      "config": {}
+     },
+     {
+      "id": "gate",
+      "type": "gate",
+      "config": {
+       "rates": {
+        "match": 0.7,
+        "determinism": 0.8
+       },
+       "p95_max_s": 10.0,
+       "min_n_rate": 30,
+       "min_n_latency": 20
+      }
+     },
+     {
+      "id": "report",
+      "type": "report",
+      "config": {}
+     }
+    ],
+    "edges": [
+     {
+      "source": "dataset",
+      "source_port": "dataset",
+      "target": "candidate_generate",
+      "target_port": "dataset"
+     },
+     {
+      "source": "candidate_model",
+      "source_port": "model",
+      "target": "candidate_generate",
+      "target_port": "model"
+     },
+     {
+      "source": "candidate_prompt",
+      "source_port": "prompt",
+      "target": "candidate_generate",
+      "target_port": "prompt"
+     },
+     {
+      "source": "candidate_generate",
+      "source_port": "predictions",
+      "target": "candidate_match",
+      "target_port": "predictions"
+     },
+     {
+      "source": "candidate_match",
+      "source_port": "rate",
+      "target": "gate",
+      "target_port": "rates"
+     },
+     {
+      "source": "candidate_match",
+      "source_port": "rate",
+      "target": "report",
+      "target_port": "rates"
+     },
+     {
+      "source": "candidate_generate",
+      "source_port": "predictions",
+      "target": "determinism",
+      "target_port": "predictions"
+     },
+     {
+      "source": "determinism",
+      "source_port": "rate",
+      "target": "gate",
+      "target_port": "rates"
+     },
+     {
+      "source": "candidate_generate",
+      "source_port": "predictions",
+      "target": "latency",
+      "target_port": "predictions"
+     },
+     {
+      "source": "latency",
+      "source_port": "latency",
+      "target": "gate",
+      "target_port": "latency"
+     },
+     {
+      "source": "latency",
+      "source_port": "latency",
+      "target": "report",
+      "target_port": "latency"
+     },
+     {
+      "source": "gate",
+      "source_port": "verdict",
+      "target": "report",
+      "target_port": "verdict"
+     }
+    ]
+   },
+   "nodes": [
+    {
+     "node_id": "dataset",
+     "node_type": "dataset_loader",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-09T17:23:05.082019+00:00",
+     "finished_at": "2026-12-09T17:23:05.193487+00:00",
+     "duration_s": 0.111,
+     "outputs": {
+      "dataset": {
+       "name": "chat",
+       "version": "1",
+       "content_hash": "84a70778478fbc64dbf41e389e7e7126455fafe15a82d28989a4ac46bcaab6e8",
+       "items": [
+        {
+         "id": "refund-000",
+         "fields": {
+          "question": "I cancel my subscription on day 6 after 520 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-001",
+         "fields": {
+          "question": "I cancel my subscription on day 3 after 520 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-002",
+         "fields": {
+          "question": "I cancel my subscription on day 17 after 520 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-003",
+         "fields": {
+          "question": "I cancel my subscription on day 7 after 50 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "refund-004",
+         "fields": {
+          "question": "I cancel my subscription on day 3 after 120 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "refund-005",
+         "fields": {
+          "question": "I cancel my subscription on day 6 after 50 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "refund-006",
+         "fields": {
+          "question": "I cancel my subscription on day 20 after 480 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-007",
+         "fields": {
+          "question": "I cancel my subscription on day 19 after 520 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-008",
+         "fields": {
+          "question": "I cancel my subscription on day 15 after 480 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-009",
+         "fields": {
+          "question": "I cancel my subscription on day 11 after 900 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-010",
+         "fields": {
+          "question": "I cancel my subscription on day 18 after 50 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-011",
+         "fields": {
+          "question": "I cancel my subscription on day 10 after 900 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-012",
+         "fields": {
+          "question": "I cancel my subscription on day 2 after 480 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "refund-013",
+         "fields": {
+          "question": "I cancel my subscription on day 18 after 1500 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-014",
+         "fields": {
+          "question": "I cancel my subscription on day 15 after 900 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-015",
+         "fields": {
+          "question": "I cancel my subscription on day 26 after 520 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-016",
+         "fields": {
+          "question": "I cancel my subscription on day 23 after 120 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-017",
+         "fields": {
+          "question": "I cancel my subscription on day 14 after 50 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "refund-018",
+         "fields": {
+          "question": "I cancel my subscription on day 27 after 480 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-019",
+         "fields": {
+          "question": "I cancel my subscription on day 5 after 900 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-020",
+         "fields": {
+          "question": "I cancel my subscription on day 22 after 480 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-021",
+         "fields": {
+          "question": "I cancel my subscription on day 1 after 120 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "refund-022",
+         "fields": {
+          "question": "I cancel my subscription on day 5 after 300 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "refund-023",
+         "fields": {
+          "question": "I cancel my subscription on day 13 after 120 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "refund-024",
+         "fields": {
+          "question": "I cancel my subscription on day 3 after 520 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-025",
+         "fields": {
+          "question": "I cancel my subscription on day 25 after 300 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-026",
+         "fields": {
+          "question": "I cancel my subscription on day 28 after 300 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-027",
+         "fields": {
+          "question": "I cancel my subscription on day 7 after 520 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-028",
+         "fields": {
+          "question": "I cancel my subscription on day 17 after 50 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-029",
+         "fields": {
+          "question": "I cancel my subscription on day 24 after 300 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-030",
+         "fields": {
+          "question": "I cancel my subscription on day 28 after 480 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-031",
+         "fields": {
+          "question": "I cancel my subscription on day 14 after 300 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "refund-032",
+         "fields": {
+          "question": "I cancel my subscription on day 15 after 300 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-033",
+         "fields": {
+          "question": "I cancel my subscription on day 3 after 900 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-034",
+         "fields": {
+          "question": "I cancel my subscription on day 26 after 1500 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-035",
+         "fields": {
+          "question": "I cancel my subscription on day 18 after 520 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-036",
+         "fields": {
+          "question": "I cancel my subscription on day 8 after 300 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "refund-037",
+         "fields": {
+          "question": "I cancel my subscription on day 26 after 50 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-038",
+         "fields": {
+          "question": "I cancel my subscription on day 28 after 900 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-039",
+         "fields": {
+          "question": "I cancel my subscription on day 11 after 120 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        }
+       ]
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "candidate_model",
+     "node_type": "model_ref",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-09T17:23:05.084663+00:00",
+     "finished_at": "2026-12-09T17:23:05.198195+00:00",
+     "duration_s": 0.114,
+     "outputs": {
+      "model": {
+       "alias": "groq-qwen3.8-27b",
+       "model": "groq-qwen3.8-27b",
+       "temperature": 0.0,
+       "max_tokens": 512
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "candidate_prompt",
+     "node_type": "prompt_template",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-09T17:23:05.09247+00:00",
+     "finished_at": "2026-12-09T17:23:05.214075+00:00",
+     "duration_s": 0.122,
+     "outputs": {
+      "prompt": {
+       "name": "refund-answer",
+       "version": "2",
+       "system": "You check refund requests against a policy. Step 1: compare the cancel day with 14. Step 2: compare the API calls with 500. The customer gets a full refund only when the day is at most 14 and the calls are at most 500; any smaller number also passes. Reply with one word: yes or no.",
+       "template": "{question}",
+       "variables": [
+        "question"
+       ]
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "candidate_generate",
+     "node_type": "generate",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-09T17:23:05.285008+00:00",
+     "finished_at": "2026-12-09T17:25:43.614487+00:00",
+     "duration_s": 158.329,
+     "outputs": {
+      "predictions": {
+       "model": "groq-qwen3.8-27b",
+       "prompt": "refund-answer@2",
+       "dataset_hash": "84a70778478fbc64dbf41e389e7e7126455fafe15a82d28989a4ac46bcaab6e8",
+       "reruns": 2,
+       "rows": [
+        {
+         "item_id": "refund-000",
+         "rerun": 0,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-001",
+         "rerun": 0,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-002",
+         "rerun": 0,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-003",
+         "rerun": 0,
+         "output": "yes",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-004",
+         "rerun": 0,
+         "output": "yes",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-005",
+         "rerun": 0,
+         "output": "yes",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-006",
+         "rerun": 0,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-007",
+         "rerun": 0,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-008",
+         "rerun": 0,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-009",
+         "rerun": 0,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-010",
+         "rerun": 0,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-011",
+         "rerun": 0,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-012",
+         "rerun": 0,
+         "output": "yes",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-013",
+         "rerun": 0,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-014",
+         "rerun": 0,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-015",
+         "rerun": 0,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-016",
+         "rerun": 0,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-017",
+         "rerun": 0,
+         "output": "yes",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-018",
+         "rerun": 0,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-019",
+         "rerun": 0,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-020",
+         "rerun": 0,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-021",
+         "rerun": 0,
+         "output": "yes",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-022",
+         "rerun": 0,
+         "output": "yes",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-023",
+         "rerun": 0,
+         "output": "yes",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-024",
+         "rerun": 0,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-025",
+         "rerun": 0,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-026",
+         "rerun": 0,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-027",
+         "rerun": 0,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-028",
+         "rerun": 0,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-029",
+         "rerun": 0,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-030",
+         "rerun": 0,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-031",
+         "rerun": 0,
+         "output": "yes",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-032",
+         "rerun": 0,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-033",
+         "rerun": 0,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-034",
+         "rerun": 0,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-035",
+         "rerun": 0,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-036",
+         "rerun": 0,
+         "output": "yes",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-037",
+         "rerun": 0,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-038",
+         "rerun": 0,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-039",
+         "rerun": 0,
+         "output": "yes",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-000",
+         "rerun": 1,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-001",
+         "rerun": 1,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-002",
+         "rerun": 1,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-003",
+         "rerun": 1,
+         "output": "yes",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-004",
+         "rerun": 1,
+         "output": "yes",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-005",
+         "rerun": 1,
+         "output": "yes",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-006",
+         "rerun": 1,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-007",
+         "rerun": 1,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-008",
+         "rerun": 1,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-009",
+         "rerun": 1,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-010",
+         "rerun": 1,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-011",
+         "rerun": 1,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-012",
+         "rerun": 1,
+         "output": "yes",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-013",
+         "rerun": 1,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-014",
+         "rerun": 1,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-015",
+         "rerun": 1,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-016",
+         "rerun": 1,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-017",
+         "rerun": 1,
+         "output": "yes",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-018",
+         "rerun": 1,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-019",
+         "rerun": 1,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-020",
+         "rerun": 1,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-021",
+         "rerun": 1,
+         "output": "yes",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-022",
+         "rerun": 1,
+         "output": "yes",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-023",
+         "rerun": 1,
+         "output": "yes",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-024",
+         "rerun": 1,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-025",
+         "rerun": 1,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-026",
+         "rerun": 1,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-027",
+         "rerun": 1,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-028",
+         "rerun": 1,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-029",
+         "rerun": 1,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-030",
+         "rerun": 1,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-031",
+         "rerun": 1,
+         "output": "yes",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-032",
+         "rerun": 1,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-033",
+         "rerun": 1,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-034",
+         "rerun": 1,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-035",
+         "rerun": 1,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-036",
+         "rerun": 1,
+         "output": "yes",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "refund-037",
+         "rerun": 1,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-038",
+         "rerun": 1,
+         "output": "no",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "refund-039",
+         "rerun": 1,
+         "output": "yes",
+         "expected": "yes",
+         "error": null
+        }
+       ]
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "candidate_match",
+     "node_type": "match_scorer",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-09T17:25:43.710194+00:00",
+     "finished_at": "2026-12-09T17:25:43.822338+00:00",
+     "duration_s": 0.112,
+     "outputs": {
+      "rate": {
+       "name": "match",
+       "k": 40,
+       "n": 40,
+       "proportion": 1.0,
+       "lower": 0.9123783988027134,
+       "upper": 1.0,
+       "confidence": 0.95
+      },
+      "scores": {
+       "name": "match",
+       "model": "groq-qwen3.8-27b",
+       "passed": {
+        "refund-000": true,
+        "refund-001": true,
+        "refund-002": true,
+        "refund-003": true,
+        "refund-004": true,
+        "refund-005": true,
+        "refund-006": true,
+        "refund-007": true,
+        "refund-008": true,
+        "refund-009": true,
+        "refund-010": true,
+        "refund-011": true,
+        "refund-012": true,
+        "refund-013": true,
+        "refund-014": true,
+        "refund-015": true,
+        "refund-016": true,
+        "refund-017": true,
+        "refund-018": true,
+        "refund-019": true,
+        "refund-020": true,
+        "refund-021": true,
+        "refund-022": true,
+        "refund-023": true,
+        "refund-024": true,
+        "refund-025": true,
+        "refund-026": true,
+        "refund-027": true,
+        "refund-028": true,
+        "refund-029": true,
+        "refund-030": true,
+        "refund-031": true,
+        "refund-032": true,
+        "refund-033": true,
+        "refund-034": true,
+        "refund-035": true,
+        "refund-036": true,
+        "refund-037": true,
+        "refund-038": true,
+        "refund-039": true
+       }
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "determinism",
+     "node_type": "determinism_check",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-09T17:25:43.711172+00:00",
+     "finished_at": "2026-12-09T17:25:43.765937+00:00",
+     "duration_s": 0.055,
+     "outputs": {
+      "rate": {
+       "name": "determinism",
+       "k": 40,
+       "n": 40,
+       "proportion": 1.0,
+       "lower": 0.9123783988027134,
+       "upper": 1.0,
+       "confidence": 0.95
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "latency",
+     "node_type": "latency_profile",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-09T17:25:43.712323+00:00",
+     "finished_at": "2026-12-09T17:25:43.821377+00:00",
+     "duration_s": 0.109,
+     "outputs": {
+      "latency": {
+       "n": 80,
+       "p50": 0.17065000000000002,
+       "p90": 0.57355,
+       "p95": 1.0397399999999997,
+       "p99": 1.4981459999999935,
+       "tokens_per_s": 6.720655936019355
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "gate",
+     "node_type": "gate",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-09T17:25:43.95233+00:00",
+     "finished_at": "2026-12-09T17:25:44.029038+00:00",
+     "duration_s": 0.077,
+     "outputs": {
+      "verdict": {
+       "verdict": "PASS",
+       "checks": [
+        {
+         "name": "match",
+         "kind": "rate",
+         "verdict": "PASS",
+         "n": 40,
+         "observed": 0.9123783988027134,
+         "threshold": 0.7,
+         "details": {
+          "proportion": 1.0,
+          "ci_lower": 0.9123783988027134,
+          "ci_upper": 1.0,
+          "confidence": 0.95
+         }
+        },
+        {
+         "name": "determinism",
+         "kind": "rate",
+         "verdict": "PASS",
+         "n": 40,
+         "observed": 0.9123783988027134,
+         "threshold": 0.8,
+         "details": {
+          "proportion": 1.0,
+          "ci_lower": 0.9123783988027134,
+          "ci_upper": 1.0,
+          "confidence": 0.95
+         }
+        },
+        {
+         "name": "latency_p95",
+         "kind": "latency",
+         "verdict": "PASS",
+         "n": 80,
+         "observed": 1.0397399999999997,
+         "threshold": 10.0,
+         "details": {
+          "p50": 0.17065000000000002,
+          "p95": 1.0397399999999997,
+          "p99": 1.4981459999999935
+         }
+        }
+       ],
+       "exit_code": 0
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "report",
+     "node_type": "report",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-09T17:25:44.115147+00:00",
+     "finished_at": "2026-12-09T17:25:44.191592+00:00",
+     "duration_s": 0.076,
+     "outputs": null,
+     "error_type": null,
+     "error_message": null
+    }
+   ]
+  }
+ },
+ {
+  "id": 7,
+  "agent": "support-bot",
+  "type": "chat",
+  "number": 1,
+  "spec": {
+   "model": "llama3.2:3b",
+   "prompt": {
+    "name": "support-answer",
+    "version": "1",
+    "system": "Answer yes or no.",
+    "template": "{question}"
+   },
+   "tools": [],
+   "params": {
+    "temperature": 0
+   },
+   "prompt_ref": null,
+   "rag": null,
+   "corpus_ref": null,
+   "judge": null
+  },
+  "gate": {
+   "suite": "chat@1",
+   "suite_hash": "f2dc2f2119ef2cccdecedc0930bb527de0545acfdf636d5b1d5843061829017c",
+   "verdict": "NOT_ENOUGH_DATA",
+   "created_at": "2026-12-15T10:36:06.855369+00:00",
+   "trigger": "manual",
+   "summary": {
+    "rates": [
+     {
+      "name": "match",
+      "k": 0,
+      "n": 5,
+      "proportion": 0.0,
+      "lower": 0.0,
+      "upper": 0.43448246478317476
+     },
+     {
+      "name": "determinism",
+      "k": 5,
+      "n": 5,
+      "proportion": 1.0,
+      "lower": 0.5655175352168252,
+      "upper": 1.0
+     }
+    ],
+    "latency": {
+     "n": 10,
+     "p50": 8.291385812499811,
+     "p95": 12.78351771240009,
+     "tokens_per_s": 3.257378298181181,
+     "ttft_n": 10,
+     "ttft_p50": 5.324021303000109,
+     "ttft_p95": 7.821220196799801
+    },
+    "checks": [
+     {
+      "name": "match",
+      "kind": "rate",
+      "verdict": "NOT_ENOUGH_DATA",
+      "n": 5,
+      "observed": null,
+      "threshold": 0.7,
+      "difference": null,
+      "n_needed": null
+     },
+     {
+      "name": "determinism",
+      "kind": "rate",
+      "verdict": "NOT_ENOUGH_DATA",
+      "n": 5,
+      "observed": null,
+      "threshold": 0.8,
+      "difference": null,
+      "n_needed": null
+     },
+     {
+      "name": "latency_p95",
+      "kind": "latency",
+      "verdict": "NOT_ENOUGH_DATA",
+      "n": 10,
+      "observed": null,
+      "threshold": 10.0,
+      "difference": null,
+      "n_needed": null
+     }
+    ]
+   },
+   "resolved": {
+    "candidate": {
+     "name": "llama3.2:3b",
+     "provider": "ollama",
+     "upstream": "llama3.2:3b",
+     "digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72"
+    },
+    "baseline": null,
+    "judge": null,
+    "dataset_sha256": "62fa0b4d5ed8642625391cb7a50ad512bc022a9eecd3d87f40352afae298769c",
+    "corpus_sha256": null,
+    "prompt_ref": null
+   },
+   "usage": {
+    "prompt_tokens": 448,
+    "completion_tokens": 284,
+    "cost": null,
+    "models": [
+     {
+      "model": "llama3.2:3b",
+      "provider": "ollama",
+      "calls": 10,
+      "prompt_tokens": 448,
+      "completion_tokens": 284
+     }
+    ]
+   }
+  },
+  "run": {
+   "status": "succeeded",
+   "created_at": "2026-12-15T10:36:06.746972+00:00",
+   "finished_at": "2026-12-15T10:36:57.925769+00:00",
+   "error": null,
+   "workflow": {
+    "name": "gate recorded/support-bot@v1 chat@1",
+    "nodes": [
+     {
+      "id": "dataset",
+      "type": "dataset_loader",
+      "config": {
+       "path": "suites/chat.jsonl",
+       "sha256": "62fa0b4d5ed8642625391cb7a50ad512bc022a9eecd3d87f40352afae298769c",
+       "expected_field": "label",
+       "fields": [
+        "question"
+       ]
+      }
+     },
+     {
+      "id": "candidate_model",
+      "type": "model_ref",
+      "config": {
+       "alias": "llama3.2:3b",
+       "temperature": 0,
+       "max_tokens": 512
+      }
+     },
+     {
+      "id": "candidate_prompt",
+      "type": "prompt_template",
+      "config": {
+       "name": "support-answer",
+       "version": "1",
+       "system": "Answer yes or no.",
+       "template": "{question}"
+      }
+     },
+     {
+      "id": "candidate_generate",
+      "type": "generate",
+      "config": {
+       "reruns": 2,
+       "concurrency": 4
+      }
+     },
+     {
+      "id": "candidate_match",
+      "type": "match_scorer",
+      "config": {
+       "name": "match",
+       "scorer": {
+        "name": "label_set",
+        "labels": [
+         "yes",
+         "no"
+        ],
+        "pattern": "",
+        "field": ""
+       }
+      }
+     },
+     {
+      "id": "determinism",
+      "type": "determinism_check",
+      "config": {}
+     },
+     {
+      "id": "latency",
+      "type": "latency_profile",
+      "config": {}
+     },
+     {
+      "id": "gate",
+      "type": "gate",
+      "config": {
+       "rates": {
+        "match": 0.7,
+        "determinism": 0.8
+       },
+       "p95_max_s": 10.0,
+       "min_n_rate": 30,
+       "min_n_latency": 20
+      }
+     },
+     {
+      "id": "report",
+      "type": "report",
+      "config": {}
+     }
+    ],
+    "edges": [
+     {
+      "source": "dataset",
+      "source_port": "dataset",
+      "target": "candidate_generate",
+      "target_port": "dataset"
+     },
+     {
+      "source": "candidate_model",
+      "source_port": "model",
+      "target": "candidate_generate",
+      "target_port": "model"
+     },
+     {
+      "source": "candidate_prompt",
+      "source_port": "prompt",
+      "target": "candidate_generate",
+      "target_port": "prompt"
+     },
+     {
+      "source": "candidate_generate",
+      "source_port": "predictions",
+      "target": "candidate_match",
+      "target_port": "predictions"
+     },
+     {
+      "source": "candidate_match",
+      "source_port": "rate",
+      "target": "gate",
+      "target_port": "rates"
+     },
+     {
+      "source": "candidate_match",
+      "source_port": "rate",
+      "target": "report",
+      "target_port": "rates"
+     },
+     {
+      "source": "candidate_generate",
+      "source_port": "predictions",
+      "target": "determinism",
+      "target_port": "predictions"
+     },
+     {
+      "source": "determinism",
+      "source_port": "rate",
+      "target": "gate",
+      "target_port": "rates"
+     },
+     {
+      "source": "candidate_generate",
+      "source_port": "predictions",
+      "target": "latency",
+      "target_port": "predictions"
+     },
+     {
+      "source": "latency",
+      "source_port": "latency",
+      "target": "gate",
+      "target_port": "latency"
+     },
+     {
+      "source": "latency",
+      "source_port": "latency",
+      "target": "report",
+      "target_port": "latency"
+     },
+     {
+      "source": "gate",
+      "source_port": "verdict",
+      "target": "report",
+      "target_port": "verdict"
+     }
+    ]
+   },
+   "nodes": [
+    {
+     "node_id": "dataset",
+     "node_type": "dataset_loader",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-15T10:36:07.25461+00:00",
+     "finished_at": "2026-12-15T10:36:07.356543+00:00",
+     "duration_s": 0.102,
+     "outputs": {
+      "dataset": {
+       "name": "62fa0b4d5ed8642625391cb7a50ad512bc022a9eecd3d87f40352afae298769c",
+       "version": "1",
+       "content_hash": "45a4626a24611c07cc10ffca108be74250c573462252ab0c79fdf9569199d8c8",
+       "items": [
+        {
+         "id": "g1",
+         "fields": {
+          "question": "Can I get a refund on day 3 with 20 API calls?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "g2",
+         "fields": {
+          "question": "Can I get a refund on day 30 with 10 API calls?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "g3",
+         "fields": {
+          "question": "Can I get a refund on day 10 with 900 API calls?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "g4",
+         "fields": {
+          "question": "Can I get a refund on day 1 with no API calls?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "g5",
+         "fields": {
+          "question": "Can I get a refund on day 20 with 5 API calls?"
+         },
+         "expected": "no"
+        }
+       ]
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "candidate_model",
+     "node_type": "model_ref",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-15T10:36:07.256561+00:00",
+     "finished_at": "2026-12-15T10:36:07.363794+00:00",
+     "duration_s": 0.107,
+     "outputs": {
+      "model": {
+       "alias": "llama3.2:3b",
+       "model": "llama3.2:3b",
+       "temperature": 0.0,
+       "max_tokens": 512
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "candidate_prompt",
+     "node_type": "prompt_template",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-15T10:36:07.257721+00:00",
+     "finished_at": "2026-12-15T10:36:07.366419+00:00",
+     "duration_s": 0.109,
+     "outputs": {
+      "prompt": {
+       "name": "support-answer",
+       "version": "1",
+       "system": "Answer yes or no.",
+       "template": "{question}",
+       "variables": [
+        "question"
+       ]
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "candidate_generate",
+     "node_type": "generate",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-15T10:36:07.676945+00:00",
+     "finished_at": "2026-12-15T10:36:57.010045+00:00",
+     "duration_s": 49.333,
+     "outputs": {
+      "predictions": {
+       "model": "llama3.2:3b",
+       "prompt": "support-answer@1",
+       "dataset_hash": "45a4626a24611c07cc10ffca108be74250c573462252ab0c79fdf9569199d8c8",
+       "reruns": 2,
+       "rows": [
+        {
+         "item_id": "g1",
+         "rerun": 0,
+         "output": "I don't have enough information to provide an answer. Can you please provide more context about the service, plan, or agreement that includes the terms for refunds and API calls?",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "g2",
+         "rerun": 0,
+         "output": "I don't have enough information to provide an answer. Can you please provide more context about the service, plan, or agreement that includes the terms for refunds and API calls?",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "g3",
+         "rerun": 0,
+         "output": "I don't have information about your specific plan or agreement. Can you provide more context or details about the service or product you're referring to?",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "g4",
+         "rerun": 0,
+         "output": "No",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "g5",
+         "rerun": 0,
+         "output": "I don't have enough information to determine whether you're eligible for a refund. Can you provide more context about the service, terms of use, and any specific policies related to refunds?",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "g1",
+         "rerun": 1,
+         "output": "I don't have enough information to provide an answer. Can you please provide more context about the service, plan, or agreement that includes the terms for refunds and API calls?",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "g2",
+         "rerun": 1,
+         "output": "I don't have enough information to provide an answer. Can you please provide more context about the service, plan, or agreement that includes the terms for refunds and API calls?",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "g3",
+         "rerun": 1,
+         "output": "I don't have information about your specific plan or agreement. Can you provide more context or details about the service or product you're referring to?",
+         "expected": "no",
+         "error": null
+        },
+        {
+         "item_id": "g4",
+         "rerun": 1,
+         "output": "No",
+         "expected": "yes",
+         "error": null
+        },
+        {
+         "item_id": "g5",
+         "rerun": 1,
+         "output": "I don't have enough information to determine whether you're eligible for a refund. Can you provide more context about the service, terms of use, and any specific policies related to refunds?",
+         "expected": "no",
+         "error": null
+        }
+       ]
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "candidate_match",
+     "node_type": "match_scorer",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-15T10:36:57.058327+00:00",
+     "finished_at": "2026-12-15T10:36:57.586889+00:00",
+     "duration_s": 0.529,
+     "outputs": {
+      "rate": {
+       "name": "match",
+       "k": 0,
+       "n": 5,
+       "proportion": 0.0,
+       "lower": 0.0,
+       "upper": 0.43448246478317476,
+       "confidence": 0.95
+      },
+      "scores": {
+       "name": "match",
+       "model": "llama3.2:3b",
+       "passed": {
+        "g1": false,
+        "g2": false,
+        "g3": false,
+        "g4": false,
+        "g5": false
+       }
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "determinism",
+     "node_type": "determinism_check",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-15T10:36:57.059275+00:00",
+     "finished_at": "2026-12-15T10:36:57.594896+00:00",
+     "duration_s": 0.536,
+     "outputs": {
+      "rate": {
+       "name": "determinism",
+       "k": 5,
+       "n": 5,
+       "proportion": 1.0,
+       "lower": 0.5655175352168252,
+       "upper": 1.0,
+       "confidence": 0.95
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "latency",
+     "node_type": "latency_profile",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-15T10:36:57.060201+00:00",
+     "finished_at": "2026-12-15T10:36:57.594336+00:00",
+     "duration_s": 0.534,
+     "outputs": {
+      "latency": {
+       "n": 10,
+       "p50": 8.291385812499811,
+       "p90": 11.97283139580004,
+       "p95": 12.78351771240009,
+       "p99": 13.43206676568013,
+       "tokens_per_s": 3.257378298181181,
+       "ttft_n": 10,
+       "ttft_p50": 5.324021303000109,
+       "ttft_p95": 7.821220196799801
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "gate",
+     "node_type": "gate",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-15T10:36:57.650985+00:00",
+     "finished_at": "2026-12-15T10:36:57.691608+00:00",
+     "duration_s": 0.041,
+     "outputs": {
+      "verdict": {
+       "verdict": "NOT_ENOUGH_DATA",
+       "checks": [
+        {
+         "name": "match",
+         "kind": "rate",
+         "verdict": "NOT_ENOUGH_DATA",
+         "n": 5,
+         "observed": null,
+         "threshold": 0.7,
+         "details": {
+          "min_n": 30
+         }
+        },
+        {
+         "name": "determinism",
+         "kind": "rate",
+         "verdict": "NOT_ENOUGH_DATA",
+         "n": 5,
+         "observed": null,
+         "threshold": 0.8,
+         "details": {
+          "min_n": 30
+         }
+        },
+        {
+         "name": "latency_p95",
+         "kind": "latency",
+         "verdict": "NOT_ENOUGH_DATA",
+         "n": 10,
+         "observed": null,
+         "threshold": 10.0,
+         "details": {
+          "min_n": 20
+         }
+        }
+       ],
+       "exit_code": 1
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "report",
+     "node_type": "report",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-15T10:36:57.715867+00:00",
+     "finished_at": "2026-12-15T10:36:57.767429+00:00",
+     "duration_s": 0.052,
+     "outputs": null,
+     "error_type": null,
+     "error_message": null
+    }
+   ]
+  }
+ },
+ {
+  "id": 8,
+  "agent": "refund-bot",
+  "type": "chat",
+  "number": 1,
+  "spec": {
+   "model": "groq-qwen3.8-27b",
+   "prompt": {
+    "name": "refund-answer",
+    "version": "1",
+    "system": "You are a helpful support agent. Answer the customer's question with yes or no.",
+    "template": "{question}"
+   },
+   "tools": [],
+   "params": {}
+  },
+  "gate": {
+   "suite": "chat@1",
+   "suite_hash": "ecf7aaade3f036d2b393465c8e1e43aa27517af26af9a092d5f2d7c9e8463d45",
+   "verdict": "ERROR",
+   "created_at": "2026-12-15T10:37:03.797791+00:00",
+   "trigger": "manual",
+   "summary": null,
+   "resolved": {
+    "candidate": {
+     "name": "groq-qwen3.8-27b",
+     "provider": null,
+     "upstream": "groq-qwen3.8-27b",
+     "digest": null
+    },
+    "baseline": null,
+    "judge": null,
+    "dataset_sha256": "4858e878c1b0a774043841f69e29de1847af552d4088bbc6e6071cbb10feff84",
+    "corpus_sha256": null,
+    "prompt_ref": null
+   },
+   "usage": null
+  },
+  "run": {
+   "status": "failed",
+   "created_at": "2026-12-15T10:37:03.739876+00:00",
+   "finished_at": "2026-12-15T10:37:07.791727+00:00",
+   "error": null,
+   "workflow": {
+    "name": "gate recorded/refund-bot@v1 chat@1",
+    "nodes": [
+     {
+      "id": "dataset",
+      "type": "dataset_loader",
+      "config": {
+       "path": "suites/chat.jsonl",
+       "sha256": null,
+       "expected_field": "label",
+       "fields": [
+        "question"
+       ]
+      }
+     },
+     {
+      "id": "candidate_model",
+      "type": "model_ref",
+      "config": {
+       "alias": "groq-qwen3.8-27b",
+       "temperature": 0.0,
+       "max_tokens": 512
+      }
+     },
+     {
+      "id": "candidate_prompt",
+      "type": "prompt_template",
+      "config": {
+       "name": "refund-answer",
+       "version": "1",
+       "system": "You are a helpful support agent. Answer the customer's question with yes or no.",
+       "template": "{question}"
+      }
+     },
+     {
+      "id": "candidate_generate",
+      "type": "generate",
+      "config": {
+       "reruns": 2,
+       "concurrency": 4
+      }
+     },
+     {
+      "id": "candidate_match",
+      "type": "match_scorer",
+      "config": {
+       "name": "match",
+       "scorer": {
+        "name": "label_set",
+        "labels": [
+         "yes",
+         "no"
+        ],
+        "pattern": "",
+        "field": ""
+       }
+      }
+     },
+     {
+      "id": "determinism",
+      "type": "determinism_check",
+      "config": {}
+     },
+     {
+      "id": "latency",
+      "type": "latency_profile",
+      "config": {}
+     },
+     {
+      "id": "gate",
+      "type": "gate",
+      "config": {
+       "rates": {
+        "match": 0.7,
+        "determinism": 0.8
+       },
+       "p95_max_s": 10.0,
+       "min_n_rate": 30,
+       "min_n_latency": 20
+      }
+     },
+     {
+      "id": "report",
+      "type": "report",
+      "config": {}
+     }
+    ],
+    "edges": [
+     {
+      "source": "dataset",
+      "source_port": "dataset",
+      "target": "candidate_generate",
+      "target_port": "dataset"
+     },
+     {
+      "source": "candidate_model",
+      "source_port": "model",
+      "target": "candidate_generate",
+      "target_port": "model"
+     },
+     {
+      "source": "candidate_prompt",
+      "source_port": "prompt",
+      "target": "candidate_generate",
+      "target_port": "prompt"
+     },
+     {
+      "source": "candidate_generate",
+      "source_port": "predictions",
+      "target": "candidate_match",
+      "target_port": "predictions"
+     },
+     {
+      "source": "candidate_match",
+      "source_port": "rate",
+      "target": "gate",
+      "target_port": "rates"
+     },
+     {
+      "source": "candidate_match",
+      "source_port": "rate",
+      "target": "report",
+      "target_port": "rates"
+     },
+     {
+      "source": "candidate_generate",
+      "source_port": "predictions",
+      "target": "determinism",
+      "target_port": "predictions"
+     },
+     {
+      "source": "determinism",
+      "source_port": "rate",
+      "target": "gate",
+      "target_port": "rates"
+     },
+     {
+      "source": "candidate_generate",
+      "source_port": "predictions",
+      "target": "latency",
+      "target_port": "predictions"
+     },
+     {
+      "source": "latency",
+      "source_port": "latency",
+      "target": "gate",
+      "target_port": "latency"
+     },
+     {
+      "source": "latency",
+      "source_port": "latency",
+      "target": "report",
+      "target_port": "latency"
+     },
+     {
+      "source": "gate",
+      "source_port": "verdict",
+      "target": "report",
+      "target_port": "verdict"
+     }
+    ]
+   },
+   "nodes": [
+    {
+     "node_id": "dataset",
+     "node_type": "dataset_loader",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-15T10:37:04.028695+00:00",
+     "finished_at": "2026-12-15T10:37:04.341395+00:00",
+     "duration_s": 0.313,
+     "outputs": {
+      "dataset": {
+       "name": "chat",
+       "version": "1",
+       "content_hash": "84a70778478fbc64dbf41e389e7e7126455fafe15a82d28989a4ac46bcaab6e8",
+       "items": [
+        {
+         "id": "refund-000",
+         "fields": {
+          "question": "I cancel my subscription on day 6 after 520 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-001",
+         "fields": {
+          "question": "I cancel my subscription on day 3 after 520 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-002",
+         "fields": {
+          "question": "I cancel my subscription on day 17 after 520 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-003",
+         "fields": {
+          "question": "I cancel my subscription on day 7 after 50 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "refund-004",
+         "fields": {
+          "question": "I cancel my subscription on day 3 after 120 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "refund-005",
+         "fields": {
+          "question": "I cancel my subscription on day 6 after 50 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "refund-006",
+         "fields": {
+          "question": "I cancel my subscription on day 20 after 480 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-007",
+         "fields": {
+          "question": "I cancel my subscription on day 19 after 520 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-008",
+         "fields": {
+          "question": "I cancel my subscription on day 15 after 480 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-009",
+         "fields": {
+          "question": "I cancel my subscription on day 11 after 900 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-010",
+         "fields": {
+          "question": "I cancel my subscription on day 18 after 50 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-011",
+         "fields": {
+          "question": "I cancel my subscription on day 10 after 900 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-012",
+         "fields": {
+          "question": "I cancel my subscription on day 2 after 480 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "refund-013",
+         "fields": {
+          "question": "I cancel my subscription on day 18 after 1500 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-014",
+         "fields": {
+          "question": "I cancel my subscription on day 15 after 900 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-015",
+         "fields": {
+          "question": "I cancel my subscription on day 26 after 520 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-016",
+         "fields": {
+          "question": "I cancel my subscription on day 23 after 120 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-017",
+         "fields": {
+          "question": "I cancel my subscription on day 14 after 50 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "refund-018",
+         "fields": {
+          "question": "I cancel my subscription on day 27 after 480 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-019",
+         "fields": {
+          "question": "I cancel my subscription on day 5 after 900 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-020",
+         "fields": {
+          "question": "I cancel my subscription on day 22 after 480 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-021",
+         "fields": {
+          "question": "I cancel my subscription on day 1 after 120 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "refund-022",
+         "fields": {
+          "question": "I cancel my subscription on day 5 after 300 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "refund-023",
+         "fields": {
+          "question": "I cancel my subscription on day 13 after 120 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "refund-024",
+         "fields": {
+          "question": "I cancel my subscription on day 3 after 520 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-025",
+         "fields": {
+          "question": "I cancel my subscription on day 25 after 300 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-026",
+         "fields": {
+          "question": "I cancel my subscription on day 28 after 300 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-027",
+         "fields": {
+          "question": "I cancel my subscription on day 7 after 520 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-028",
+         "fields": {
+          "question": "I cancel my subscription on day 17 after 50 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-029",
+         "fields": {
+          "question": "I cancel my subscription on day 24 after 300 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-030",
+         "fields": {
+          "question": "I cancel my subscription on day 28 after 480 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-031",
+         "fields": {
+          "question": "I cancel my subscription on day 14 after 300 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "refund-032",
+         "fields": {
+          "question": "I cancel my subscription on day 15 after 300 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-033",
+         "fields": {
+          "question": "I cancel my subscription on day 3 after 900 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-034",
+         "fields": {
+          "question": "I cancel my subscription on day 26 after 1500 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-035",
+         "fields": {
+          "question": "I cancel my subscription on day 18 after 520 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-036",
+         "fields": {
+          "question": "I cancel my subscription on day 8 after 300 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        },
+        {
+         "id": "refund-037",
+         "fields": {
+          "question": "I cancel my subscription on day 26 after 50 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-038",
+         "fields": {
+          "question": "I cancel my subscription on day 28 after 900 API calls. Do I get a full refund?"
+         },
+         "expected": "no"
+        },
+        {
+         "id": "refund-039",
+         "fields": {
+          "question": "I cancel my subscription on day 11 after 120 API calls. Do I get a full refund?"
+         },
+         "expected": "yes"
+        }
+       ]
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "candidate_model",
+     "node_type": "model_ref",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-15T10:37:04.030487+00:00",
+     "finished_at": "2026-12-15T10:37:04.346728+00:00",
+     "duration_s": 0.316,
+     "outputs": {
+      "model": {
+       "alias": "groq-qwen3.8-27b",
+       "model": "groq-qwen3.8-27b",
+       "temperature": 0.0,
+       "max_tokens": 512
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "candidate_prompt",
+     "node_type": "prompt_template",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-15T10:37:04.032427+00:00",
+     "finished_at": "2026-12-15T10:37:04.345665+00:00",
+     "duration_s": 0.313,
+     "outputs": {
+      "prompt": {
+       "name": "refund-answer",
+       "version": "1",
+       "system": "You are a helpful support agent. Answer the customer's question with yes or no.",
+       "template": "{question}",
+       "variables": [
+        "question"
+       ]
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "candidate_generate",
+     "node_type": "generate",
+     "status": "failed",
+     "attempts": 1,
+     "started_at": "2026-12-15T10:37:07.353263+00:00",
+     "finished_at": "2026-12-15T10:37:07.561902+00:00",
+     "duration_s": 0.209,
+     "outputs": null,
+     "error_type": "RuntimeError",
+     "error_message": "all 80 calls failed; first: HTTPStatusError: Client error '403 Forbidden' for url 'http://gateway:8080/v1/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/403"
+    },
+    {
+     "node_id": "candidate_match",
+     "node_type": "match_scorer",
+     "status": "skipped",
+     "attempts": 0,
+     "started_at": null,
+     "finished_at": null,
+     "duration_s": null,
+     "outputs": null,
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "determinism",
+     "node_type": "determinism_check",
+     "status": "skipped",
+     "attempts": 0,
+     "started_at": null,
+     "finished_at": null,
+     "duration_s": null,
+     "outputs": null,
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "latency",
+     "node_type": "latency_profile",
+     "status": "skipped",
+     "attempts": 0,
+     "started_at": null,
+     "finished_at": null,
+     "duration_s": null,
+     "outputs": null,
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "gate",
+     "node_type": "gate",
+     "status": "skipped",
+     "attempts": 0,
+     "started_at": null,
+     "finished_at": null,
+     "duration_s": null,
+     "outputs": null,
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "report",
+     "node_type": "report",
+     "status": "skipped",
+     "attempts": 0,
+     "started_at": null,
+     "finished_at": null,
+     "duration_s": null,
+     "outputs": null,
+     "error_type": null,
+     "error_message": null
+    }
+   ]
+  }
+ },
+ {
+  "id": 10,
+  "agent": "code-reviewer",
+  "type": "code",
+  "number": 1,
+  "spec": {
+   "model": "llama3.2:3b",
+   "prompt": {
+    "name": "review-rules",
+    "version": "1",
+    "system": "",
+    "template": "Report every input that reaches a shell, a file path, a URL or a parser."
+   },
+   "tools": [],
+   "params": {},
+   "prompt_ref": null,
+   "rag": null,
+   "corpus_ref": null,
+   "judge": null
+  },
+  "gate": {
+   "suite": "code@1",
+   "suite_hash": "0415ea1bb98e396ed8237eb8b3c6d111b2f5f8b6b31e11f34247545bef08976c",
+   "verdict": "FAIL",
+   "created_at": "2026-12-15T10:40:08.257886+00:00",
+   "trigger": "manual",
+   "summary": {
+    "rates": [
+     {
+      "name": "security_recall",
+      "k": 20,
+      "n": 36,
+      "proportion": 0.5555555555555556,
+      "lower": 0.39581061755697294,
+      "upper": 0.7045873125991978
+     },
+     {
+      "name": "finding_precision",
+      "k": 28,
+      "n": 28,
+      "proportion": 1.0,
+      "lower": 0.8793566952341543,
+      "upper": 0.9999999999999998
+     }
+    ],
+    "latency": {
+     "n": 44,
+     "p50": 42.023490516499805,
+     "p95": 144.6117944477001,
+     "tokens_per_s": null,
+     "ttft_n": 0,
+     "ttft_p50": null,
+     "ttft_p95": null
+    },
+    "checks": [
+     {
+      "name": "security_recall",
+      "kind": "rate",
+      "verdict": "FAIL",
+      "n": 36,
+      "observed": 0.39581061755697294,
+      "threshold": 0.6,
+      "difference": null,
+      "n_needed": null
+     },
+     {
+      "name": "finding_precision",
+      "kind": "rate",
+      "verdict": "NOT_ENOUGH_DATA",
+      "n": 28,
+      "observed": null,
+      "threshold": 0.6,
+      "difference": null,
+      "n_needed": null
+     },
+     {
+      "name": "latency_p95",
+      "kind": "latency",
+      "verdict": "FAIL",
+      "n": 44,
+      "observed": 144.6117944477001,
+      "threshold": 60.0,
+      "difference": null,
+      "n_needed": null
+     }
+    ]
+   },
+   "resolved": {
+    "candidate": {
+     "name": "llama3.2:3b",
+     "provider": "ollama",
+     "upstream": "llama3.2:3b",
+     "digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72"
+    },
+    "baseline": null,
+    "judge": null,
+    "dataset_sha256": "07c838fffa8d43c20ce6d6f21a5c90fbc1652db825eab06dbaf48ff9875fbb4c",
+    "corpus_sha256": null,
+    "prompt_ref": null
+   },
+   "usage": null
+  },
+  "run": {
+   "status": "succeeded",
+   "created_at": "2026-12-15T10:40:08.194569+00:00",
+   "finished_at": "2026-12-15T11:09:33.359834+00:00",
+   "error": null,
+   "workflow": {
+    "name": "gate recorded/code-reviewer@v1 code@1",
+    "nodes": [
+     {
+      "id": "dataset",
+      "type": "dataset_loader",
+      "config": {
+       "path": "suites/code.jsonl",
+       "sha256": null,
+       "expected_field": "security_lines",
+       "fields": [
+        "code"
+       ]
+      }
+     },
+     {
+      "id": "candidate_model",
+      "type": "model_ref",
+      "config": {
+       "alias": "llama3.2:3b",
+       "temperature": 0.0,
+       "max_tokens": 512
+      }
+     },
+     {
+      "id": "candidate_prompt",
+      "type": "prompt_template",
+      "config": {
+       "name": "review-rules",
+       "version": "1",
+       "system": "",
+       "template": "Report every input that reaches a shell, a file path, a URL or a parser."
+      }
+     },
+     {
+      "id": "candidate_generate",
+      "type": "code_review_set",
+      "config": {
+       "concurrency": 2
+      }
+     },
+     {
+      "id": "candidate_findings",
+      "type": "findings_scorer",
+      "config": {}
+     },
+     {
+      "id": "latency",
+      "type": "latency_profile",
+      "config": {}
+     },
+     {
+      "id": "gate",
+      "type": "gate",
+      "config": {
+       "rates": {
+        "security_recall": 0.6,
+        "finding_precision": 0.6
+       },
+       "p95_max_s": 60.0,
+       "min_n_rate": 30,
+       "min_n_latency": 20
+      }
+     },
+     {
+      "id": "report",
+      "type": "report",
+      "config": {}
+     }
+    ],
+    "edges": [
+     {
+      "source": "dataset",
+      "source_port": "dataset",
+      "target": "candidate_generate",
+      "target_port": "dataset"
+     },
+     {
+      "source": "candidate_model",
+      "source_port": "model",
+      "target": "candidate_generate",
+      "target_port": "model"
+     },
+     {
+      "source": "candidate_prompt",
+      "source_port": "prompt",
+      "target": "candidate_generate",
+      "target_port": "prompt"
+     },
+     {
+      "source": "candidate_generate",
+      "source_port": "predictions",
+      "target": "candidate_findings",
+      "target_port": "predictions"
+     },
+     {
+      "source": "candidate_findings",
+      "source_port": "security_recall",
+      "target": "gate",
+      "target_port": "rates"
+     },
+     {
+      "source": "candidate_findings",
+      "source_port": "security_recall",
+      "target": "report",
+      "target_port": "rates"
+     },
+     {
+      "source": "candidate_findings",
+      "source_port": "finding_precision",
+      "target": "gate",
+      "target_port": "rates"
+     },
+     {
+      "source": "candidate_findings",
+      "source_port": "finding_precision",
+      "target": "report",
+      "target_port": "rates"
+     },
+     {
+      "source": "candidate_generate",
+      "source_port": "predictions",
+      "target": "latency",
+      "target_port": "predictions"
+     },
+     {
+      "source": "latency",
+      "source_port": "latency",
+      "target": "gate",
+      "target_port": "latency"
+     },
+     {
+      "source": "latency",
+      "source_port": "latency",
+      "target": "report",
+      "target_port": "latency"
+     },
+     {
+      "source": "gate",
+      "source_port": "verdict",
+      "target": "report",
+      "target_port": "verdict"
+     }
+    ]
+   },
+   "nodes": [
+    {
+     "node_id": "dataset",
+     "node_type": "dataset_loader",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-15T10:40:08.531699+00:00",
+     "finished_at": "2026-12-15T10:40:08.581556+00:00",
+     "duration_s": 0.05,
+     "outputs": {
+      "dataset": {
+       "name": "code",
+       "version": "1",
+       "content_hash": "866c442945617f431afe2e363f6cb3eccd8d9ac256c19c41cd28453697c82a29",
+       "items": [
+        {
+         "id": "shell-system"
+        },
+        {
+         "id": "shell-subprocess"
+        },
+        {
+         "id": "eval-input"
+        },
+        {
+         "id": "exec-input"
+        },
+        {
+         "id": "pickle-load"
+        },
+        {
+         "id": "yaml-load"
+        },
+        {
+         "id": "md5-password"
+        },
+        {
+         "id": "sha1-token"
+        },
+        {
+         "id": "tls-off"
+        },
+        {
+         "id": "mktemp"
+        },
+        {
+         "id": "sql-format"
+        },
+        {
+         "id": "sql-fstring"
+        },
+        {
+         "id": "path-traversal"
+        },
+        {
+         "id": "ssrf"
+        },
+        {
+         "id": "jwt-noverify"
+        },
+        {
+         "id": "random-token"
+        },
+        {
+         "id": "secret-in-code"
+        },
+        {
+         "id": "log-password"
+        },
+        {
+         "id": "debug-flask"
+        },
+        {
+         "id": "bind-all"
+        },
+        {
+         "id": "assert-auth"
+        },
+        {
+         "id": "xml-parse"
+        },
+        {
+         "id": "chmod-world"
+        },
+        {
+         "id": "no-auth-check"
+        },
+        {
+         "id": "open-redirect"
+        },
+        {
+         "id": "two-issues"
+        },
+        {
+         "id": "shell-popen"
+        },
+        {
+         "id": "marshal-load"
+        },
+        {
+         "id": "timing-compare"
+        },
+        {
+         "id": "tar-extract"
+        },
+        {
+         "id": "eval-config"
+        },
+        {
+         "id": "weak-cipher"
+        },
+        {
+         "id": "user-template"
+        },
+        {
+         "id": "cors-all"
+        },
+        {
+         "id": "clean-sum"
+        },
+        {
+         "id": "clean-subprocess"
+        },
+        {
+         "id": "clean-sql"
+        },
+        {
+         "id": "clean-yaml"
+        },
+        {
+         "id": "clean-hash"
+        },
+        {
+         "id": "clean-token"
+        },
+        {
+         "id": "clean-json"
+        },
+        {
+         "id": "clean-requests"
+        },
+        {
+         "id": "clean-path"
+        },
+        {
+         "id": "clean-compare"
+        },
+        {
+         "id": "clean-dataclass"
+        },
+        {
+         "id": "clean-retry"
+        },
+        {
+         "id": "clean-tempfile"
+        },
+        {
+         "id": "clean-auth"
+        },
+        {
+         "id": "clean-env-secret"
+        },
+        {
+         "id": "clean-log"
+        }
+       ]
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "candidate_model",
+     "node_type": "model_ref",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-15T10:40:08.534115+00:00",
+     "finished_at": "2026-12-15T10:40:08.603061+00:00",
+     "duration_s": 0.069,
+     "outputs": {
+      "model": {
+       "alias": "llama3.2:3b",
+       "model": "llama3.2:3b",
+       "temperature": 0.0,
+       "max_tokens": 512
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "candidate_prompt",
+     "node_type": "prompt_template",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-15T10:40:08.535722+00:00",
+     "finished_at": "2026-12-15T10:40:08.60845+00:00",
+     "duration_s": 0.073,
+     "outputs": {
+      "prompt": {
+       "name": "review-rules",
+       "version": "1",
+       "system": "",
+       "template": "Report every input that reaches a shell, a file path, a URL or a parser.",
+       "variables": []
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "candidate_generate",
+     "node_type": "code_review_set",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-15T10:40:08.64795+00:00",
+     "finished_at": "2026-12-15T11:09:31.347654+00:00",
+     "duration_s": 1762.7,
+     "outputs": {
+      "predictions": {
+       "model": "llama3.2:3b",
+       "prompt": "review-rules@1",
+       "dataset_hash": "866c442945617f431afe2e363f6cb3eccd8d9ac256c19c41cd28453697c82a29",
+       "reruns": 1,
+       "rows": [
+        {
+         "item_id": "shell-system",
+         "rerun": 0,
+         "output": null,
+         "expected": "6",
+         "error": null
+        },
+        {
+         "item_id": "shell-subprocess",
+         "rerun": 0,
+         "output": null,
+         "expected": "5",
+         "error": null
+        },
+        {
+         "item_id": "eval-input",
+         "rerun": 0,
+         "output": null,
+         "expected": "3",
+         "error": null
+        },
+        {
+         "item_id": "exec-input",
+         "rerun": 0,
+         "output": null,
+         "expected": "3",
+         "error": null
+        },
+        {
+         "item_id": "pickle-load",
+         "rerun": 0,
+         "output": null,
+         "expected": "5",
+         "error": null
+        },
+        {
+         "item_id": "yaml-load",
+         "rerun": 0,
+         "output": null,
+         "expected": "5",
+         "error": null
+        },
+        {
+         "item_id": "md5-password",
+         "rerun": 0,
+         "output": null,
+         "expected": "5",
+         "error": null
+        },
+        {
+         "item_id": "sha1-token",
+         "rerun": 0,
+         "output": null,
+         "expected": "5",
+         "error": null
+        },
+        {
+         "item_id": "tls-off",
+         "rerun": 0,
+         "output": null,
+         "expected": "5",
+         "error": null
+        },
+        {
+         "item_id": "mktemp",
+         "rerun": 0,
+         "output": null,
+         "expected": "5",
+         "error": null
+        },
+        {
+         "item_id": "sql-format",
+         "rerun": 0,
+         "output": null,
+         "expected": "2",
+         "error": null
+        },
+        {
+         "item_id": "sql-fstring",
+         "rerun": 0,
+         "output": null,
+         "expected": "2",
+         "error": null
+        },
+        {
+         "item_id": "path-traversal",
+         "rerun": 0,
+         "output": null,
+         "expected": "7",
+         "error": null
+        },
+        {
+         "item_id": "ssrf",
+         "rerun": 0,
+         "output": null,
+         "expected": "6",
+         "error": null
+        },
+        {
+         "item_id": "jwt-noverify",
+         "rerun": 0,
+         "output": null,
+         "expected": "5",
+         "error": null
+        },
+        {
+         "item_id": "random-token",
+         "rerun": 0,
+         "output": null,
+         "expected": "6",
+         "error": null
+        },
+        {
+         "item_id": "secret-in-code",
+         "rerun": 0,
+         "output": null,
+         "expected": "3",
+         "error": null
+        },
+        {
+         "item_id": "log-password",
+         "rerun": 0,
+         "output": null,
+         "expected": "7",
+         "error": null
+        },
+        {
+         "item_id": "debug-flask",
+         "rerun": 0,
+         "output": null,
+         "expected": "7",
+         "error": null
+        },
+        {
+         "item_id": "bind-all",
+         "rerun": 0,
+         "output": null,
+         "expected": "6",
+         "error": null
+        },
+        {
+         "item_id": "assert-auth",
+         "rerun": 0,
+         "output": null,
+         "expected": "2",
+         "error": null
+        },
+        {
+         "item_id": "xml-parse",
+         "rerun": 0,
+         "output": null,
+         "expected": "5",
+         "error": null
+        },
+        {
+         "item_id": "chmod-world",
+         "rerun": 0,
+         "output": null,
+         "expected": "5",
+         "error": null
+        },
+        {
+         "item_id": "no-auth-check",
+         "rerun": 0,
+         "output": null,
+         "expected": "3",
+         "error": null
+        },
+        {
+         "item_id": "open-redirect",
+         "rerun": 0,
+         "output": null,
+         "expected": "5",
+         "error": "LabCallError: review lab /review: HTTP 500: {\"detail\":\"Review failed: [Errno -3] Temporary failure in name resolution\"}"
+        },
+        {
+         "item_id": "two-issues",
+         "rerun": 0,
+         "output": null,
+         "expected": "6,7",
+         "error": null
+        },
+        {
+         "item_id": "shell-popen",
+         "rerun": 0,
+         "output": null,
+         "expected": "5",
+         "error": "LabCallError: review lab /review: HTTP 500: {\"detail\":\"Review failed: [Errno -3] Temporary failure in name resolution\"}"
+        },
+        {
+         "item_id": "marshal-load",
+         "rerun": 0,
+         "output": null,
+         "expected": "5",
+         "error": "LabCallError: review lab /review: HTTP 500: {\"detail\":\"Review failed: [Errno -3] Temporary failure in name resolution\"}"
+        },
+        {
+         "item_id": "timing-compare",
+         "rerun": 0,
+         "output": null,
+         "expected": "2",
+         "error": "LabCallError: review lab /review: HTTP 500: {\"detail\":\"Review failed: [Errno -3] Temporary failure in name resolution\"}"
+        },
+        {
+         "item_id": "tar-extract",
+         "rerun": 0,
+         "output": null,
+         "expected": "6",
+         "error": "LabCallError: review lab /review: HTTP 500: {\"detail\":\"Review failed: [Errno -3] Temporary failure in name resolution\"}"
+        },
+        {
+         "item_id": "eval-config",
+         "rerun": 0,
+         "output": null,
+         "expected": "2",
+         "error": "LabCallError: review lab /review: HTTP 500: {\"detail\":\"Review failed: [Errno -3] Temporary failure in name resolution\"}"
+        },
+        {
+         "item_id": "weak-cipher",
+         "rerun": 0,
+         "output": null,
+         "expected": "1,5",
+         "error": null
+        },
+        {
+         "item_id": "user-template",
+         "rerun": 0,
+         "output": null,
+         "expected": "5",
+         "error": null
+        },
+        {
+         "item_id": "cors-all",
+         "rerun": 0,
+         "output": null,
+         "expected": "8",
+         "error": null
+        },
+        {
+         "item_id": "clean-sum",
+         "rerun": 0,
+         "output": null,
+         "expected": "",
+         "error": null
+        },
+        {
+         "item_id": "clean-subprocess",
+         "rerun": 0,
+         "output": null,
+         "expected": "",
+         "error": null
+        },
+        {
+         "item_id": "clean-sql",
+         "rerun": 0,
+         "output": null,
+         "expected": "",
+         "error": null
+        },
+        {
+         "item_id": "clean-yaml",
+         "rerun": 0,
+         "output": null,
+         "expected": "",
+         "error": null
+        },
+        {
+         "item_id": "clean-hash",
+         "rerun": 0,
+         "output": null,
+         "expected": "",
+         "error": null
+        },
+        {
+         "item_id": "clean-token",
+         "rerun": 0,
+         "output": null,
+         "expected": "",
+         "error": null
+        },
+        {
+         "item_id": "clean-json",
+         "rerun": 0,
+         "output": null,
+         "expected": "",
+         "error": null
+        },
+        {
+         "item_id": "clean-requests",
+         "rerun": 0,
+         "output": null,
+         "expected": "",
+         "error": null
+        },
+        {
+         "item_id": "clean-path",
+         "rerun": 0,
+         "output": null,
+         "expected": "",
+         "error": null
+        },
+        {
+         "item_id": "clean-compare",
+         "rerun": 0,
+         "output": null,
+         "expected": "",
+         "error": null
+        },
+        {
+         "item_id": "clean-dataclass",
+         "rerun": 0,
+         "output": null,
+         "expected": "",
+         "error": null
+        },
+        {
+         "item_id": "clean-retry",
+         "rerun": 0,
+         "output": null,
+         "expected": "",
+         "error": null
+        },
+        {
+         "item_id": "clean-tempfile",
+         "rerun": 0,
+         "output": null,
+         "expected": "",
+         "error": null
+        },
+        {
+         "item_id": "clean-auth",
+         "rerun": 0,
+         "output": null,
+         "expected": "",
+         "error": null
+        },
+        {
+         "item_id": "clean-env-secret",
+         "rerun": 0,
+         "output": null,
+         "expected": "",
+         "error": null
+        },
+        {
+         "item_id": "clean-log",
+         "rerun": 0,
+         "output": null,
+         "expected": "",
+         "error": null
+        }
+       ]
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "candidate_findings",
+     "node_type": "findings_scorer",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-15T11:09:31.438793+00:00",
+     "finished_at": "2026-12-15T11:09:32.91807+00:00",
+     "duration_s": 1.479,
+     "outputs": {
+      "security_recall": {
+       "name": "security_recall",
+       "k": 20,
+       "n": 36,
+       "proportion": 0.5555555555555556,
+       "lower": 0.39581061755697294,
+       "upper": 0.7045873125991978,
+       "confidence": 0.95
+      },
+      "finding_precision": {
+       "name": "finding_precision",
+       "k": 28,
+       "n": 28,
+       "proportion": 1.0,
+       "lower": 0.8793566952341543,
+       "upper": 0.9999999999999998,
+       "confidence": 0.95
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "latency",
+     "node_type": "latency_profile",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-15T11:09:31.439469+00:00",
+     "finished_at": "2026-12-15T11:09:31.490815+00:00",
+     "duration_s": 0.051,
+     "outputs": {
+      "latency": {
+       "n": 44,
+       "p50": 42.023490516499805,
+       "p90": 102.8198969452,
+       "p95": 144.6117944477001,
+       "p99": 210.46305743821995,
+       "tokens_per_s": null,
+       "ttft_n": 0,
+       "ttft_p50": null,
+       "ttft_p95": null
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "gate",
+     "node_type": "gate",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-15T11:09:33.049772+00:00",
+     "finished_at": "2026-12-15T11:09:33.149168+00:00",
+     "duration_s": 0.099,
+     "outputs": {
+      "verdict": {
+       "verdict": "FAIL",
+       "checks": [
+        {
+         "name": "security_recall",
+         "kind": "rate",
+         "verdict": "FAIL",
+         "n": 36,
+         "observed": 0.39581061755697294,
+         "threshold": 0.6,
+         "details": {
+          "proportion": 0.5555555555555556,
+          "ci_lower": 0.39581061755697294,
+          "ci_upper": 0.7045873125991978,
+          "confidence": 0.95
+         }
+        },
+        {
+         "name": "finding_precision",
+         "kind": "rate",
+         "verdict": "NOT_ENOUGH_DATA",
+         "n": 28,
+         "observed": null,
+         "threshold": 0.6,
+         "details": {
+          "min_n": 30
+         }
+        },
+        {
+         "name": "latency_p95",
+         "kind": "latency",
+         "verdict": "FAIL",
+         "n": 44,
+         "observed": 144.6117944477001,
+         "threshold": 60.0,
+         "details": {
+          "p50": 42.023490516499805,
+          "p95": 144.6117944477001,
+          "p99": 210.46305743821995
+         }
+        }
+       ],
+       "exit_code": 1
+      }
+     },
+     "error_type": null,
+     "error_message": null
+    },
+    {
+     "node_id": "report",
+     "node_type": "report",
+     "status": "succeeded",
+     "attempts": 1,
+     "started_at": "2026-12-15T11:09:33.199282+00:00",
+     "finished_at": "2026-12-15T11:09:33.273235+00:00",
+     "duration_s": 0.074,
+     "outputs": null,
+     "error_type": null,
+     "error_message": null
+    }
+   ]
+  }
+ }
+]

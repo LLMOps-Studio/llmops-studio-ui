@@ -1,8 +1,10 @@
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import { cn } from '../lib/utils';
 import { portColor, type StudioNode } from './model';
-import { NodeStory } from './NodeStory';
+import { NODE_WIDTH, nodeHeight, portTop } from './nodeSize';
 import { nodeTag } from './nodeTag';
+import { nodeValue } from './nodeValue';
+import { NodePicture } from './NodePicture';
 import { t } from '../i18n';
 
 const STATUS: Record<string, string> = {
@@ -13,32 +15,33 @@ const STATUS: Record<string, string> = {
   pending: 'bg-line-strong',
 };
 
-const PORT_ROW_PX = 22;
-const PORTS_TOP_PX = 104;
-
-/** A node on the canvas: category, title, status and typed ports. */
-export function StudioNodeCard({ id, data, selected }: NodeProps<StudioNode>) {
-  const { spec, status, issues } = data;
-  const rows = Math.max(spec.inputs.length, spec.outputs.length);
+/** A node on the canvas: what it does as a picture, its main setting and its ports. */
+export function StudioNodeCard({ data, selected }: NodeProps<StudioNode>) {
+  const { spec, config, status, issues, unused, result } = data;
+  const tag = nodeTag(spec.category);
   return (
     <div
       className={cn(
-        'group/node w-60 rounded-xl border bg-pop text-left shadow-[0_6px_16px_rgba(2,6,23,.25)] transition-colors',
-        issues.length ? 'border-fail-bar' : selected ? 'border-primary-500' : 'border-line-strong',
+        'eb-art-host rounded-xl border bg-pop text-left shadow-[0_6px_16px_rgba(2,6,23,.3)] transition-colors',
+        (selected || status === 'running') && 'eb-art-play',
+        issues.length ? 'border-fail-bar' : selected || status === 'running' ? 'border-primary-500' : 'border-line-strong',
       )}
-      style={{ minHeight: PORTS_TOP_PX + rows * PORT_ROW_PX + 8 }}
+      style={{ width: NODE_WIDTH, height: nodeHeight(spec) }}
     >
-      <div className="flex items-center justify-between px-3 pt-2.5">
-        <span className="flex items-center gap-1.5 text-[11px] font-bold tracking-wide uppercase" style={{ color: nodeTag(spec.category).colour }}>
-          <span aria-hidden className="size-2 rounded-full" style={{ background: nodeTag(spec.category).colour }} />
-          {nodeTag(spec.category).label}
+      <div className="flex flex-col gap-[3px] px-3 pt-2.5">
+        <span className="flex items-center gap-1.5 text-[11px] leading-[14px] font-bold tracking-[.04em] uppercase" style={{ color: tag.colour }}>
+          <span aria-hidden className="size-[7px] rounded-full" style={{ background: tag.colour }} />
+          {tag.label}
+          {status && <span role="img" title={status} aria-label={t('status {0}', status)} className={cn('ml-auto size-2 rounded-full', STATUS[status] ?? 'bg-line-strong')} />}
         </span>
-        {status && <span title={status} aria-label={t('status {0}', status)} className={cn('size-2 rounded-full', STATUS[status] ?? 'bg-line-strong')} />}
-      </div>
-      <div className="px-3 pt-1.5">
-        <p className="truncate text-[13px] font-semibold text-strong">{spec.title}</p>
-        <p className="truncate font-mono text-[10px] text-ink-muted">{id}</p>
-        <NodeStory type={spec.type} colour={nodeTag(spec.category).colour} className="mt-1.5 h-6" />
+        <span className="flex justify-between gap-1.5 text-[13px] leading-[18px] font-semibold text-strong">
+          <span className="truncate" title={spec.title}>
+            {spec.title}
+          </span>
+          {unused && <span className="shrink-0 text-[11px] text-link">{t('not used')}</span>}
+        </span>
+        <NodePicture type={spec.type} className="my-0.5" />
+        <span className={cn('truncate font-mono text-[11px] leading-[15px]', result ? (result === 'FAIL' ? 'text-fail' : 'text-pass') : 'text-ink-muted')}>{result ?? nodeValue(spec.type, config)}</span>
       </div>
       {spec.inputs.map((port, index) => (
         <PortHandle key={`in-${port.name}`} kind="target" name={port.name} type={port.type} index={index} />
@@ -51,7 +54,6 @@ export function StudioNodeCard({ id, data, selected }: NodeProps<StudioNode>) {
 }
 
 function PortHandle({ kind, name, type, index }: { kind: 'source' | 'target'; name: string; type: string; index: number }) {
-  const top = PORTS_TOP_PX + index * PORT_ROW_PX;
   const left = kind === 'target';
   return (
     <>
@@ -59,13 +61,10 @@ function PortHandle({ kind, name, type, index }: { kind: 'source' | 'target'; na
         type={kind}
         id={name}
         position={left ? Position.Left : Position.Right}
-        style={{ top: top + 7, background: portColor(type), width: 10, height: 10, border: '2px solid var(--eb-pop)' }}
+        style={{ top: portTop(index), background: portColor(type), width: 12, height: 12, border: '2px solid var(--eb-pop)' }}
         title={`${name}: ${type}`}
       />
-      <span
-        className={cn('pointer-events-none absolute font-mono text-[10px] text-ink-soft', left ? 'left-3' : 'right-3')}
-        style={{ top }}
-      >
+      <span className={cn('pointer-events-none absolute max-w-[78px] truncate font-mono text-[11px] leading-4 text-ink-soft', left ? 'left-3.5' : 'right-3.5')} style={{ top: portTop(index) - 8 }}>
         {name}
       </span>
     </>

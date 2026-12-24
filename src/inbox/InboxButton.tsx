@@ -13,11 +13,12 @@ export function InboxButton() {
       to="/inbox"
       aria-label={label}
       title={label}
-      className={({ isActive }) => cn('relative grid size-8 shrink-0 place-items-center rounded-lg border transition-colors hover:bg-raised', isActive ? 'border-primary-500 text-link' : 'border-line-strong text-ink')}
+      className={({ isActive }) => cn('flex h-9 shrink-0 items-center gap-2 rounded-[10px] border px-2.5 text-[13px] transition-colors sm:px-3 hover:bg-raised', isActive ? 'border-primary-500 text-link' : 'border-line-strong text-ink')}
     >
-      <InboxIcon aria-hidden className="size-4" />
+      <InboxIcon aria-hidden className="size-4 sm:hidden" />
+      <span className="hidden sm:inline">{t('Inbox')}</span>
       {count > 0 && (
-        <span aria-hidden className="absolute -top-1.5 -right-1.5 grid min-w-4 place-items-center rounded-full bg-primary-500 px-1 text-[10px] leading-4 font-bold text-[#1e1b4b]">
+        <span aria-hidden className="grid min-w-[18px] place-items-center rounded-full bg-primary-500 px-1 text-[11px] leading-[18px] font-bold text-[#1e1b4b]">
           {count > 99 ? '99+' : count}
         </span>
       )}

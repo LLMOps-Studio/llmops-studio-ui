@@ -19,6 +19,35 @@ export class SchemaDefaults {
     return { ...(root.$defs?.[name] ?? {}), ...field, $ref: undefined };
   }
 
+  static isEmpty(value: unknown): boolean {
+    if (value === undefined || value === null || value === '') return true;
+    return typeof value === 'object' && Object.keys(value).length === 0;
+  }
+
+  /** A small value that fits the schema, to start from when a field has no default. */
+  static example(field: JsonSchema, root: JsonSchema): unknown {
+    const { schema } = SchemaDefaults.unwrap(field, root);
+    if (schema.default !== undefined && schema.default !== null) return structuredClone(schema.default);
+    if (schema.enum) return schema.enum[0];
+    switch (schema.type) {
+      case 'array':
+        return [SchemaDefaults.example(schema.items ?? {}, root)];
+      case 'object': {
+        const known = Object.entries(schema.properties ?? {});
+        if (known.length) return Object.fromEntries(known.map(([name, inner]) => [name, SchemaDefaults.example(inner, root)]));
+        if (typeof schema.additionalProperties === 'object') return { match: SchemaDefaults.example(schema.additionalProperties, root) };
+        return { type: 'object', required: ['answer'], properties: { answer: { type: 'string' } } };
+      }
+      case 'integer':
+      case 'number':
+        return schema.minimum ?? 0.7;
+      case 'boolean':
+        return false;
+      default:
+        return '';
+    }
+  }
+
   /** `X | None` in Pydantic: the X part, and whether null is allowed. */
   static unwrap(field: JsonSchema, root: JsonSchema): { schema: JsonSchema; nullable: boolean } {
     const options = field.anyOf;

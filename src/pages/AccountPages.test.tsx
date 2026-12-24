@@ -150,7 +150,7 @@ describe('gates', () => {
   it('asks the server for the filtered page', async () => {
     const fetch = stub(LEAD).on('GET', '/api/v1/gates', 200, [FAILED_GATE]);
     fetch.install();
-    renderRoutes(routes, '/gates');
+    renderRoutes(routes, '/gates?view=time');
 
     await userEvent.click(await screen.findByRole('button', { name: 'FAIL' }));
     await userEvent.type(screen.getByLabelText('Find an agent'), 'tri');

@@ -224,7 +224,7 @@ test.describe('stage 4: nightly check, queue and quota', () => {
     await session.signIn('ayse', DEMO_PASSWORD);
     await session.chooseProject(HR);
 
-    await page.goto('/gates?tab=nightly');
+    await page.goto('/checks');
     await expect(page.getByRole('tab', { name: 'Nightly' })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByText('Affected versions')).toBeVisible();
     await expect(page.getByText(`Check #${nights[0].id}`)).toBeVisible();

@@ -1,12 +1,11 @@
-import { MarkerType } from '@xyflow/react';
 import YAML from 'yaml';
 import type { NodeDescription, Workflow } from '../api/types';
+import { nodeHeight } from './nodeSize';
 import { SchemaDefaults } from './SchemaDefaults';
 import { portColor, type StudioEdge, type StudioNode } from './model';
 
-const COLUMN_PX = 300;
-const ROW_PX = 210;
-const GAP_PX = 36;
+const COLUMN_PX = 262;
+const GAP_PX = 16;
 
 /**
  * Converts between the canvas (React Flow nodes and edges) and the
@@ -47,7 +46,7 @@ export class WorkflowGraph {
       return {
         id: node.id,
         type: 'studio',
-        position: { x: column * COLUMN_PX, y: row * ROW_PX },
+        position: { x: column * COLUMN_PX, y: row * (nodeHeight(this.spec(node.type)!) + GAP_PX) },
         data: { spec: this.spec(node.type)!, config: node.config ?? {}, issues: [] },
       };
     });
@@ -70,9 +69,10 @@ export class WorkflowGraph {
         return above.length ? above.reduce((sum, value) => sum + value, 0) / above.length : node.position.y;
       };
       const inColumn = nodes.filter((node) => depth.get(node.id) === column).sort((a, b) => wanted(a) - wanted(b));
-      let y = 0;
+      // Every column has its middle on one line.
+      let y = -(inColumn.reduce((sum, node) => sum + nodeHeight(node.data.spec) + GAP_PX, 0) - GAP_PX) / 2;
       for (const node of inColumn) {
-        const height = node.measured?.height ?? ROW_PX - GAP_PX;
+        const height = nodeHeight(node.data.spec);
         placed.set(node.id, { x: column * COLUMN_PX, y });
         middle.set(node.id, y + height / 2);
         y += height + GAP_PX;
@@ -104,8 +104,7 @@ export class WorkflowGraph {
       target,
       targetHandle: targetPort,
       data: { portType },
-      style: { stroke: color, strokeWidth: 1.5 },
-      markerEnd: { type: MarkerType.ArrowClosed, color },
+      style: { stroke: color, strokeWidth: 2 },
     };
   }
 

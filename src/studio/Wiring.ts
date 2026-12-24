@@ -14,6 +14,8 @@ export interface Link {
 export interface Refusal {
   reason: string;
   bridge?: NodeDescription;
+  /** The input has a line already; a new one can take its place. */
+  replaces?: boolean;
   link: Link;
 }
 
@@ -48,7 +50,7 @@ export class Wiring {
     }
     if (this.reaches(link.target, link.source)) return { reason: t('This makes a loop. A workflow goes from left to right only.'), link };
     if (!input.multiple && this.edges.some((edge) => edge.target === link.target && edge.targetHandle === link.targetPort)) {
-      return { reason: t('“{0}” takes one line only. Delete the old line first.', link.targetPort), link };
+      return { reason: t('“{0}” takes one line only.', link.targetPort), replaces: true, link };
     }
     return null;
   }
@@ -103,6 +105,22 @@ export class Wiring {
     );
   }
 
+  /** The clear lines that are missing: an input with one possible source, or one that takes them all. */
+  suggestions(): StudioEdge[] {
+    const found: Link[] = [];
+    for (const target of this.nodes) {
+      const { inputs } = target.data.spec;
+      for (const input of inputs) {
+        if (inputs.filter((port) => port.type === input.type).length > 1) continue;
+        const offers = this.nodes
+          .flatMap((source) => source.data.spec.outputs.filter((port) => port.type === input.type).map((port): Link => ({ source: source.id, sourcePort: port.name, target: target.id, targetPort: input.name })))
+          .filter((link) => this.refuse(link) === null && !this.edges.some((edge) => edge.source === link.source && edge.sourceHandle === link.sourcePort && edge.target === link.target && edge.targetHandle === link.targetPort));
+        if (offers.length === 1 || input.multiple) found.push(...offers);
+      }
+    }
+    return found.map((link) => this.graph.edge(link.source, link.sourcePort, link.target, link.targetPort, this.graph.outputType(this.spec(link.source)!.type, link.sourcePort)));
+  }
+
   /** The node that waits for a next step: the last one with a free output. */
   waiting(): StudioNode | undefined {
     const free = this.nodes.filter((node) => node.data.spec.outputs.length > 0 && !this.edges.some((edge) => edge.source === node.id));
@@ -146,6 +164,20 @@ export class Wiring {
       const source = link.source === added.id ? added.data.spec : this.spec(link.source);
       return this.graph.edge(link.source, link.sourcePort, link.target, link.targetPort, source ? this.graph.outputType(source.type, link.sourcePort) : '');
     });
+  }
+
+  /** Lines from a new node to the inputs of the canvas that wait for it. */
+  feed(added: StudioNode): StudioEdge[] {
+    const all = new Wiring(this.graph, this.specs, [...this.nodes, added], this.edges);
+    return all
+      .links(added)
+      .filter((link) => {
+        const inputs = this.spec(link.target)!.inputs;
+        const input = inputs.find((port) => port.name === link.targetPort)!;
+        // Old and new scores: the user decides. Rows that a check has already stay.
+        return inputs.filter((port) => port.type === input.type).length === 1;
+      })
+      .map((link) => this.graph.edge(link.source, link.sourcePort, link.target, link.targetPort, this.graph.outputType(added.data.spec.type, link.sourcePort)));
   }
 
   /** The lines of the canvas with new ones; a new line takes the place of the old one on a single input. */
