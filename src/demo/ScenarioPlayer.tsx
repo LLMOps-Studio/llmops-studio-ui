@@ -174,7 +174,7 @@ export function ScenarioPlayer({ onClose, first }: { onClose: () => void; first?
                       skip.current = true;
                     }}
                   >
-                    <SkipForward aria-hidden className="size-4" /> {t('Next')}
+                    <SkipForward aria-hidden className="size-4" /> {t('Skip')}
                   </Button>
                 </>
               )}

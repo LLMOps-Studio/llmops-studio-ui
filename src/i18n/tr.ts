@@ -1628,4 +1628,8 @@ export const TR: Record<string, string> = {
   "NO DECISION YET": "HENÜZ KARAR YOK",
   "You get scores, but no decision.": "Puan var ama karar yok.",
   "A gate compares each score with its limit.": "Gate her puanı sınırıyla karşılaştırır.",
+  "{0} min {1} s": "{0} dk {1} sn",
+  "{0} min": "{0} dk",
+  "{0} s": "{0} sn",
+  "Skip": "Geç",
 };
