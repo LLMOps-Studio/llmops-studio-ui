@@ -11,7 +11,7 @@ import { StageForm } from '../agent/StageForm';
 import { StateLine } from '../agent/StateLine';
 import { VersionList } from '../agent/VersionList';
 import { VersionPicker } from '../agent/VersionPicker';
-import { useAgent, useVersionGates, useVersions } from '../api/queries';
+import { useAgent, useAgentDatasets, useNotes, useVersionGates, useVersions } from '../api/queries';
 import type { Agent, Stage } from '../api/types';
 import { useAccess } from '../auth/session';
 import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, Spinner, Tabs, type TabItem } from '../components/ui';
@@ -38,6 +38,9 @@ export function AgentDetailPage() {
   const list = [...(versions.data ?? [])].sort((a, b) => b.number - a.number);
   const selected = list.find((version) => version.number === Number(params.get('v'))) ?? list[0];
   const gates = useVersionGates(project, agent, selected?.number ?? null);
+  const datasets = useAgentDatasets(project, agent);
+  const agentNotes = useNotes(project, 'agent', agent);
+  const versionNotes = useNotes(project, 'version', `${agent}@${selected?.number ?? 0}`);
   const [adding, setAdding] = useState(false);
   const [editSettings, setEditSettings] = useState(false);
 
@@ -96,9 +99,9 @@ export function AgentDetailPage() {
     { value: 'overview', label: t('Overview') },
     { value: 'versions', label: t('Versions'), count: list.length },
     { value: 'gates', label: t('Gates'), count: gates.data?.length },
-    { value: 'datasets', label: t('Datasets') },
+    { value: 'datasets', label: t('Datasets'), count: datasets.data?.versions.length },
     { value: 'settings', label: t('Settings') },
-    { value: 'comments', label: t('Comments') },
+    { value: 'comments', label: t('Comments'), count: agentNotes.data && versionNotes.data ? agentNotes.data.length + versionNotes.data.length : undefined },
   ];
   return (
     <Page>

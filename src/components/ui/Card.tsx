@@ -10,7 +10,7 @@ export function CardHeader({ title, note, actions }: { title: ReactNode; note?: 
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-[18px] py-[13px]">
       <h2 className="text-sm font-semibold text-strong">{title}</h2>
-      {note && <span className="text-xs text-ink-muted">{note}</span>}
+      {note && <span className={cn('text-xs text-ink-muted', actions !== undefined && 'mr-auto')}>{note}</span>}
       {actions}
     </div>
   );

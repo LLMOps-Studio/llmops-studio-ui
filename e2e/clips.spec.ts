@@ -271,7 +271,7 @@ test.describe('promo clips', () => {
     expect(created.ok(), await created.text()).toBeTruthy();
 
     await page.goto(`/datasets?tab=imports&project=${project}`);
-    await expect(page.getByRole('heading', { level: 1, name: 'Datasets' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'From production' })).toBeVisible();
     await act.select(page.getByLabel('Format'), 'langfuse');
     await act.point(page.getByLabel('Trace file'));
     await page.getByLabel('Trace file').setInputFiles({ name: 'langfuse-traces.json', mimeType: 'application/json', buffer: readFileSync(TRACES) });

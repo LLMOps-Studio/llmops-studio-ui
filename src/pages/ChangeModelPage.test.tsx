@@ -53,7 +53,7 @@ describe('change the model', () => {
     const choice = await screen.findByRole('radiogroup', { name: 'New model' });
     const options = await within(choice).findAllByRole('radio');
     // The model of the live version is not offered; the local one comes first.
-    expect(options.map((option) => option.textContent)).toEqual([expect.stringContaining('qwen2.5:7b'), expect.stringContaining('groq-fast')]);
+    expect(options.map((option) => option.getAttribute('aria-label'))).toEqual([expect.stringContaining('qwen2.5:7b'), expect.stringContaining('groq-fast')]);
     await userEvent.click(options[1]);
     await userEvent.click(screen.getByRole('button', { name: /Copy and run the gate/ }));
 

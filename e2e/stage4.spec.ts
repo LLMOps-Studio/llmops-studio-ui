@@ -225,8 +225,8 @@ test.describe('stage 4: nightly check, queue and quota', () => {
     await session.chooseProject(HR);
 
     await page.goto('/checks');
-    await expect(page.getByRole('tab', { name: 'Nightly' })).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByText('Affected versions')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Nightly checks' })).toBeVisible();
+    await expect(page.getByText('Next check')).toBeVisible();
     await expect(page.getByText(`Check #${nights[0].id}`)).toBeVisible();
 
     // The check before the last: the one that ran HR for the new corpus.
@@ -236,7 +236,7 @@ test.describe('stage 4: nightly check, queue and quota', () => {
     await expect(row).toContainText('corpus_sha256');
     await row.getByRole('link').click();
     await expect(page.getByText('Changed inputs')).toBeVisible();
-    await expect(page.getByText(/^nightly · /)).toBeVisible();
+    await expect(page.getByText(/^started gate #\d+ \(nightly\)$/)).toBeVisible();
   });
 
   test('queue: the queue lists only waiting runs, each with its place', async () => {

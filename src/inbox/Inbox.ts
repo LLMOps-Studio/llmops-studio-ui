@@ -37,7 +37,7 @@ export class Inbox {
     }
     for (const lab of system.labs ?? []) {
       if (lab.installed && !lab.healthy) {
-        items.push({ key: `lab-${lab.name}`, kind: 'system', title: t('The {0} lab does not answer', lab.name), detail: t('Workflows and gates that use it end with an error.'), to: '/labs', action: t('Look'), state: t('DOWN') });
+        items.push({ key: `lab-${lab.name}`, kind: 'system', title: t('The {0} lab does not answer', lab.name), detail: t('Workflows and gates that use it end with an error.'), to: '/operate/labs', action: t('Look'), state: t('DOWN') });
       }
     }
     return items;

@@ -36,6 +36,7 @@ export const router = createBrowserRouter(
         { path: 'runs/compare', lazy: async () => ({ Component: (await import('../pages/RunComparePage')).RunComparePage }) },
         { path: 'studio', lazy: async () => ({ Component: (await import('../pages/StudioPage')).StudioPage }) },
         { path: 'labs', lazy: async () => ({ Component: (await import('../pages/LabsPage')).LabsPage }) },
+        { path: 'operate/labs', lazy: async () => ({ Component: (await import('../pages/LabStatusPage')).LabStatusPage }) },
         { path: 'labs/:lab', lazy: async () => ({ Component: (await import('../pages/LabPage')).LabPage }) },
         { path: 'access', lazy: async () => ({ Component: (await import('../pages/AccessPage')).AccessPage }) },
         { path: 'teams', lazy: async () => ({ Component: (await import('../pages/TeamsPage')).TeamsPage }) },

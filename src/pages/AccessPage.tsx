@@ -5,9 +5,10 @@ import { api } from '../api/client';
 import { keys, useProjects } from '../api/queries';
 import type { ApiKey, ApiKeyCreated, ProjectRole } from '../api/types';
 import { useAccess } from '../auth/session';
-import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, PageHeader, SelectField, Spinner, Tag, TextField, useToast } from '../components/ui';
+import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, PageHeader, SelectField, Spinner, Table, Td, TextField, Th, useToast } from '../components/ui';
 import { cn } from '../lib/utils';
 import { Page } from '../layout/AppShell';
+import { OperateTabs } from '../layout/AreaTabs';
 import { formatDate } from '../lib/format';
 import { t } from '../i18n';
 import { MyPassword, UsersCard } from './UsersCard';
@@ -16,17 +17,16 @@ export function AccessPage() {
   const access = useAccess();
   return (
     <Page>
-      <PageHeader title={t('Access')} description={t('API keys for CI and scripts. A key has the access of its user, or works in one project only with at most a role you choose.')} />
-      <div className="flex flex-col gap-5">
-        <ApiKeys />
-        <MyPassword />
-        {access?.canAdmin('user.manage') && (
-          <>
-            <UsersCard />
-            <CreateUser />
-          </>
-        )}
-      </div>
+      <PageHeader crumb={t('Operate')} title={t('People')} />
+      <OperateTabs />
+      {access?.canAdmin('user.manage') && (
+        <>
+          <UsersCard />
+          <CreateUser />
+        </>
+      )}
+      <ApiKeys />
+      <MyPassword />
     </Page>
   );
 }
@@ -82,17 +82,19 @@ function ApiKeys() {
   };
 
   return (
-    <section aria-label={t('API keys')} className="flex flex-col gap-2.5">
-      <div className="flex items-center gap-2.5">
-        <h2 className="text-[15px] font-semibold text-strong">{t('API keys')}</h2>
-        <span className="flex-1" />
-        <Button variant="primary" size="sm" className="min-h-9" aria-expanded={adding} onClick={() => setAdding(!adding)}>
-          {t('New key')}
-        </Button>
-      </div>
+    <Card aria-label={t('API keys')} className="overflow-hidden">
+      <CardHeader
+        title={t('API keys')}
+        note={t('for CI and scripts, with your access or less')}
+        actions={
+          <Button size="sm" aria-expanded={adding} onClick={() => setAdding(!adding)}>
+            {t('New key')}
+          </Button>
+        }
+      />
       {adding && (
-        <Card className="eb-pop">
-          <form onSubmit={submit} className="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-[1fr_10rem_12rem_12rem_auto] xl:items-start">
+        <div className="eb-pop border-t border-line">
+          <form onSubmit={submit} className="grid gap-4 px-[18px] py-4 sm:grid-cols-2 xl:grid-cols-[1fr_10rem_12rem_12rem_auto] xl:items-start">
             <TextField label={t('Name')} required placeholder={t('github-actions')} value={name} onChange={(e) => setName(e.target.value)} />
             <TextField label={t('Expires in days')} type="number" min={1} max={365} hint={t('1 to 365. Empty: no expiry.')} value={days} onChange={(e) => setDays(e.target.value)} />
             <SelectField label={t('Project')} value={project} onChange={(e) => setProject(e.target.value)} hint={t('A CI key: one project only.')}>
@@ -121,10 +123,10 @@ function ApiKeys() {
               <ErrorState error={create.error} />
             </div>
           )}
-        </Card>
+        </div>
       )}
       {created && (
-        <div role="status" className="eb-pop rounded-[14px] border border-pass-bar/40 bg-pass-bg/40 p-4 text-sm">
+        <div role="status" className="eb-pop border-t border-line bg-pass-bg/40 px-[18px] py-3.5 text-sm">
           <p className="text-pass">{t('Copy the key now. The server keeps only its hash, so it does not show the key again.')}</p>
           <div className="mt-2 flex items-center gap-2">
             <Mono className="flex-1 break-all text-ink">{created.key}</Mono>
@@ -139,35 +141,45 @@ function ApiKeys() {
       ) : list.isPending ? (
         <Spinner />
       ) : list.data.length === 0 ? (
-        <Card>
-          <EmptyState title={t('No API keys.')} />
-        </Card>
+        <EmptyState title={t('No API keys.')} />
       ) : (
-        <ul aria-label={t('Your API keys')} className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">
-          {list.data.map((key) => (
-            <li key={key.prefix} className={cn('eb-enter flex flex-col gap-2 rounded-[14px] border border-line bg-surface p-4 backdrop-blur-sm', key.revoked_at && 'opacity-60')}>
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold text-strong">{key.name}</span>
-                <span className="flex-1" />
-                <Tag>{key.role ?? (key.project ? t('my role') : t('like me'))}</Tag>
-              </div>
-              <Mono className="text-xs text-ink-muted">{key.prefix}…</Mono>
-              <span className="text-xs text-ink-muted">
-                {key.project ?? t('every project')} {t('· created')} {formatDate(key.created_at)} {t('· last used')} {key.last_used_at ? formatDate(key.last_used_at) : t('never')}
-              </span>
-              <div className="mt-auto flex items-center justify-between pt-1 text-xs text-ink-muted">
-                <span>{key.revoked_at ? t('revoked') : key.expires_at ? t('expires {0}', formatDate(key.expires_at)) : t('no expiry')}</span>
-                {!key.revoked_at && (
-                  <Button size="sm" variant="ghost" onClick={() => revoke.mutate(key.prefix)} aria-label={t('Revoke {0}', key.name)}>
-                    {t('Revoke')}
-                  </Button>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
+        <Table aria-label={t('Your API keys')}>
+          <thead>
+            <tr>
+              <Th>{t('Name')}</Th>
+              <Th>{t('Role')}</Th>
+              <Th>{t('Project')}</Th>
+              <Th>{t('Last used')}</Th>
+              <Th>{t('Ends')}</Th>
+              <Th>
+                <span className="sr-only">{t('Actions')}</span>
+              </Th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.data.map((key) => (
+              <tr key={key.prefix} className={cn(key.revoked_at && 'opacity-60')}>
+                <Td title={t('created {0}', formatDate(key.created_at))}>
+                  <span className="block font-semibold text-strong">{key.name}</span>
+                  <Mono className="text-xs text-ink-muted">{key.prefix}…</Mono>
+                </Td>
+                <Td>{key.role ?? (key.project ? t('my role') : t('like me'))}</Td>
+                <Td>{key.project ?? t('every project')}</Td>
+                <Td className="whitespace-nowrap">{key.last_used_at ? formatDate(key.last_used_at) : t('never')}</Td>
+                <Td className="whitespace-nowrap">{key.revoked_at ? t('revoked') : key.expires_at ? formatDate(key.expires_at) : t('no expiry')}</Td>
+                <Td className="text-right">
+                  {!key.revoked_at && (
+                    <Button size="sm" onClick={() => revoke.mutate(key.prefix)} aria-label={t('Revoke {0}', key.name)}>
+                      {t('Revoke')}
+                    </Button>
+                  )}
+                </Td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -197,7 +209,7 @@ function CreateUser() {
   return (
     <Card>
       <CardHeader title={t('New user')} />
-      <form onSubmit={submit} className="grid gap-4 p-4 sm:grid-cols-3 sm:items-start">
+      <form onSubmit={submit} className="grid gap-4 px-[18px] pb-4 sm:grid-cols-3 sm:items-start">
         <TextField label={t('Username')} required value={username} onChange={(e) => setUsername(e.target.value)} />
         <TextField label={t('Display name')} value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
         <TextField

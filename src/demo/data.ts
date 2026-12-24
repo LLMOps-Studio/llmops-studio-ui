@@ -36,6 +36,7 @@ import type {
   Version,
   Workflow,
 } from '../api/types';
+import { SampleRun } from './SampleRun';
 import catalog from './catalog.json';
 
 /** Sample records of the demo. Times are relative to now, so the pages look fresh. */
@@ -434,9 +435,19 @@ export class DemoData {
     { id: 'f2d6b8a0-7e3c-4a1f-9b5d-0c8e2a4f6d13', workflow_name: 'refund-gate', workflow_id: 1, workflow_version: 'v1', project: 'support', status: 'succeeded', created_at: DemoData.ago(49), finished_at: DemoData.ago(48.95) },
   ];
 
+  /** The run of a sample gate: its graph and its figures. */
+  private static gateRun(id: string): Run | undefined {
+    const gate = DemoData.gates.find((item) => item.run_id === id);
+    if (!gate) return undefined;
+    const [agent, number] = gate.version.split('/')[1].split('@v');
+    const suite = DemoData.suite(gate.suite.split('@')[0])?.suite;
+    return suite && SampleRun.ofGate(gate, DemoData.versions[agent][Number(number) - 1], suite);
+  }
+
   static run(id: string): Run | undefined {
     const summary = DemoData.runs.find((run) => run.id === id);
-    if (!summary) return undefined;
+    if (!summary) return DemoData.gateRun(id);
+    const gate = summary.workflow_id === 1 && summary.status === 'succeeded' ? DemoData.gateOf('refund-bot', 2)[0] : undefined;
     const workflow = summary.workflow_id === 2 ? DemoData.ragWorkflow : DemoData.gateWorkflow;
     const failed = summary.status === 'failed';
     return {
@@ -452,7 +463,7 @@ export class DemoData {
         duration_s: node.type === 'generate' || node.type === 'rag_benchmark' ? 96.4 : 0.02,
         started_at: summary.created_at,
         finished_at: summary.finished_at,
-        outputs: null,
+        outputs: gate ? SampleRun.outputs(node, gate) : null,
         error_type: failed && index === 3 ? 'ModelNotFound' : null,
         error_message: failed && index === 3 ? 'the model llama3.2:1b is not on the gateway' : null,
       })),
@@ -513,7 +524,7 @@ export class DemoData {
   ];
 
   static readonly notes: NoteRecord[] = [
-    { id: 1, project: 'support', target_kind: 'agent', target: 'support/refund-bot', body: 'v2 fixes the day-14 edge case. Keep v1 in production until on-call agrees.', author: 'lena', created_at: DemoData.ago(28) },
+    { id: 1, project: 'support', target_kind: 'agent', target: 'refund-bot', body: 'v2 fixes the day-14 edge case. Keep v1 in production until on-call agrees.', author: 'lena', created_at: DemoData.ago(28) },
   ];
 
   static readonly audit: AuditEntry[] = [

@@ -16,7 +16,7 @@ import '@xyflow/react/dist/style.css';
 import { AlignStartHorizontal, AlignStartVertical, Cable, Copy, LayoutGrid, Play, Plus, Redo2, Sparkles, Trash2, Undo2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { useNodeSpecs, useRun, useSavedWorkflows, useSavedWorkflowVersion, useSaveWorkflow, useStartRun, useValidation } from '../api/queries';
+import { useFleet, useNodeSpecs, useRun, useRuns, useSavedWorkflows, useSavedWorkflowVersion, useSaveWorkflow, useStartRun, useValidation } from '../api/queries';
 import { useRunEvents } from '../api/runEvents';
 import type { NodeDescription, NodeRun, ValidationResult } from '../api/types';
 import { useAccess } from '../auth/session';
@@ -90,6 +90,8 @@ interface Draft {
 /** The agent version or suite that filled the workflow, and the values that it gave. */
 interface Origin {
   from: string;
+  /** "project/agent" when an agent version filled it. */
+  agent?: string;
   values: Record<string, Record<string, unknown>>;
 }
 
@@ -269,6 +271,7 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
   useIssues(validation.data, setNodes);
 
   const nodeRuns = useRun(runId);
+  const fleet = useFleet();
   const progress = useRunEvents(runId, () => void nodeRuns.refetch());
   useEffect(() => {
     if (!runId) return;
@@ -464,9 +467,9 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
   };
 
   /** Opens the gate of an agent version or a suite, with its values. */
-  const begin = (started: Draft['workflow'], from: string) => {
+  const begin = (started: Draft['workflow'], from: string, agent?: string) => {
     load(started.name, started);
-    setOrigin({ from, values: Object.fromEntries(started.nodes.map((node) => [node.id, node.config ?? {}])) });
+    setOrigin({ from, agent, values: Object.fromEntries(started.nodes.map((node) => [node.id, node.config ?? {}])) });
   };
   /** Where a value of the selected node comes from. */
   const sourceOf = (field: string): string | undefined => {
@@ -522,6 +525,12 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
   const missing = plan.missing();
   const ready = nodes.length > 0 && !missing;
   const verdict = verdictOf(nodeRuns.data?.nodes);
+  // The model was asked at least once: by a run of this workflow, or by a gate of the agent that it comes from.
+  const earlier = useRuns(saved?.id ?? null, 0, 1);
+  const versions = (fleet.data ?? []).filter((entry) => origin?.agent === `${entry.project}/${entry.agent}` || (runParam !== null && entry.gate?.run_id === runParam));
+  const tried = nodeRuns.data?.status === 'succeeded' || versions.some((entry) => entry.gate) || (saved !== null && earlier.data?.runs[0]?.status === 'succeeded');
+  const live = versions.some((entry) => entry.stage === 'production');
+  const missingLink = runParam ? linkedRun.error : workflowParam ? savedVersion.error : null;
   const starting = nodes.length === 0 && !blank && !readOnly;
   const unused = plan.unused();
   const cards = nodes.map((node) => (Boolean(node.data.unused) === unused.has(node.id) ? node : { ...node, data: { ...node.data, unused: unused.has(node.id) } }));
@@ -637,7 +646,8 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
           <SaveForm busy={saveWorkflow.isPending} onSave={save} onCancel={() => setSaving(false)} />
         </div>
       )}
-      <StudioStateBar name={name} state={stateOf(missing, validation.data, nodes.length, running ? 'running' : nodeRuns.data?.status, verdict, saved, origin, suggested.length)} ready={ready} passed={verdict === 'PASS'}>
+      {missingLink && <ErrorState error={missingLink} />}
+      <StudioStateBar name={name} state={stateOf(missing, validation.data, nodes.length, running ? 'running' : nodeRuns.data?.status, verdict, saved, origin, suggested.length)} tried={tried} ready={ready} passed={verdict === 'PASS'} live={live}>
         {running && nodeRuns.data && <StopRunButton runId={nodeRuns.data.id} project={nodeRuns.data.project ?? ''} label={t('Stop the run')} />}
         {canStart && !running && !(ready && gateNode) && runButton('min-h-[38px]')}
       </StudioStateBar>

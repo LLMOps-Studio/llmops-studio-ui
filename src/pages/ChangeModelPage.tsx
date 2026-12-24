@@ -2,12 +2,13 @@ import { ArrowRight, Check, FlaskConical, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { LatestGate } from '../agent/LatestGate';
-import { ModelPlace, type Place } from '../agent/ModelPlace';
+import type { Place } from '../agent/ModelPlace';
 import { useAgent, useChangeStage, useCopyWithModel, useGateSettings, useModels, useStartGate, useSuites, useSystemStatus, useVersionGates, useVersions } from '../api/queries';
 import type { Agent, GateRun, Version } from '../api/types';
 import { useAccess } from '../auth/session';
-import { Button, Card, ErrorState, Mono, PageHeader, SearchBox, Spinner, VerdictBadge, useToast } from '../components/ui';
+import { Button, Card, CardHeader, ErrorState, Mono, PageHeader, SearchBox, Spinner, StateBar, StateChip, Table, Td, Th, VerdictBadge, useToast } from '../components/ui';
 import { Page } from '../layout/AppShell';
+import { formatAgo } from '../lib/format';
 import { cn } from '../lib/utils';
 import { t } from '../i18n';
 
@@ -32,10 +33,17 @@ export function ChangeModelPage() {
   const back = `/agents/${project}/${agent}`;
   return (
     <Page>
-      <Link to={back} className="text-[13px] text-link hover:underline">
-        ← {agent}
-      </Link>
-      <PageHeader title={t('Change the model')} description={t('The live version stays as it is until the copy passes its gate.')} />
+      <PageHeader
+        crumb={
+          <>
+            {project} / {t('Agents')} /{' '}
+            <Link to={back} className="hover:text-ink">
+              {agent}
+            </Link>
+          </>
+        }
+        title={t('Change the model')}
+      />
       {!from ? (
         <p className="text-sm text-ink-muted">{t('No versions yet.')}</p>
       ) : copy && copy.number !== from.number ? (
@@ -77,57 +85,138 @@ function Choice({ agent, from, onCopied }: { agent: Agent; from: Version; onCopi
     }
   };
 
+  const current = places.get(from.spec.model);
+  const rows = [from.spec.model, ...names];
   return (
     <>
-      <Card className="flex flex-wrap items-center gap-3 p-5 text-sm">
-        <span className="text-ink-muted">{from.stage === 'production' ? t('Live now') : t('Newest version')}</span>
-        <Mono className="text-strong">v{from.number}</Mono>
-        <span className="font-semibold text-strong">{from.spec.model}</span>
-        <ModelPlace place={places.get(from.spec.model)} />
-      </Card>
-      <Card className="flex flex-col gap-3.5 p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-[15px] font-semibold text-strong">{t('New model')}</h2>
-          <SearchBox label={t('Find a model')} value={search} onChange={setSearch} />
+      <StateBar
+        label={t('State')}
+        state={from.stage === 'production' ? t('PRODUCTION') : t('NOT LIVE')}
+        tone={from.stage === 'production' ? 'good' : 'none'}
+        line={current?.provider ? t('v{0} runs on {1} ({2})', from.number, from.spec.model, current.provider) : t('v{0} runs on {1}', from.number, from.spec.model)}
+      />
+      <div className="grid items-start gap-3.5 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="flex min-w-0 flex-col gap-3.5">
+          <Card className="overflow-hidden">
+            <CardHeader title={t('Models you can use')} actions={<SearchBox label={t('Find a model')} value={search} onChange={setSearch} />} />
+            {models.isPending && <Spinner />}
+            {models.data && !models.data.reachable && <p className="px-[18px] pb-4 text-sm text-fail">{t('The gateway does not answer, so its models are not known.')}</p>}
+            {models.data?.reachable && names.length === 0 && <p className="px-[18px] pb-4 text-sm text-ink-muted">{t('No other model.')}</p>}
+            <div role="radiogroup" aria-label={t('New model')}>
+              <Table>
+                <thead>
+                  <tr>
+                    <Th>{t('Model')}</Th>
+                    <Th>{t('Where')}</Th>
+                    <Th>{t('What it means')}</Th>
+                    <Th>
+                      <span className="sr-only">{t('Choose')}</span>
+                    </Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((name) => (
+                    <ModelRow
+                      key={name}
+                      name={name}
+                      place={places.get(name)}
+                      live={name === from.spec.model}
+                      closed={localOnly && places.get(name)?.local === false}
+                      chosen={model === name}
+                      onChoose={() => setModel(name)}
+                    />
+                  ))}
+                </tbody>
+              </Table>
+            </div>
+          </Card>
+          <VersionsCard agent={agent} />
         </div>
-        {models.isPending && <Spinner />}
-        {models.data && !models.data.reachable && <p className="text-sm text-fail">{t('The gateway does not answer, so its models are not known.')}</p>}
-        {models.data?.reachable && names.length === 0 && <p className="text-sm text-ink-muted">{t('No other model.')}</p>}
-        <div role="radiogroup" aria-label={t('New model')} className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {names.map((name) => (
-            <ModelOption key={name} name={name} place={places.get(name)} closed={localOnly && places.get(name)?.local === false} chosen={model === name} onChoose={() => setModel(name)} />
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <Card className="flex flex-col gap-3.5 p-[18px] text-[13px]">
+          <h2 className="text-sm font-semibold text-strong">{t('The copy')}</h2>
+          <dl className="grid grid-cols-[72px_1fr] gap-y-2">
+            <dt className="text-ink-muted">{t('Now')}</dt>
+            <dd className="break-words">{from.spec.model}</dd>
+            <dt className="text-ink-muted">{t('New')}</dt>
+            <dd className={cn('break-words', model ? 'font-semibold text-link' : 'text-ink-muted')}>{model || t('choose a model')}</dd>
+            <dt className="text-ink-muted">{t('Prompt')}</dt>
+            <dd>{t('the same')}</dd>
+          </dl>
+          <p className="leading-normal text-ink-muted">
+            {allowed ? t('The gate compares the copy with v{0}. The live version stays as it is until the copy passes.', from.number) : t('Your role cannot make versions of this agent.')}
+          </p>
           <Button variant="primary" disabled={!model || !allowed || !suite} busy={copy.isPending || gate.isPending} onClick={() => void start()}>
             <FlaskConical aria-hidden className="size-4" /> {t('Copy and run the gate')}
           </Button>
-          <span className="text-xs text-ink-muted">
-            {allowed ? t('A new version with the same prompt and settings. The gate compares it with v{0}.', from.number) : t('Your role cannot make versions of this agent.')}
-          </span>
-        </div>
-      </Card>
+        </Card>
+      </div>
     </>
   );
 }
 
-function ModelOption({ name, place, closed, chosen, onChoose }: { name: string; place: Place | undefined; closed: boolean; chosen: boolean; onChoose: () => void }) {
+interface ModelRowProps {
+  name: string;
+  place: Place | undefined;
+  live: boolean;
+  closed: boolean;
+  chosen: boolean;
+  onChoose: () => void;
+}
+
+function ModelRow({ name, place, live, closed, chosen, onChoose }: ModelRowProps) {
   return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={chosen}
-      disabled={closed}
-      onClick={onChoose}
-      className={cn(
-        'flex flex-col items-start gap-1 rounded-xl border bg-well px-4 py-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60',
-        chosen ? 'border-primary-500' : 'border-line hover:border-line-strong',
-      )}
-    >
-      <span className="text-sm font-semibold break-all text-strong">{name}</span>
-      <ModelPlace place={place} />
-      {closed && <span className="text-xs text-ink-muted">{t('Closed: the gateway is local-only.')}</span>}
-    </button>
+    <tr className={cn(chosen && 'bg-amber-soft/45')}>
+      <Td>
+        <span className="block font-semibold break-all text-strong">{name}</span>
+        {place?.provider && <span className="block text-xs text-ink-muted">{place.provider}</span>}
+      </Td>
+      <Td>{place && place.local !== null && <StateChip tone={place.local ? 'good' : 'none'}>{place.local ? t('LOCAL') : t('PROVIDER')}</StateChip>}</Td>
+      <Td className="text-ink-muted">
+        {closed ? t('Closed: the gateway is local-only.') : place?.local ? t('no text leaves this machine') : place?.local === false ? t('the questions leave this machine') : ''}
+      </Td>
+      <Td className="text-right">
+        {live ? (
+          <span className="text-pass">{t('now')}</span>
+        ) : (
+          <Button
+            size="sm"
+            role="radio"
+            aria-checked={chosen}
+            aria-label={name}
+            disabled={closed}
+            onClick={onChoose}
+            className={cn('border-primary-500 text-link', chosen && 'bg-primary-500 text-[#1e1b4b]')}
+          >
+            {chosen ? t('Chosen') : t('Choose')}
+          </Button>
+        )}
+      </Td>
+    </tr>
+  );
+}
+
+const NEWEST = 5;
+
+/** The newest versions of the agent and the model of each. */
+function VersionsCard({ agent }: { agent: Agent }) {
+  const versions = useVersions(agent.project, agent.slug);
+  const list = [...(versions.data ?? [])].sort((a, b) => b.number - a.number).slice(0, NEWEST);
+  return (
+    <Card className="overflow-hidden">
+      <CardHeader title={t('Versions')} />
+      <Table>
+        <tbody>
+          {list.map((version) => (
+            <tr key={version.number}>
+              <Td className="font-semibold text-strong">v{version.number}</Td>
+              <Td className="font-mono text-xs">{version.spec.model}</Td>
+              <Td className={cn(version.stage === 'production' && 'text-pass')}>{t(version.stage)}</Td>
+              <Td className="whitespace-nowrap text-ink-muted">{formatAgo(version.created_at)}</Td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+    </Card>
   );
 }
 
@@ -150,34 +239,25 @@ function Trial({ agent, from, copy, onOther }: { agent: Agent; from: Version; co
     }
   };
   const goLive = () => void move(copy.number, copy.stage === 'dev' ? ['candidate', 'production'] : ['production'], `Model change: ${from.spec.model} -> ${copy.spec.model}`);
+  const line = live
+    ? t('v{0} is live.', copy.number)
+    : !gate
+      ? t('No gate yet.')
+      : gate.verdict === null
+        ? t('The gate runs. v{0} still answers the users.', from.number)
+        : passed
+          ? t('The gate passed.')
+          : t('The copy did not pass. Nothing changed for the users.');
+  const tone = live || passed ? 'good' : !gate ? 'none' : gate.verdict === null ? 'wait' : 'bad';
   return (
     <>
-      <div className="grid items-stretch gap-3 sm:grid-cols-[1fr_auto_1fr]">
-        <Side version={from} label={live ? t('Before') : from.stage === 'production' ? t('Live now') : t('Compared with')} />
-        <ArrowRight aria-hidden className="hidden size-5 self-center text-ink-muted sm:block" />
-        <Side version={copy} label={live ? t('Live now') : t('Copy')} verdict={gate ? gate.verdict : undefined} accent />
-      </div>
-      <LatestGate gate={gate} />
-      <Card className="flex flex-wrap items-center gap-3 p-5">
-        <span role="status" className="flex-1 text-sm text-ink">
-          {live
-            ? t('v{0} is live.', copy.number)
-            : !gate
-              ? t('No gate yet.')
-              : gate.verdict === null
-                ? t('The gate runs. v{0} still answers the users.', from.number)
-                : passed
-                  ? t('The gate passed.')
-                  : t('The copy did not pass. Nothing changed for the users.')}
-        </span>
+      <StateBar label={t('State')} state={live ? t('LIVE') : !gate ? t('NO GATE') : gate.verdict === null ? t('RUNNING') : t(gate.verdict?.replaceAll('_', ' ') ?? '')} tone={tone} line={line}>
         {gate && (
           <Link to={`/gates/${gate.id}`} className="text-[13px] text-link hover:underline">
             {t('Open gate #{0}', gate.id)}
           </Link>
         )}
-        {!live && gate?.verdict !== null && (
-          <Button onClick={onOther}>{t('Try another model')}</Button>
-        )}
+        {!live && gate?.verdict !== null && <Button onClick={onOther}>{t('Try another model')}</Button>}
         {!live && passed && can('version.promote') && (
           <Button variant="primary" busy={stage.isPending} onClick={goLive}>
             <Check aria-hidden className="size-4" /> {t('Make v{0} live', copy.number)}
@@ -194,7 +274,14 @@ function Trial({ agent, from, copy, onOther }: { agent: Agent; from: Version; co
             <RotateCcw aria-hidden className="size-4" /> {t('Go back to v{0}', from.number)}
           </Button>
         )}
-      </Card>
+      </StateBar>
+      <div className="grid items-stretch gap-3 sm:grid-cols-[1fr_auto_1fr]">
+        <Side version={from} label={live ? t('Before') : from.stage === 'production' ? t('Live now') : t('Compared with')} />
+        <ArrowRight aria-hidden className="hidden size-5 self-center text-ink-muted sm:block" />
+        <Side version={copy} label={live ? t('Live now') : t('Copy')} verdict={gate ? gate.verdict : undefined} accent />
+      </div>
+      <LatestGate gate={gate} />
+      <VersionsCard agent={agent} />
     </>
   );
 }

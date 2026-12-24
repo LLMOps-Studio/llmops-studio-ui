@@ -5,7 +5,7 @@ import { FetchStub, renderRoutes } from '../test/render';
 import { GateRunPage } from './GateRunPage';
 import { HelpPage } from './HelpPage';
 import { LabPage } from './LabPage';
-import { LabsPage } from './LabsPage';
+import { LabStatusPage } from './LabStatusPage';
 import { AuditPage } from './AuditPage';
 import { ProvidersPage } from './ProvidersPage';
 
@@ -36,7 +36,7 @@ const routes = [
     element: <AppShell />,
     children: [
       { path: '/help', element: <HelpPage /> },
-      { path: '/labs', element: <LabsPage /> },
+      { path: '/operate/labs', element: <LabStatusPage /> },
       { path: '/labs/:lab', element: <LabPage /> },
       { path: '/providers', element: <ProvidersPage /> },
       { path: '/audit', element: <AuditPage /> },
@@ -51,12 +51,12 @@ describe('installed labs', () => {
       .on('GET', '/api/v1/me', 200, ME)
       .on('GET', '/api/v1/system/status', 200, status(['prompt']))
       .install();
-    renderRoutes(routes, '/labs');
+    renderRoutes(routes, '/operate/labs');
 
     // The Labs page opens only the labs that run; the others tell how to start them.
     expect(await screen.findByRole('link', { name: 'Open the Prompt lab' })).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('link', { name: 'Open the RAG lab' })).not.toBeInTheDocument());
-    expect(screen.getByText('stopped · profile lab-rag')).toBeInTheDocument();
+    expect(screen.getByText('make up STACK="… lab-rag"')).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Main' });
     fireEvent.click(within(nav).getByRole('button', { name: 'Operate' }));
     expect(within(nav).getByRole('link', { name: 'Teams' })).toBeInTheDocument();
@@ -87,14 +87,14 @@ describe('providers', () => {
     stub.install();
     renderRoutes(routes, '/providers');
 
-    const groq = (await screen.findByText('api.groq.com')).closest('li')!;
+    const groq = (await screen.findByText('api.groq.com')).closest('tr')!;
     expect(within(groq).getByText('set (GROQ_API_KEY)')).toBeInTheDocument();
     expect(screen.queryByText(/gsk_/)).not.toBeInTheDocument();
     const main = screen.getByRole('navigation', { name: 'Main' });
     fireEvent.click(within(main).getByRole('button', { name: 'Operate' }));
     expect(within(main).getByRole('link', { name: 'Providers' })).toBeInTheDocument();
 
-    fireEvent.click(within(groq).getByRole('button', { name: 'Remove from allowlist' }));
+    fireEvent.click(within(groq).getByRole('button', { name: 'Block groq' }));
     await waitFor(() => expect(stub.requests.some((request) => request.method === 'PUT' && request.url.endsWith('/admin/egress'))).toBe(true));
     const egress = stub.requests.find((request) => request.url.endsWith('/admin/egress'))!;
     expect(await egress.clone().json()).toEqual({ allowlist: [], reason: '' });

@@ -4,12 +4,13 @@ import { Link } from 'react-router';
 import { useProjects } from '../api/queries';
 import type { Team } from '../api/types';
 import { useAccess } from '../auth/session';
-import { BUTTON_BASE, BUTTON_SIZES, BUTTON_VARIANTS, Button, ErrorState, Mono, Spinner } from '../components/ui';
+import { BUTTON_BASE, BUTTON_SIZES, BUTTON_VARIANTS, Card, CardHeader, ErrorState, Spinner } from '../components/ui';
 import { cn } from '../lib/utils';
-import { ProjectMembersCard } from '../projects/ProjectTeamCards';
+import { ProjectTable } from '../projects/ProjectTable';
+import { ProjectActivityCard, ProjectMembersCard } from '../projects/ProjectTeamCards';
 import { t } from '../i18n';
 
-/** The projects of a team, each with its own members and roles. */
+/** The projects of a team; the chosen one shows its people and activity. */
 export function TeamProjects({ team }: { team: Team }) {
   const access = useAccess();
   const projects = useProjects();
@@ -17,35 +18,32 @@ export function TeamProjects({ team }: { team: Team }) {
   if (projects.error) return <ErrorState error={projects.error} />;
   if (projects.isPending) return <Spinner />;
   const list = projects.data.filter((project) => project.team === team.slug);
+  const chosen = list.find((project) => project.slug === open) ?? list.find((project) => project.member);
   return (
     <>
-      {access?.can('project.write', team.slug) && (
-        <Link to="/projects?new=1" className={cn(BUTTON_BASE, BUTTON_SIZES.sm, BUTTON_VARIANTS.secondary, 'self-end')}>
-          <Plus aria-hidden className="size-4" /> {t('New project')}
-        </Link>
+      <Card className="overflow-hidden">
+        <CardHeader
+          title={t('Projects')}
+          actions={
+            access?.can('project.write', team.slug) && (
+              <Link to="/projects?new=1" className={cn(BUTTON_BASE, BUTTON_SIZES.sm, BUTTON_VARIANTS.secondary)}>
+                <Plus aria-hidden className="size-4" /> {t('New project')}
+              </Link>
+            )
+          }
+        />
+        {list.length === 0 ? (
+          <p className="border-t border-line px-[18px] py-3 text-[13px] text-ink-muted">{t('This team has no project.')}</p>
+        ) : (
+          <ProjectTable label={t('Projects of {0}', team.name)} projects={list} chosen={chosen?.slug ?? null} onChoose={setOpen} />
+        )}
+      </Card>
+      {chosen && (
+        <div key={chosen.slug} className="flex flex-col gap-3.5">
+          <ProjectMembersCard project={chosen} />
+          <ProjectActivityCard project={chosen} />
+        </div>
       )}
-      {list.length === 0 && <p className="text-[13px] text-ink-muted">{t('This team has no project.')}</p>}
-      <ul aria-label={t('Projects of {0}', team.name)} className="flex flex-col gap-2">
-        {list.map((project) => (
-          <li key={project.slug} className="flex flex-col gap-3 rounded-[10px] bg-well px-4 py-3">
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="flex min-w-48 flex-1 flex-col gap-0.5">
-                <span className="text-sm font-semibold text-strong">{project.name}</span>
-                <span className="text-xs text-ink-muted">
-                  <Mono className="text-xs">{project.slug}</Mono> · {project.counts.agents} {t('agents')}
-                </span>
-              </span>
-              <span className="text-xs text-ink-muted">{project.role ? t('you: {0}', project.role) : t('name only')}</span>
-              {project.member && (
-                <Button size="sm" variant="ghost" aria-expanded={open === project.slug} onClick={() => setOpen(open === project.slug ? null : project.slug)}>
-                  {t('Members of {0}', project.name)}
-                </Button>
-              )}
-            </div>
-            {open === project.slug && <ProjectMembersCard project={project} />}
-          </li>
-        ))}
-      </ul>
     </>
   );
 }

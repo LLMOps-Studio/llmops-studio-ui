@@ -5,7 +5,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
  * group (Gates, Data, Build, Labs, Operate); How to use is in the ? menu.
  */
 export class MainNav {
-  /** The labs open from the cards of the Labs page (Build menu). */
+  /** The labs open from the Lab status page (Operate menu). */
   static readonly LABS = ['RAG', 'Prompt', 'Schema', 'Memory', 'Review'];
 
   constructor(private readonly page: Page) {}
@@ -17,7 +17,7 @@ export class MainNav {
   /** The link of a page, made visible: opens its group menu when necessary. */
   async link(name: string): Promise<Locator> {
     if (MainNav.LABS.includes(name)) {
-      await (await this.link('Labs')).click();
+      await (await this.link('Lab status')).click();
       return this.page.getByRole('link', { name: `Open the ${name} lab` });
     }
     if (name === 'How to use') {
@@ -38,9 +38,9 @@ export class MainNav {
     return direct;
   }
 
-  /** The Labs page: each running lab has an "Open the <name> lab" link. */
+  /** The Lab status page: each lab that answers has an "Open the <name> lab" link. */
   async labsPage(): Promise<Page> {
-    await (await this.link('Labs')).click();
+    await (await this.link('Lab status')).click();
     await expect(this.page.getByRole('heading', { level: 1, name: 'Labs' })).toBeVisible();
     return this.page;
   }

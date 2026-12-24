@@ -265,7 +265,7 @@ test.describe('stage 2 acceptance', () => {
       }
       await session.open('Prompts', 'Prompts');
       // One saved prompt of this name; "In agent versions" below lists it again.
-      const saved = page.getByRole('list', { name: 'Saved prompts' });
+      const saved = page.getByRole('table', { name: 'Saved prompts' });
       await expect(saved.getByText(PROMPT, { exact: true })).toHaveCount(1);
       await (await new MainNav(page).link('Workflow Studio')).click();
       await page.getByRole('button', { name: 'Open', exact: true }).click();
@@ -374,10 +374,10 @@ test.describe('stage 2 acceptance', () => {
 
     await test.step('N1. the gate shows in the gate runs of its project only', async () => {
       await session.chooseProject(DOCS);
-      await session.open('Gates', 'Gate runs');
+      await session.open('Gates', 'Gates');
       await expect(page.getByText(`${DOCS}/${BOT_B}@v1`).first()).toBeVisible();
       await session.chooseProject(personal);
-      await session.open('Gates', 'Gate runs');
+      await session.open('Gates', 'Gates');
       await expect(page.getByText(`${DOCS}/${BOT_B}@v1`)).toHaveCount(0);
     });
   });

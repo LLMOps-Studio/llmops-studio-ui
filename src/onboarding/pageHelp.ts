@@ -16,7 +16,8 @@ export class PageHelp {
     ['/observability', 'Observability', 'Every model call goes through the gateway. Latency, tokens, rejections and the queue.'],
     ['/projects', 'Projects', 'Your role in each project, its members and its model use today.'],
     ['/teams', 'Teams', 'Members of each team and their roles. A role gives the same rights in every project of the team.'],
-    ['/access', 'Access', 'API keys for CI and scripts. A key has a role and works only in its projects.'],
+    ['/operate/labs', 'Lab status', 'Which labs run. Gates and workflows that use a stopped lab end with an error.'],
+    ['/access', 'People', 'API keys for CI and scripts. A key has a role and works only in its projects.'],
     ['/providers', 'Providers', 'The model providers of the gateway, their keys and prices, and the projects that may use them.'],
     ['/audit', 'Audit log', 'Who changed what, and when.'],
   ];

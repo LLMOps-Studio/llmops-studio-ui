@@ -4,7 +4,7 @@ import { useChangeMyPassword, useResetPassword, useSetUserActive } from '../api/
 import { useUsers } from '../api/queries';
 import type { User } from '../api/types';
 import { useMe } from '../auth/session';
-import { Button, Card, CardHeader, ErrorState, Modal, Mono, SearchBox, Spinner, Table, Td, TextField, Th, useToast } from '../components/ui';
+import { Button, Card, CardHeader, ErrorState, Modal, SearchBox, Spinner, StateChip, Table, Td, TextField, Th, useToast } from '../components/ui';
 import { t } from '../i18n';
 
 const MIN_PASSWORD = 12;
@@ -19,8 +19,8 @@ export function UsersCard() {
   const wanted = search.trim().toLowerCase();
   const shown = (users.data ?? []).filter((user) => `${user.username} ${user.display_name}`.toLowerCase().includes(wanted));
   return (
-    <Card>
-      <CardHeader title={t('Users')} actions={<SearchBox label={t('Find a user')} value={search} onChange={setSearch} />} />
+    <Card className="overflow-hidden">
+      <CardHeader title={t('People')} note={users.data && `${users.data.length}`} actions={<SearchBox label={t('Find a user')} value={search} onChange={setSearch} />} />
       {users.error ? (
         <div className="p-4">
           <ErrorState error={users.error} />
@@ -35,18 +35,20 @@ export function UsersCard() {
               <Th>{t('Display name')}</Th>
               <Th>{t('Role')}</Th>
               <Th>{t('Status')}</Th>
-              <Th>{t('Actions')}</Th>
+              <Th>
+                <span className="sr-only">{t('Actions')}</span>
+              </Th>
             </tr>
           </thead>
           <tbody>
             {shown.map((user) => (
               <tr key={user.id}>
                 <Td>
-                  <Mono>{user.username}</Mono>
+                  <span className="font-semibold text-strong">{user.username}</span>
                 </Td>
                 <Td>{user.display_name || <span className="text-ink-muted">{t('none')}</span>}</Td>
                 <Td>{user.is_admin ? t('platform admin') : t('team roles only')}</Td>
-                <Td>{user.is_active ? t('active') : <span className="text-ink-muted">{t('disabled')}</span>}</Td>
+                <Td><StateChip tone={user.is_active ? 'good' : 'none'}>{user.is_active ? t('ACTIVE') : t('INACTIVE')}</StateChip></Td>
                 <Td>
                   {user.username !== me.data?.username && (
                     <UserActions user={user} onReset={() => setResetting(user)} onClose={() => setClosing(user)} />
@@ -75,7 +77,7 @@ function UserActions({ user, onReset, onClose }: { user: User; onReset: () => vo
       },
     );
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap justify-end gap-1.5">
       <Button size="sm" variant="ghost" onClick={onReset} aria-label={t('New password for {0}', user.username)}>
         <KeyRound aria-hidden className="size-4" /> {t('New password')}
       </Button>

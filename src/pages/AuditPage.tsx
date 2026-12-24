@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { api } from '../api/client';
 import { keys } from '../api/queries';
 import type { AuditEntry } from '../api/types';
-import { Button, Card, EmptyState, ErrorState, Mono, PageHeader, Spinner, Table, Td, TextField, Th } from '../components/ui';
+import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, PageHeader, SearchBox, Spinner, Table, Td, Th } from '../components/ui';
 import { Page } from '../layout/AppShell';
+import { OperateTabs } from '../layout/AreaTabs';
 import { formatDate } from '../lib/format';
 import { t } from '../i18n';
 
@@ -27,14 +28,22 @@ export function AuditPage() {
 
   return (
     <Page>
-      <PageHeader title={t('Audit log')} description={t('Every change and sign-in, newest first. Only platform admins see this page.')} />
-      <div className="max-w-xs">
-        <TextField label={t('Action')} placeholder="version.gate_override" value={action} onChange={(e) => {
-            setAction(e.target.value.trim());
-            setCursors([undefined]);
-          }} />
-      </div>
-      <Card>
+      <PageHeader crumb={t('Operate')} title={t('Audit log')} />
+      <OperateTabs />
+      <Card className="overflow-hidden">
+        <CardHeader
+          title={t('Newest first')}
+          actions={
+            <SearchBox
+              label={t('Action')}
+              value={action}
+              onChange={(value) => {
+                setAction(value.trim());
+                setCursors([undefined]);
+              }}
+            />
+          }
+        />
         {entries.error ? (
           <div className="p-4">
             <ErrorState error={entries.error} />
@@ -48,7 +57,7 @@ export function AuditPage() {
             <thead>
               <tr>
                 <Th>{t('Time')}</Th>
-                <Th>{t('Actor')}</Th>
+                <Th>{t('Who')}</Th>
                 <Th>{t('Action')}</Th>
                 <Th>{t('Target')}</Th>
                 <Th>{t('Reason')}</Th>

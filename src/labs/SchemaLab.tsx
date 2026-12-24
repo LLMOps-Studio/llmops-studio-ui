@@ -7,6 +7,7 @@ import { formatSeconds } from '../lib/format';
 import { cn } from '../lib/utils';
 import { rateWithInterval } from './format';
 import { LABS } from './labApi';
+import { LabBar } from './LabBar';
 import { LabShell, type LabInfo } from './LabShell';
 import { ModelSelect } from './ModelSelect';
 import { SchemaChecker } from './schemaCheck';
@@ -48,13 +49,16 @@ export function SchemaLab() {
     type,
     description,
     required,
-    enum_values: type === 'enum' ? allowed.split(',').map((value) => value.trim()).filter(Boolean) : null,
+    enum_values:
+      type === 'enum'
+        ? allowed
+            .split(',')
+            .map((value) => value.trim())
+            .filter(Boolean)
+        : null,
   }));
   const names = schema.map((field) => field.name);
-  const invalid =
-    names.some((name) => !/^[A-Za-z_]\w*$/.test(name)) ||
-    new Set(names).size !== names.length ||
-    schema.some((field) => field.type === 'enum' && !field.enum_values?.length);
+  const invalid = names.some((name) => !/^[A-Za-z_]\w*$/.test(name)) || new Set(names).size !== names.length || schema.some((field) => field.type === 'enum' && !field.enum_values?.length);
 
   const extract = useMutation({
     mutationFn: () => lab.post<Extraction>('/extract', { raw_text: text, schema_fields: schema, model: model || null }),
@@ -68,100 +72,135 @@ export function SchemaLab() {
 
   return (
     <LabShell info={SCHEMA_LAB}>
-      <div className="grid gap-6 xl:grid-cols-2">
-        <Card>
-          <CardHeader title={t('Output schema')} />
-          <Table>
-            <thead>
-              <tr>
-                <Th>{t('Field')}</Th>
-                <Th>{t('Type')}</Th>
-                <Th>{t('Allowed values')}</Th>
-                <Th>
-                  <span className="sr-only">{t('Remove')}</span>
-                </Th>
-              </tr>
-            </thead>
-            <tbody>
-              {fields.map((row) => (
-                <tr key={row.id}>
-                  <Td>
-                    <input aria-label={t('Field name')} value={row.name} onChange={(event) => update(row.id, { name: event.target.value })} className="w-full rounded border border-line bg-canvas px-2 py-1 font-mono text-xs" />
-                  </Td>
-                  <Td>
-                    <select aria-label={t('Field type')} value={row.type} onChange={(event) => update(row.id, { type: event.target.value as FieldType })} className="rounded border border-line bg-canvas px-2 py-1 text-xs">
-                      {TYPES.map((type) => (
-                        <option key={type}>{type}</option>
-                      ))}
-                    </select>
-                  </Td>
-                  <Td>
-                    <input
-                      aria-label={t('Allowed values')}
-                      disabled={row.type !== 'enum'}
-                      placeholder={row.type === 'enum' ? 'a, b, c' : '—'}
-                      value={row.type === 'enum' ? row.allowed : ''}
-                      onChange={(event) => update(row.id, { allowed: event.target.value })}
-                      className="w-full rounded border border-line bg-canvas px-2 py-1 font-mono text-xs disabled:opacity-40"
-                    />
-                  </Td>
-                  <Td>
-                    <Button variant="ghost" size="sm" aria-label={t('Remove {0}', row.name || 'field')} disabled={fields.length === 1} onClick={() => setFields((rows) => rows.filter((item) => item.id !== row.id))}>
-                      <Trash2 aria-hidden className="size-4" />
-                    </Button>
-                  </Td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-          <div className="flex items-center justify-between gap-4 p-4">
-            <Button
-              size="sm"
-              onClick={() => setFields((rows) => [...rows, { id: Math.max(...rows.map((row) => row.id)) + 1, name: '', type: 'string', description: '', required: true, allowed: '' }])}
-            >
-              <Plus aria-hidden className="size-4" /> {t('Add field')}
-            </Button>
-            {invalid && <p className="text-xs text-fail">{t('Names must be unique identifiers; an enum needs allowed values.')}</p>}
-          </div>
-        </Card>
-        <Card>
-          <CardHeader title={t('Input')} />
-          <div className="space-y-4 p-4">
-            <TextAreaField label={t('Input text')} rows={5} value={text} onChange={(event) => setText(event.target.value)} />
-            <ModelSelect value={model} onChange={setModel} />
-            <div className="flex flex-wrap gap-2">
-              <Button variant="primary" onClick={() => extract.mutate()} busy={extract.isPending} disabled={invalid || !text.trim()}>
-                <Sparkles aria-hidden className="size-4" /> {t('Extract')}
-              </Button>
-              <Button onClick={() => probe.mutate()} busy={probe.isPending} disabled={invalid}>
-                <ShieldQuestion aria-hidden className="size-4" /> {t('Empty-input probe')}
-              </Button>
-            </div>
-            {extract.error && <ErrorState error={extract.error} />}
-          </div>
-        </Card>
-      </div>
-
-      {extract.data && check && (
-        <>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Kpi label={t('JSON valid')} value={<Verdict ok />} hint={t('The lab parsed and validated the answer.')} />
-            <Kpi
-              label={t('Schema valid')}
-              value={<Verdict ok={check.wrong.length === 0} />}
-              hint={check.wrong.length ? t('Wrong or missing: {0}', check.wrong.join(', ')) : t('{0} / {1} fields', check.present, check.total)}
-            />
-            <Kpi label={t('Latency')} value={formatSeconds(extract.data.latency_s)} hint={t('single call · {0}', extract.data.model)} />
-          </div>
+      <LabBar
+        busy={extract.isPending || probe.isPending}
+        missing={invalid ? t('Names must be unique identifiers; an enum needs allowed values.') : text.trim() ? null : t('Paste some text.')}
+        result={
+          check &&
+          (check.wrong.length
+            ? { text: t('DOES NOT FIT'), tone: 'wait', line: t('{0} of {1} fields fit', check.present - check.wrong.length > 0 ? check.present - check.wrong.length : 0, check.total) }
+            : { text: t('FITS'), tone: 'good', line: t('{0} of {1} fields fit', check.present, check.total) })
+        }
+        ready={t('Change the text or the fields.')}
+      >
+        <Button onClick={() => probe.mutate()} busy={probe.isPending} disabled={invalid}>
+          <ShieldQuestion aria-hidden className="size-4" /> {t('Empty-input probe')}
+        </Button>
+        <Button variant="primary" onClick={() => extract.mutate()} busy={extract.isPending} disabled={invalid || !text.trim()}>
+          <Sparkles aria-hidden className="size-4" /> {t('Extract')}
+        </Button>
+      </LabBar>
+      <div className="grid items-start gap-3.5 lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-3.5">
           <Card>
-            <CardHeader title={t('Extracted output')} />
-            <pre className="overflow-x-auto p-4 font-mono text-xs text-ink">{JSON.stringify(extract.data.extracted_data, null, 2)}</pre>
+            <CardHeader title={t('Text')} />
+            <div className="flex flex-col gap-4 px-[18px] pb-4">
+              <TextAreaField label={t('Input text')} rows={5} value={text} onChange={(event) => setText(event.target.value)} />
+              <ModelSelect value={model} onChange={setModel} />
+            </div>
           </Card>
-        </>
-      )}
+          <Card className="overflow-hidden">
+            <CardHeader title={t('Fields')} />
+            <Table>
+              <thead>
+                <tr>
+                  <Th>{t('Field')}</Th>
+                  <Th>{t('Type')}</Th>
+                  <Th>{t('Allowed values')}</Th>
+                  <Th>
+                    <span className="sr-only">{t('Remove')}</span>
+                  </Th>
+                </tr>
+              </thead>
+              <tbody>
+                {fields.map((row) => (
+                  <tr key={row.id}>
+                    <Td>
+                      <input
+                        aria-label={t('Field name')}
+                        value={row.name}
+                        onChange={(event) => update(row.id, { name: event.target.value })}
+                        className="w-full h-[34px] rounded-lg border border-line-strong bg-well px-2 font-mono text-xs"
+                      />
+                    </Td>
+                    <Td>
+                      <select
+                        aria-label={t('Field type')}
+                        value={row.type}
+                        onChange={(event) => update(row.id, { type: event.target.value as FieldType })}
+                        className="h-[34px] rounded-lg border border-line-strong bg-well px-2 text-xs"
+                      >
+                        {TYPES.map((type) => (
+                          <option key={type}>{type}</option>
+                        ))}
+                      </select>
+                    </Td>
+                    <Td>
+                      <input
+                        aria-label={t('Allowed values')}
+                        disabled={row.type !== 'enum'}
+                        placeholder={row.type === 'enum' ? 'a, b, c' : '—'}
+                        value={row.type === 'enum' ? row.allowed : ''}
+                        onChange={(event) => update(row.id, { allowed: event.target.value })}
+                        className="w-full h-[34px] rounded-lg border border-line-strong bg-well px-2 font-mono text-xs disabled:opacity-40"
+                      />
+                    </Td>
+                    <Td>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={t('Remove {0}', row.name || 'field')}
+                        disabled={fields.length === 1}
+                        onClick={() => setFields((rows) => rows.filter((item) => item.id !== row.id))}
+                      >
+                        <Trash2 aria-hidden className="size-4" />
+                      </Button>
+                    </Td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+            <div className="flex items-center justify-between gap-4 border-t border-line px-[18px] py-3">
+              <Button
+                size="sm"
+                onClick={() => setFields((rows) => [...rows, { id: Math.max(...rows.map((row) => row.id)) + 1, name: '', type: 'string', description: '', required: true, allowed: '' }])}
+              >
+                <Plus aria-hidden className="size-4" /> {t('Add field')}
+              </Button>
+              {invalid && <p className="text-xs text-fail">{t('Names must be unique identifiers; an enum needs allowed values.')}</p>}
+            </div>
+          </Card>
+        </div>
+        <div className="flex min-w-0 flex-col gap-3.5">
+          {extract.error && <ErrorState error={extract.error} />}
+          {!extract.data && !probe.data && (
+            <Card className="overflow-hidden">
+              <CardHeader title={t('Result')} />
+              <p className="border-t border-line bg-well px-[18px] py-3 font-mono text-[13px] text-ink-muted">{t('nothing ran yet')}</p>
+            </Card>
+          )}
+          {extract.data && check && (
+            <>
+              <div className="grid gap-3.5 sm:grid-cols-3">
+                <Kpi label={t('JSON valid')} value={<Verdict ok />} hint={t('The lab parsed and validated the answer.')} />
+                <Kpi
+                  label={t('Schema valid')}
+                  value={<Verdict ok={check.wrong.length === 0} />}
+                  hint={check.wrong.length ? t('Wrong or missing: {0}', check.wrong.join(', ')) : t('{0} / {1} fields', check.present, check.total)}
+                />
+                <Kpi label={t('Latency')} value={formatSeconds(extract.data.latency_s)} hint={t('single call · {0}', extract.data.model)} />
+              </div>
+              <Card className="overflow-hidden">
+                <CardHeader title={t('Result')} />
+                <pre className="overflow-x-auto border-t border-line bg-well px-[18px] py-3 font-mono text-[13px] text-ink">{JSON.stringify(extract.data.extracted_data, null, 2)}</pre>
+              </Card>
+            </>
+          )}
 
-      {probe.error && <ErrorState error={probe.error} />}
-      {probe.data && <ProbeCard report={probe.data} />}
+          {probe.error && <ErrorState error={probe.error} />}
+          {probe.data && <ProbeCard report={probe.data} />}
+        </div>
+      </div>
     </LabShell>
   );
 }
@@ -182,9 +221,9 @@ function ProbeCard({ report }: { report: ProbeReport }) {
         }
       />
       <p className="px-4 pt-3 text-sm text-ink-soft">
-        {t('Refusal rate')}{' '}
-        <strong className={cn(report.ci_lower >= 0.9 ? 'text-pass' : 'text-fail')}>{rateWithInterval(report.refusal_rate, report.ci_lower, report.ci_upper)}</strong>{' '}
-        (<Term name="wilson">{t('Wilson 95%')}</Term>{t('). Inputs with no data must give empty fields; an invented value is a failure.')}
+        {t('Refusal rate')} <strong className={cn(report.ci_lower >= 0.9 ? 'text-pass' : 'text-fail')}>{rateWithInterval(report.refusal_rate, report.ci_lower, report.ci_upper)}</strong> (
+        <Term name="wilson">{t('Wilson 95%')}</Term>
+        {t('). Inputs with no data must give empty fields; an invented value is a failure.')}
       </p>
       <Table>
         <thead>

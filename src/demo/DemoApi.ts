@@ -58,7 +58,7 @@ export class DemoApi {
     [/^\/api\/v1\/runs\/compare$/, (_, url) => this.compareRuns(url.searchParams.get('a') ?? '', url.searchParams.get('b') ?? '')],
     [/^\/api\/v1\/runs\/([^/]+)$/, (m) => DemoData.run(m[1])],
     [/^\/api\/v1\/runs\/([^/]+)\/version-spec$/, (m) => this.versionSpec(m[1])],
-    [/^\/api\/v1\/notes$/, () => DemoData.notes],
+    [/^\/api\/v1\/notes$/, (_match, url) => DemoData.notes.filter((note) => note.target_kind === url.searchParams.get('target_kind') && note.target === url.searchParams.get('target'))],
     [/^\/api\/v1\/imports$/, () => []],
     [/^\/api\/v1\/revalidation\/nights$/, () => [{ ...DemoData.night, entries: undefined }]],
     [/^\/api\/v1\/revalidation\/nights\/(\d+)$/, () => DemoData.night],
@@ -94,6 +94,7 @@ export class DemoApi {
     await new Promise((resolve) => setTimeout(resolve, 120));
     const played = recording.answer(method, path, url.searchParams.get('project'), sent);
     if (played !== NOT_RECORDED) return this.json(played);
+    if (path.startsWith('/api/v1/labs/')) return this.lab(method, path, url);
     if (method !== 'GET') {
       if (DemoApi.ACCEPTED_WRITES.some((pattern) => pattern.test(path))) return this.json(path.endsWith('login') ? DemoData.me : path.endsWith('validate') ? { valid: true, issues: [] } : null, path.endsWith('logout') ? 204 : 200);
       return this.json({ error: { code: 'demo_read_only', message: t('The demo does not save this change. Click “Watch a real run” to see gates run.') } }, 403);
@@ -107,6 +108,23 @@ export class DemoApi {
       return body === undefined ? this.json({ error: { code: 'not_found', message: t('Not in the demo data.') } }, 404) : this.json(body);
     }
     return this.json({ error: { code: 'not_found', message: t('Not in the demo data.') } }, 404);
+  }
+
+  /** The labs need a model. The demo has none: it shows the saved prompts and says so for the rest. */
+  private lab(method: string, path: string, url: URL): Response {
+    const prompt = DemoData.prompts[0];
+    const text = (version: { system: string; template: string }) => `${version.system}\n\n${version.template}`.trim();
+    if (method === 'GET' && path.endsWith('/prompts')) {
+      const versions = [...prompt.history].sort((a, b) => a.number - b.number);
+      return this.json(versions.map((version) => ({ version: `v${version.number}`, name: prompt.name, description: version.note, input_variables: version.variables, template: text(version), source: 'saved' })));
+    }
+    if (method === 'GET' && path.endsWith('/leaderboard')) return this.json([]);
+    if (method === 'GET' && path.endsWith('/diff')) {
+      const number = (side: string) => Number(url.searchParams.get(side)?.slice(1));
+      const diff = this.promptDiff(prompt.id, number('base'), number('head'));
+      return diff ? this.json({ base: `v${diff.base}`, head: `v${diff.head}`, lines: [...diff.system, ...diff.template] }) : this.json({ detail: t('Not in the demo data.') }, 404);
+    }
+    return this.json({ detail: t('The labs need a model, and this demo has none. Install Evenbeam to run them.') }, 503);
   }
 
   private json(body: unknown, status = 200): Response {

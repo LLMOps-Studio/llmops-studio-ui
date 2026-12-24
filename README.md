@@ -58,14 +58,14 @@ _Formerly LLMOps Studio._
 | `/agents`, `/agents/{project}/{agent}` | Agents | The agent list and a form to register an agent. An agent page has a version picker, the state and the next step of the version, and tabs (`?tab=`): the spec next to the production spec, the versions, the gates, the datasets, the settings and the comments. |
 | `/agents/{project}/{agent}/model` | Change the model | Copy the live version with another model, run its gate, make it live or go back. |
 | `/gates`, `/gates/{id}` | Gate runs | The newest gate runs. The **Nightly** tab (`/gates?tab=nightly`) shows the affected versions and the reports of the nightly checks; an admin can start a check. A gate page shows the verdict in words, the trigger, the changed inputs, the checks, the workflow nodes, the report and a re-run. A gate that waits shows its place in the queue. **Stop** ends a waiting or running gate; an earlier verdict stays. |
-| `/suites` | Suites | The order of a gate and the checks of each suite: what a check asks, what it needs, when it fails and its limit. |
+| `/suites` | Gate catalog | The order of a gate and the checks of each suite: what a check asks, what it needs, when it fails and its limit. |
 | `/datasets` | Datasets | The dataset files with item count, content hash and the suites that read them, and sample rows. |
 | `/prompts` | Prompts | The prompts of the agent versions, with variables and the versions that use them. |
 | `/studio` | Workflow Studio | The canvas. `/studio?run={id}` shows the graph of a run with its node status. `/studio?add={node type}` adds a node. |
 | `/projects` | Projects | The projects that you see, with your role. The model-use panel shows the requests and tokens of today against the daily limits. A team project has a members panel (the lead adds and removes members and changes roles) and an activity panel (who did what, with filters for user and kind). A project with no role for you shows its name only. |
 | `/labs/{lab}` | Labs | The lab calls go through the studio (`/api/v1/labs/{lab}`), which checks your role in the selected project. RAG (upload, grid, trade-off), Prompt (sandbox, diff, leaderboard), Schema (schema builder, empty-input probe), Memory (chat, feedback, consistency), Review (findings by line, agent steps). |
 | `/observability` | Observability | Gateway latency percentiles with n, overhead, rejections and queue wait, per key and model. |
-| `/access`, `/teams`, `/audit`, `/providers` | Operate | API keys (for all your projects, or for one project with a role), users, teams and their invite links, the audit log. The Providers page also sets the projects that can use each provider. |
+| `/checks`, `/operate/labs`, `/providers`, `/access`, `/audit`, `/teams` | Operate | The nightly checks, the state of the labs, the providers, People (users and API keys, for all your projects or for one project with a role), the audit log, teams and their invite links. The Providers page also sets the projects that can use each provider. |
 | `/help/{topic}` | Documentation | Folders with one page for each topic, with examples to try. |
 
 The top bar shows the project, the gateway status and the egress mode.
@@ -113,6 +113,8 @@ cd ../evenbeam-ui && npm run gen:api
 - The palette comes from `GET /api/v1/nodes`. Click a node type or drag it to the canvas.
 - A connection is possible only from an output to a free input of the same port type. The colour of a port shows its type. A refused connection shows the reason and, when one node type solves it, a button that puts it between.
 - The canvas shows the nodes that fit after the selected node, and the nodes on the canvas that can take its output. A line that ends on the empty canvas shows the nodes that fit there.
+- An empty canvas has three ways to start: an agent, a gate, or your own nodes. A node shows a preview before you add it.
+- The steps at the top show how far the work is: agent, try, build, gate, live.
 - **Start with a gate** puts the nodes of a gate on an empty canvas. **Align** puts the nodes in columns.
 - Hold Shift and drag to select many nodes, or use the hand button. Move or delete them together.
 - The inspector makes the config form from the JSON Schema of the node config: text, numbers, booleans, enums, lists (one item for each line) and JSON for other shapes.

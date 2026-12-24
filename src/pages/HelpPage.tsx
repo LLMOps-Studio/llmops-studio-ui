@@ -1,68 +1,93 @@
-import { ArrowRight } from 'lucide-react';
+import { ChevronRight, Folder } from 'lucide-react';
+import { useState } from 'react';
 import { Link, NavLink, useParams } from 'react-router';
-import { Card, GLOSSARY, Mono, PageHeader, type TermKey } from '../components/ui';
+import { BUTTON_BASE, BUTTON_SIZES, BUTTON_VARIANTS, Card, GLOSSARY, Mono, PageHeader, SearchBox, type TermKey } from '../components/ui';
 import { OrderDemo } from '../gates/OrderDemo';
 import { BandDemo, DoorDemo, NodesDemo } from '../help/Demos';
-import { HELP, TOPICS, type HelpDemo } from '../help/pages';
+import { HELP, TOPICS, type HelpDemo, type HelpTopic } from '../help/pages';
 import { useInstalledLabs } from '../labs/installed';
 import { Page } from '../layout/AppShell';
 import { cn } from '../lib/utils';
 import { RoleTable } from '../teams/TeamRules';
 import { t } from '../i18n';
 
-/** The documentation: folders at the side, one topic with its example. */
+/** These folders are open at the start; the folder of the topic always is. */
+const OPEN_AT_START = 2;
+
+/** The documentation: folders at the side, one topic with its example (canvas: Help). */
 export function HelpPage() {
   const { topic: id } = useParams();
   const index = Math.max(0, TOPICS.findIndex((topic) => topic.id === id));
   const topic = TOPICS[index];
   const next = TOPICS[index + 1];
+  const folder = HELP.find((item) => item.topics.includes(topic));
   return (
     <Page>
-      <div className="grid gap-7 lg:grid-cols-[13rem_1fr]">
-        <nav aria-label={t('Documentation')} className="flex h-fit flex-col gap-4 lg:sticky lg:top-20">
-          {HELP.map((folder) => (
-            <div key={folder.title} className="flex flex-col gap-0.5">
-              <span className="px-2.5 pb-1 text-[11px] font-bold tracking-wider text-ink-muted uppercase">{folder.title}</span>
-              {folder.topics.map((item) => (
-                <NavLink
-                  key={item.id}
-                  to={`/help/${item.id}`}
-                  aria-current={item === topic ? 'page' : undefined}
-                  className={cn('rounded-lg px-2.5 py-1.5 text-sm transition-colors', item === topic ? 'bg-chip font-semibold text-chip-ink' : 'text-ink-soft hover:bg-raised')}
-                >
-                  {item.title}
-                </NavLink>
-              ))}
-            </div>
-          ))}
-        </nav>
-        <article key={topic.id} className="flex max-w-3xl min-w-0 flex-col gap-6">
-          <PageHeader title={topic.title} />
-          <p className="text-[15px] leading-relaxed text-ink">{topic.lead}</p>
+      <div className="grid gap-[22px] lg:grid-cols-[256px_1fr]">
+        <Folders topic={topic} />
+        <article key={topic.id} className="flex max-w-[610px] min-w-0 flex-col gap-5">
+          <PageHeader crumb={`${t('Help')} / ${folder?.title}`} title={topic.title} />
+          <p className="text-[15px] leading-[1.65] text-ink">{topic.lead}</p>
           {topic.demo && <Example demo={topic.demo} />}
           {topic.sections.map(([title, text]) => (
-            <section key={title} className="flex flex-col gap-1.5">
-              <h2 className="text-[15px] font-semibold text-strong">{title}</h2>
-              <p className="text-sm leading-relaxed text-ink-soft">{text}</p>
+            <section key={title} className="flex flex-col gap-1">
+              <h2 className="text-base font-semibold text-strong">{title}</h2>
+              <p className="text-[15px] leading-[1.65] text-ink-soft">{text}</p>
             </section>
           ))}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-sm">
-            {topic.open ? (
-              <Link to={topic.open.to} className="text-link hover:underline">
-                {topic.open.label}
-              </Link>
-            ) : (
-              <span />
-            )}
+          <div className="flex flex-wrap items-center gap-2.5">
             {next && (
-              <Link to={`/help/${next.id}`} className="flex items-center gap-1.5 text-link hover:underline">
-                {t('Next: {0}', next.title)} <ArrowRight aria-hidden className="size-4" />
+              <Link to={`/help/${next.id}`} className={cn(BUTTON_BASE, BUTTON_SIZES.md, BUTTON_VARIANTS.secondary, 'text-link')}>
+                {t('Next: {0}', next.title)}
+              </Link>
+            )}
+            {topic.open && (
+              <Link to={topic.open.to} className="text-sm text-link hover:underline">
+                {topic.open.label}
               </Link>
             )}
           </div>
         </article>
       </div>
     </Page>
+  );
+}
+
+function Folders({ topic }: { topic: HelpTopic }) {
+  const [search, setSearch] = useState('');
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
+  const wanted = search.trim().toLowerCase();
+  const found = HELP.map((folder) => ({ ...folder, topics: folder.topics.filter((item) => `${item.title} ${item.lead} ${item.sections.flat().join(' ')}`.toLowerCase().includes(wanted)) }));
+  return (
+    <nav aria-label={t('Documentation')} className="flex h-fit flex-col gap-1 lg:sticky lg:top-20">
+      <SearchBox label={t('Search')} value={search} onChange={setSearch} />
+      <span className="h-1.5" />
+      {found.map((folder, index) => {
+        if (folder.topics.length === 0) return null;
+        const open = wanted !== '' || (toggled[folder.title] ?? (index < OPEN_AT_START || folder.topics.includes(topic)));
+        return (
+          <div key={folder.title} className="flex flex-col gap-0.5">
+            <button type="button" aria-expanded={open} onClick={() => setToggled({ ...toggled, [folder.title]: !open })} className="flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 text-left text-sm font-semibold text-strong hover:bg-raised/60">
+              <Folder aria-hidden className="size-4" />
+              <span className="flex-1">{folder.title}</span>
+              <ChevronRight aria-hidden className={cn('size-3.5 text-ink-muted transition-transform', open && 'rotate-90')} />
+            </button>
+            {open &&
+              folder.topics.map((item) => (
+                <NavLink
+                  key={item.id}
+                  to={`/help/${item.id}`}
+                  aria-current={item === topic ? 'page' : undefined}
+                  className={cn('ml-[26px] flex min-h-[34px] items-center rounded-lg px-2.5 text-[13px] transition-colors', item === topic ? 'bg-chip text-chip-ink' : 'text-ink-muted hover:bg-raised/60 hover:text-ink')}
+                >
+                  {item.title}
+                </NavLink>
+              ))}
+          </div>
+        );
+      })}
+      {found.every((folder) => folder.topics.length === 0) && <p className="px-2.5 text-[13px] text-ink-muted">{t('Nothing found.')}</p>}
+    </nav>
   );
 }
 

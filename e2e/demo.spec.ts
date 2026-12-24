@@ -53,7 +53,7 @@ test.describe('demo script', () => {
 
     await test.step('3. team with a lead and a viewer, new agent and version', async () => {
       await session.open('Teams', 'Teams');
-      const members = page.getByRole('list', { name: /^Members of / });
+      const members = page.getByRole('table', { name: /^Members of / });
       await expect(members.getByText('lena', { exact: true }).first()).toBeVisible();
       await expect(members.getByText('vic', { exact: true }).first()).toBeVisible();
       await session.open('Agents', 'Agents');
@@ -156,7 +156,7 @@ test.describe('demo script', () => {
       await page.getByRole('button', { name: /^Built-in suites/ }).click();
       await expect(page.getByRole('cell', { name: 'chat@1' })).toBeVisible();
       await session.open('Prompts', 'Prompts');
-      await expect(page.getByRole('list', { name: 'Saved prompts' }).getByText('refund-answer').first()).toBeVisible();
+      await expect(page.getByRole('table', { name: 'Saved prompts' }).getByText('refund-answer').first()).toBeVisible();
     });
 
     await test.step('5b. a golden set: upload, fix a row, gate on the new version', async () => {

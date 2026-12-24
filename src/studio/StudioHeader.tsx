@@ -125,14 +125,14 @@ export interface StudioState {
 const TONES: Record<StudioState['tone'], string> = { wait: 'bg-run-bg text-run', good: 'bg-pass-bg text-pass', bad: 'bg-fail-bg text-fail', none: 'bg-chip text-ink-soft' };
 
 /** Where the workflow is on the way of an agent, and what its state is. */
-export function StudioStateBar({ name, state, ready, passed, children }: { name: string; state: StudioState; ready: boolean; passed: boolean; children?: ReactNode }) {
+export function StudioStateBar({ name, state, tried, ready, passed, live, children }: { name: string; state: StudioState; tried: boolean; ready: boolean; passed: boolean; live: boolean; children?: ReactNode }) {
   const agents = useAgents();
   const steps: { name: string; to?: string; mark: 'done' | 'now' | 'open' }[] = [
     { name: t('Agent'), to: '/agents', mark: agents.data?.length ? 'done' : 'open' },
-    { name: t('Try'), to: '/labs', mark: 'open' },
+    { name: t('Try'), to: '/labs', mark: tried ? 'done' : 'open' },
     { name: t('Build'), mark: ready ? 'done' : 'now' },
     { name: t('Gate'), to: '/gates', mark: passed ? 'done' : ready ? 'now' : 'open' },
-    { name: t('Live'), to: '/fleet', mark: 'open' },
+    { name: t('Live'), to: '/fleet', mark: live ? 'done' : passed ? 'now' : 'open' },
   ];
   return (
     <section aria-label={t('State')} className="flex flex-wrap items-center gap-x-8 gap-y-2.5 rounded-2xl border border-line bg-surface px-5 py-2.5">

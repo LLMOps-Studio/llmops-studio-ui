@@ -4,15 +4,18 @@ import { Link } from 'react-router';
 import { useNight, useNights, usePendingChanges, useStartNight } from '../api/queries';
 import type { InputChange, NightSummary, RevalidationEntry } from '../api/types';
 import { useAccess } from '../auth/session';
-import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, Spinner, Table, Td, Th, VerdictBadge, useToast } from '../components/ui';
-import { formatDate } from '../lib/format';
+import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, Spinner, StateBar, Table, Td, Th, VerdictBadge, useToast } from '../components/ui';
+import { formatAgo, formatDate } from '../lib/format';
 import { cn } from '../lib/utils';
 import { t } from '../i18n';
+import { LiveVersionsCard } from './LiveVersionsCard';
 
+/** After this time without a check, something is wrong with the scheduler. */
+const PROOF_MS = 26 * 3_600_000;
 const OUTCOME = { ran: 'text-run', skipped: 'text-ink-muted', error: 'text-fail' } as const;
 
 /**
- * The Nightly tab of the Gate runs page. Each night the production
+ * Each night the production
  * versions whose gate inputs changed (or whose last gate is old) get a new
  * gate; the others keep their result. Affected versions show what the
  * next night will run.
@@ -34,62 +37,73 @@ export function NightlyChecks() {
       onError: (error) => toast(error.message, 'error'),
     });
 
+  const last = nights.data?.[0];
+  const late = last !== undefined && Date.now() - new Date(last.started_at).getTime() > PROOF_MS;
   return (
     <>
-      <NextCheck canStart={canStart} busy={start.isPending} onRun={runNow} />
-      <Card>
-        <CardHeader title={t('Past checks')} />
-        {nights.error ? (
-          <ErrorState error={nights.error} />
-        ) : nights.isPending ? (
-          <Spinner />
-        ) : nights.data.length === 0 ? (
-          <EmptyState title={t('No check yet.')}>{t('The scheduler runs the first check tonight.')}</EmptyState>
-        ) : (
-          <NightTable nights={nights.data} chosen={shown} onChoose={setChosen} />
-        )}
-      </Card>
-      {shown !== null && <NightReportCard id={shown} />}
+      {nights.data && (
+        <StateBar
+          label={t('State')}
+          state={!last ? t('NO CHECK YET') : late ? t('NOT RUNNING') : t('RUNNING')}
+          tone={!last ? 'none' : late ? 'bad' : 'good'}
+          line={!last ? t('The scheduler runs the first check tonight.') : late ? t('No check since {0}. Look at the scheduler.', formatDate(last.started_at)) : t('Last check {0}, the next one tonight.', formatAgo(last.started_at))}
+        >
+          {canStart && (
+            <Button busy={start.isPending} onClick={runNow}>
+              <MoonStar aria-hidden className="size-4" /> {t('Check now')}
+            </Button>
+          )}
+        </StateBar>
+      )}
+      <div className="grid items-start gap-3.5 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="flex min-w-0 flex-col gap-3.5">
+          <LiveVersionsCard night={last?.id ?? null} />
+          <Card className="overflow-hidden">
+            <CardHeader title={t('Past checks')} />
+            {nights.error ? (
+              <ErrorState error={nights.error} />
+            ) : nights.isPending ? (
+              <Spinner />
+            ) : nights.data.length === 0 ? (
+              <EmptyState title={t('No check yet.')}>{t('The scheduler runs the first check tonight.')}</EmptyState>
+            ) : (
+              <NightTable nights={nights.data} chosen={shown} onChoose={setChosen} />
+            )}
+          </Card>
+          {shown !== null && <NightReportCard id={shown} />}
+        </div>
+        <NextCheck />
+      </div>
     </>
   );
 }
 
-/** The next nightly check: the affected versions and why (canvas: Gate runs, Nightly). */
-function NextCheck({ canStart, busy, onRun }: { canStart: boolean; busy: boolean; onRun: () => void }) {
+/** What the next check will run, and why. */
+function NextCheck() {
   const pending = usePendingChanges();
-  const count = pending.data?.length ?? 0;
   return (
-    <section aria-label={t('Affected versions')} className="eb-enter flex flex-wrap items-center gap-5 rounded-[14px] border border-primary-500 bg-surface px-5 py-[18px] backdrop-blur-sm">
-      <div className="flex min-w-[280px] flex-1 flex-col gap-1">
-        <span className="text-[15px] font-semibold text-strong">
-          {t('Affected versions ·')} {pending.isPending ? '…' : t('{0} production version{1}', count, count === 1 ? '' : 's')} {t('at the next check')}
-        </span>
-        <span className="text-[13px] text-ink-muted">
-          {t('A version runs again only when an input changed (model, suite, dataset, corpus) or its last gate is old; otherwise the last result stays.')}
-        </span>
-      </div>
-      <div className="flex flex-col gap-1.5 text-[13px]">
+    <Card aria-label={t('Affected versions')}>
+      <CardHeader title={t('Next check')} note={pending.data && t('{0} to run', pending.data.length)} />
+      <div className="flex flex-col gap-2.5 border-t border-line px-[18px] py-3.5 text-[13px]">
         {pending.error ? (
           <ErrorState error={pending.error} />
         ) : pending.isPending ? (
           <Spinner />
-        ) : count === 0 ? (
-          <span className="text-ink-muted">{t('No production version has changed inputs.')}</span>
+        ) : pending.data.length === 0 ? (
+          <span className="text-ink-soft">{t('No production version has changed inputs.')}</span>
         ) : (
           pending.data.map((item) => (
             <span key={item.version}>
-              <b className="font-semibold text-strong">{item.version}</b> · <Mono className="text-xs">{item.suite}</Mono> ·{' '}
-              {item.changes === null ? t('no gate yet') : <ChangeList changes={item.changes} />}
+              <b className="block font-semibold text-strong">{item.version}</b>
+              <Mono className="text-xs">{item.suite}</Mono> · {item.changes === null ? t('no gate yet') : <ChangeList changes={item.changes} />}
             </span>
           ))
         )}
+        <span className="text-xs leading-normal text-ink-muted">
+          {t('A version runs again only when an input changed (model, suite, dataset, corpus) or its last gate is old; otherwise the last result stays.')}
+        </span>
       </div>
-      {canStart && (
-        <Button variant="primary" busy={busy} onClick={onRun}>
-          <MoonStar aria-hidden className="size-4" /> {t('Check now')}
-        </Button>
-      )}
-    </section>
+    </Card>
   );
 }
 
@@ -121,7 +135,7 @@ function NightTable({ nights, chosen, onChoose }: { nights: NightSummary[]; chos
       </thead>
       <tbody>
         {nights.map((night) => (
-          <tr key={night.id} onClick={() => onChoose(night.id)} className={cn('cursor-pointer hover:bg-raised/50', night.id === chosen && 'bg-raised/60')}>
+          <tr key={night.id} onClick={() => onChoose(night.id)} className={cn('cursor-pointer hover:bg-raised/50', night.id === chosen && 'bg-amber-soft/45')}>
             <Td>#{night.id}</Td>
             <Td>{formatDate(night.started_at)}</Td>
             <Td>{night.started_by ?? t('schedule')}</Td>
@@ -173,8 +187,8 @@ function EntryRow({ entry }: { entry: RevalidationEntry }) {
       <Td>
         <Mono>{entry.version}</Mono>
       </Td>
-      <Td className={OUTCOME[entry.outcome]}>{entry.outcome}</Td>
-      <Td className="text-xs">{entry.reason}</Td>
+      <Td className={OUTCOME[entry.outcome]}>{t(entry.outcome)}</Td>
+      <Td className="text-xs">{t(entry.reason)}</Td>
       <Td>
         {entry.gate_id ? (
           <Link to={`/gates/${entry.gate_id}`} className="inline-flex items-center gap-2 hover:text-link">

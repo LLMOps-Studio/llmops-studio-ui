@@ -124,10 +124,10 @@ describe('teams page', () => {
       .install();
     renderRoutes(routes, '/teams');
 
-    expect(await screen.findByRole('option', { name: 'Ops · no lead' })).toBeInTheDocument();
-    expect(screen.queryByText('no lead')).not.toBeInTheDocument();
-    await userEvent.selectOptions(screen.getByLabelText('Team'), 'ops');
-    expect(screen.getByText('no lead')).toBeInTheDocument();
+    const ops = await screen.findByRole('button', { name: /^Ops.*NO LEAD$/ });
+    expect(screen.queryByText(/Nobody of the team can approve/)).not.toBeInTheDocument();
+    await userEvent.click(ops);
+    expect(screen.getByText(/Nobody of the team can approve/)).toBeInTheDocument();
   });
 });
 

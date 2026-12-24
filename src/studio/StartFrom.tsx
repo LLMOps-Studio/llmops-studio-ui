@@ -28,7 +28,7 @@ interface StartFromProps {
   specs: NodeDescription[];
   latest?: SavedWorkflow;
   values: SavedValues;
-  onStart: (workflow: Workflow, from: string) => void;
+  onStart: (workflow: Workflow, from: string, agent?: string) => void;
   onOpen: (id: number, version: number) => void;
   onBlank: () => void;
 }
@@ -78,7 +78,7 @@ function AgentCard({ specs, entry, onStart }: { specs: NodeDescription[]; entry:
     [version, suite, settings.data, datasets.isPending, datasets.data],
   );
   const from = `${entry.agent}@v${entry.number}`;
-  return <StartCard specs={specs} title={`${entry.agent} v${entry.number}`} workflow={workflow} onPick={() => workflow && onStart(workflow, from)} />;
+  return <StartCard specs={specs} title={`${entry.agent} v${entry.number}`} workflow={workflow} onPick={() => workflow && onStart(workflow, from, `${entry.project}/${entry.agent}`)} />;
 }
 
 function SuiteCard({ specs, template, values, onStart }: { specs: NodeDescription[]; template: Template; values: SavedValues; onStart: StartFromProps['onStart'] }) {

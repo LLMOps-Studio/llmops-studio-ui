@@ -1,20 +1,5 @@
 # Changelog
 
-## Unreleased (1.1)
-
-### Added
-- **Inbox** (`/inbox`, with a number in the top bar): what waits for you in the project. A live agent that fails its gate, a candidate to approve, a live agent without a clear gate, a lab or gateway that does not answer. An item goes away when it is done.
-- **Change the model** on the agent page: a copy of the live version with another model, a gate against the live version, then one click to make it live and one click to go back. Each model shows if it is local or from a provider.
-- Workflow Studio: the reason of a refused connection and a button that puts the missing node between, the nodes that fit after the selected one, connections to nodes that are on the canvas already, **Start with a gate**, **Align**, selection with a box, and what goes in and out of each node.
-- A gate page shows the four steps of the gate (rows, answers, checks, verdict) and where it is.
-
-### Changed
-- The agent page has tabs (Overview, Versions, Gates, Datasets, Settings, Comments), a version picker and a line with the state of the version and its next step. The tab is in the address.
-- Fleet is a table, with the agents that need a person at the top.
-- The Suites page explains each check (what it asks, what it needs, when it fails), the order of a gate and how to add a suite.
-- The Teams page shows one team at a time, with tabs for members, projects, invite links and rules, and a table of what each role may do.
-- The documentation has folders and pages with examples to try.
-
 ## 1.0.1 (2026-12-24)
 
 ### Added
@@ -23,10 +8,31 @@
 - Team rule "A roll back needs a gate" on the Teams page, for the team lead. A new team can get its lead at once.
 - Access page: deactivate or activate a user, set a new password for a user, change your own password, find a user.
 - Pages and a search box on the Fleet, Agents and Gate runs pages. Pages on the Runs page. A verdict filter on the Gate runs page.
+- **Inbox** (`/inbox`, with a number in the top bar): what waits for you in the project. A live agent that fails its gate, a candidate to approve, a live agent without a clear gate, a lab or gateway that does not answer. An item goes away when it is done.
+- **Change the model** on the agent page: a copy of the live version with another model, a gate against the live version, then one click to make it live and one click to go back. Each model shows if it is local or from a provider.
+- Workflow Studio: the reason of a refused connection and a button that puts the missing node between, the nodes that fit after the selected one, connections to nodes that are on the canvas already, **Start with a gate**, **Align**, selection with a box, and what goes in and out of each node.
+- A gate page shows the four steps of the gate (rows, answers, checks, verdict) and where it is.
+- Workflow Studio: a preview of each node before you add it, and three ways to start (an agent, a gate, an empty canvas).
+- **Restore** on the YAML and JSON inputs: it puts the first text back.
+- The Lab status page (`/operate/labs`): which labs answer, and the command that starts a lab.
+- The demo plays four recorded runs from the first click to the verdict. Each sample gate opens as a graph in Workflow Studio.
+
+### Changed
+- The agent page has tabs (Overview, Versions, Gates, Datasets, Settings, Comments), a version picker and a line with the state of the version and its next step. The tab is in the address.
+- Fleet is a table, with the agents that need a person at the top.
+- The Suites page is now **Gate catalog**: a picture of each check, what it reads, when it passes and fails, the order of a gate and how to add a suite.
+- The Teams page shows one team at a time, with tabs for members, projects, invite links and rules, and a table of what each role may do.
+- The documentation has folders and pages with examples to try.
+- Each page has the same parts: the path, the title, a line with the state and the next step, then tables.
+- The Access page is now **People**. The Operate, Data and lab pages have tabs.
+- The labs show the input on the left and the result on the right. The menu opens a lab directly.
+- The light theme has a light green background, not white.
 
 ### Fixed
 - Workflow Studio: an input that takes more than one connection (the rates of a gate node) accepts the second one.
 - The Gate runs page showed only the newest 100 gates and the Runs page only the newest 200 runs.
+- Workflow Studio: the steps Try and Live show the real state. Before, they were always open.
+- Workflow Studio: a run or a version that does not exist shows an error, not an empty canvas.
 
 ## 1.0.0 (2026-12-22)
 

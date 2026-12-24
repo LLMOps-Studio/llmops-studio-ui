@@ -6,11 +6,31 @@ import { useRunEvents } from '../api/runEvents';
 import type { GateRun, Run } from '../api/types';
 import { useAccess } from '../auth/session';
 import { CheckTable, InputChanges, Kpi, ResolvedInputs, UsageCard, headlineRate, metricLabel } from '../components/release';
-import { BUTTON_BASE, BUTTON_SIZES, BUTTON_VARIANTS, Button, Card, CardHeader, ErrorState, GLOSSARY, HelpTip, IntervalTrack, Mono, Spinner, Table, Td, Th, VerdictBadge, useToast } from '../components/ui';
+import {
+  BUTTON_BASE,
+  BUTTON_SIZES,
+  BUTTON_VARIANTS,
+  Button,
+  Card,
+  CardHeader,
+  ErrorState,
+  GLOSSARY,
+  HelpTip,
+  IntervalTrack,
+  Mono,
+  PageHeader,
+  Spinner,
+  StateBar,
+  Table,
+  Td,
+  Th,
+  useToast,
+  type StateTone,
+} from '../components/ui';
 import { GateProgress } from '../gates/GateProgress';
-import { GateSteps } from '../gates/GateSteps';
+import { GateEvents, GateProgressCard } from '../gates/GateStory';
 import { Page } from '../layout/AppShell';
-import { formatDate, formatSeconds, suiteName } from '../lib/format';
+import { formatSeconds, suiteName } from '../lib/format';
 import { GateReport } from '../lib/gateReport';
 import { cn } from '../lib/utils';
 import { QueuePlace } from '../runs/QueuePlace';
@@ -36,27 +56,47 @@ export function GateRunPage() {
   }
   if (gate.isPending) return <Spinner />;
 
+  const [project, rest] = gate.data.version.split('/');
+  const [agent, number] = rest.split('@v');
   return (
     <Page>
-      <nav aria-label={t('Breadcrumb')} className="flex flex-wrap items-center gap-2 text-[13px] text-ink-muted">
-        <Link to="/gates" className="hover:text-ink">
-          {t('Gate runs')}
-        </Link>
-        <span>/</span>
-        <span className="text-ink">
-          #{gate.data.id} · {gate.data.version}
-        </span>
-      </nav>
-      <GateHero gate={gate.data} />
-      {run.data && <GateSteps steps={GateProgress.steps(gate.data, run.data, progress.nodes)} />}
-      <GateActions gate={gate.data} />
+      <PageHeader
+        crumb={
+          <>
+            {project} /{' '}
+            <Link to="/gates" className="hover:text-ink">
+              {t('Gates')}
+            </Link>{' '}
+            /{' '}
+            <Link to={`/agents/${project}/${agent}?v=${number}`} className="hover:text-ink">
+              {`${agent} v${number}`}
+            </Link>
+          </>
+        }
+        title={t('Gate #{0}', gate.data.id)}
+      />
+      <StateBar
+        label={t('State')}
+        state={gate.data.verdict === null ? t('RUNNING') : t(gate.data.verdict.replaceAll('_', ' '))}
+        tone={BAR_TONE[gate.data.verdict ?? 'RUNNING'] ?? 'none'}
+        line={<VerdictReason gate={gate.data} />}
+      >
+        <GateActions gate={gate.data} />
+      </StateBar>
+      <div className="grid items-start gap-3.5 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="flex min-w-0 flex-col gap-3.5">
+          {gate.data.summary && (
+            <Card className="overflow-hidden">
+              <CardHeader title={t('Checks')} note={t('A point estimate alone never passes: the 95% lower bound must clear the threshold.')} />
+              <CheckTable summary={gate.data.summary} />
+            </Card>
+          )}
+          {run.data && <GateProgressCard steps={GateProgress.steps(gate.data, run.data, progress.nodes)} />}
+          <GateEvents gate={gate.data} run={run.data} />
+        </div>
+        <GateCard gate={gate.data} />
+      </div>
       <GateFigures gate={gate.data} />
-      {gate.data.summary && (
-        <Card>
-          <CardHeader title={t('Checks')} actions={<p className="text-xs text-ink-muted">{t('A point estimate alone never passes: the 95% lower bound must clear the threshold.')}</p>} />
-          <CheckTable summary={gate.data.summary} />
-        </Card>
-      )}
       <UsageCard latency={gate.data.summary?.latency} usage={gate.data.usage} />
       {gate.data.changes && <InputChanges changes={gate.data.changes} />}
       {gate.data.resolved && <ResolvedInputs resolved={gate.data.resolved} />}
@@ -65,68 +105,63 @@ export function GateRunPage() {
   );
 }
 
+const BAR_TONE: Record<string, StateTone> = { PASS: 'good', FAIL: 'bad', ERROR: 'bad', NOT_ENOUGH_DATA: 'wait', RUNNING: 'wait' };
 const TONE = { PASS: 'pass', FAIL: 'fail', NOT_ENOUGH_DATA: 'nd', ERROR: 'fail', STOPPED: 'nd' } as const;
 
-/** The verdict, the headline rate on its scale and the reason in one sentence (canvas: Gate). */
-function GateHero({ gate }: { gate: GateRun }) {
-  const [project, rest] = gate.version.split('/');
-  const [agent, number] = rest.split('@v');
-  const rate = headlineRate(gate.summary, 'match', 'schema_valid', 'json_valid');
+/** What the gate tested, and its headline rate on its scale. */
+function GateCard({ gate }: { gate: GateRun }) {
+  const rate = headlineRate(gate.summary, 'match', 'schema_valid', 'json_valid', 'security_recall');
   const check = gate.summary?.checks.find((item) => item.name === rate?.name);
   const min = Math.min(0.5, Math.floor(((rate?.lower ?? 0.5) - 0.05) * 10) / 10);
   const tone = gate.verdict === null ? 'run' : (TONE[gate.verdict as keyof typeof TONE] ?? 'nd');
+  const model = gate.resolved?.candidate;
   return (
-    <section className="eb-enter flex flex-wrap items-center gap-7 rounded-2xl border border-line bg-surface p-6 backdrop-blur-sm">
-      <div className="flex min-w-[240px] flex-col gap-2">
-        <VerdictBadge verdict={gate.verdict} className="self-start px-3.5 py-1.5 text-sm" />
-        <h1 className="text-[26px] leading-tight font-semibold text-strong">
-          <Link to={`/agents/${project}/${agent}?v=${number}`} className="hover:text-link">
-            {gate.version}
-          </Link>{' '}
-          {t('on')}{' '}
-          <Link to={`/suites?name=${suiteName(gate.suite)}`} className="hover:text-link">
+    <Card className="flex flex-col gap-4 p-[18px]">
+      {rate && (
+        <div className="flex flex-col gap-2.5">
+          <div className="flex items-center gap-1.5 text-[13px] text-ink-muted">
+            {metricLabel(rate.name)} · {t('{0} of {1} right', rate.k, rate.n)}
+            <HelpTip label={t('Why {0}?', gate.verdict ?? 'running')} title={t('Why this verdict?')} text={GLOSSARY.wilson} align="right" />
+          </div>
+          <IntervalTrack
+            size="lg"
+            min={min}
+            lower={rate.lower}
+            upper={rate.upper}
+            point={rate.proportion}
+            threshold={check?.threshold}
+            tone={tone}
+            label={t('interval {0} to {1}', rate.lower.toFixed(3), rate.upper.toFixed(3))}
+          />
+          <span className="font-mono text-[13px] text-ink">
+            {rate.proportion.toFixed(2)} [{rate.lower.toFixed(2)}, {rate.upper.toFixed(2)}]
+            {check?.threshold !== null && check?.threshold !== undefined && ` ${rate.lower >= check.threshold ? '≥' : '<'} ${check.threshold.toFixed(2)}`}
+          </span>
+        </div>
+      )}
+      <dl className="grid grid-cols-[88px_1fr] gap-x-3 gap-y-2 text-[13px]">
+        <dt className="text-ink-muted">{t('Suite')}</dt>
+        <dd>
+          <Link to={`/suites?name=${suiteName(gate.suite)}`} className="text-link hover:underline">
             {gate.suite}
           </Link>
-        </h1>
-        <span className="text-[13px] text-ink-muted">
-          {gate.trigger} · {formatDate(gate.created_at)} · {gate.created_by ?? t('schedule')}
-          {gate.baseline && <> {t('· vs')} {gate.baseline}</>}
-          {gate.resolved?.candidate && (
-            <>
-              {' '}
-              · {gate.resolved.candidate.name}
-              {gate.resolved.candidate.digest && <> ({gate.resolved.candidate.digest.slice(0, 15)}…)</>}
-            </>
-          )}
-        </span>
-      </div>
-      <div className="flex min-w-[320px] flex-1 flex-col gap-2.5">
-        {rate ? (
+        </dd>
+        {model && (
           <>
-            <div className="flex items-center gap-1.5 text-[13px] text-ink-muted">
-              {metricLabel(rate.name)} {rate.k} / {rate.n} = {rate.proportion.toFixed(2)} {t('· 95% interval [')}{rate.lower.toFixed(2)}, {rate.upper.toFixed(2)}]
-              <HelpTip label={t('Why {0}?', gate.verdict ?? 'running')} title={t('Why this verdict?')} text={GLOSSARY.wilson} align="right" />
-            </div>
-            <IntervalTrack
-              size="lg"
-              min={min}
-              lower={rate.lower}
-              upper={rate.upper}
-              point={rate.proportion}
-              threshold={check?.threshold}
-              tone={tone}
-              label={t('interval {0} to {1}', rate.lower.toFixed(3), rate.upper.toFixed(3))}
-            />
-            <div className="flex justify-between text-xs text-ink-muted">
-              <span>{min.toFixed(1)}</span>
-              {check?.threshold !== null && check?.threshold !== undefined && <span>{t('threshold')} {check.threshold.toFixed(2)}</span>}
-              <span>1.0</span>
-            </div>
+            <dt className="text-ink-muted">{t('Model')}</dt>
+            <dd className="break-words" title={model.digest ?? undefined}>
+              {model.name}
+            </dd>
           </>
-        ) : null}
-        <VerdictReason gate={gate} />
-      </div>
-    </section>
+        )}
+        {gate.baseline && (
+          <>
+            <dt className="text-ink-muted">{t('Compared with')}</dt>
+            <dd className="break-words">{gate.baseline}</dd>
+          </>
+        )}
+      </dl>
+    </Card>
   );
 }
 
@@ -150,13 +185,11 @@ function VerdictReason({ gate }: { gate: GateRun }) {
     text = t('{0}{1}{2} of {3} checks did not pass: {4}. Promotion to production is blocked.', bound, more, failed.length, checks.length, failed.map((item) => metricLabel(item.name)).join(', '));
   }
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-[10px] bg-amber-soft px-3 py-2.5 text-[13px] leading-normal">
-      <p>
-        {text}
-        {gate.reused && t(' This result was reused: the version and the suite did not change.')}
-      </p>
+    <>
+      {text}
+      {gate.reused && t(' This result was reused: the version and the suite did not change.')}
       {gate.verdict === null && <QueuePlace runId={gate.run_id} />}
-    </div>
+    </>
   );
 }
 
