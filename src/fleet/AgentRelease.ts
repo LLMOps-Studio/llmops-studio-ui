@@ -1,4 +1,5 @@
 import { t } from '../i18n';
+import { formatAgo } from '../lib/format';
 import type { CheckSummary, FleetEntry, GateSummary, RateSummary } from '../api/types';
 
 const RATE_NAMES: [name: string, label: string][] = [
@@ -39,6 +40,12 @@ export class AgentRelease {
     return [...groups.values()].map((versions) => new AgentRelease(versions));
   }
 
+  /** The newest version when its gate failed and it is not a candidate. */
+  get failedNewest(): FleetEntry | undefined {
+    const failed = this.versions.find((entry) => entry.failed_newest)?.failed_newest;
+    return failed ? { ...this.head, ...failed, stage: 'dev', failed_newest: null } : undefined;
+  }
+
   get key(): string {
     return `${this.head.project}/${this.head.agent}`;
   }
@@ -66,13 +73,19 @@ export class AgentRelease {
   get state(): AgentState {
     const live = this.head.stage === 'production';
     const { waiting } = this;
-    if (live && (this.verdict === 'FAIL' || this.verdict === 'ERROR')) return 'fails';
+    // An ERROR says nothing about the version: its last real result counts.
+    if (live && (this.verdict === 'FAIL' || (this.head.failing && this.verdict !== 'NOT_ENOUGH_DATA'))) return 'fails';
     if (this.verdict === null) return 'running';
-    if (live && this.verdict !== 'PASS') return 'unchecked';
+    if (live && (this.head.not_checked || this.verdict !== 'PASS')) return 'unchecked';
     if (waiting?.gate?.verdict === 'PASS') return 'approve';
     if (!live) return 'offline';
     const limit = this.rate?.check?.threshold;
     return this.rate && limit !== null && limit !== undefined && this.rate.rate.lower - limit < CLOSE ? 'close' : 'ok';
+  }
+
+  /** When the live version passed last, in words; undefined: it never did. */
+  get lastPassed(): string | undefined {
+    return this.head.last_passed_at ? t('last passed {0}', formatAgo(this.head.last_passed_at)) : undefined;
   }
 
   /** The agents that need a person first; the same state by name. */

@@ -1,3 +1,4 @@
+import { ModelName } from '../agent/ModelPlace';
 import { useMutation } from '@tanstack/react-query';
 import { CheckCircle2, Play, XCircle } from 'lucide-react';
 import { useState } from 'react';
@@ -127,7 +128,7 @@ export function ReviewLab() {
                 </p>
               </Card>
               <Card>
-                <CardHeader title={t('Summary')} actions={<Mono className="text-xs text-ink-muted">{review.data.model}</Mono>} />
+                <CardHeader title={t('Summary')} actions={<ModelName name={review.data.model} className="text-xs text-ink-muted" />} />
                 <p className="whitespace-pre-wrap p-4 text-sm leading-relaxed text-ink-soft">{review.data.review}</p>
               </Card>
             </>

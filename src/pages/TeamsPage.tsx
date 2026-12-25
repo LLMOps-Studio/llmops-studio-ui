@@ -2,10 +2,13 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useProjects, useTeams } from '../api/queries';
 import type { Team } from '../api/types';
+import { ArchiveButton } from '../archive/ArchiveButton';
+import { EditTeam } from '../edit/details';
 import { useAccess } from '../auth/session';
 import { Button, Card, CardHeader, EmptyState, ErrorState, PageHeader, Spinner, StateBar, StateChip, Tabs, type TabItem } from '../components/ui';
 import { Page } from '../layout/AppShell';
 import { cn } from '../lib/utils';
+import { TeamMessages } from '../teams/ChannelCards';
 import { CreateTeam } from '../teams/CreateTeam';
 import { TeamMembers } from '../teams/TeamMembers';
 import { TeamProjects } from '../teams/TeamProjects';
@@ -13,7 +16,7 @@ import { RoleTable, RollbackRule } from '../teams/TeamRules';
 import { t } from '../i18n';
 import { TeamInvites } from './TeamInvites';
 
-type Tab = 'members' | 'projects' | 'rules';
+type Tab = 'members' | 'projects' | 'messages' | 'rules';
 
 /** One team at a time: its members with the invite links, its projects and rules (canvas: Teams). */
 export function TeamsPage() {
@@ -28,6 +31,7 @@ export function TeamsPage() {
     ? [
         { value: 'members', label: t('Members'), count: Object.keys(team.members).length },
         { value: 'projects', label: t('Projects'), count: count(team.slug) },
+        { value: 'messages', label: t('Messages') },
         { value: 'rules', label: t('Rules') },
       ]
     : [];
@@ -90,6 +94,7 @@ export function TeamsPage() {
                 {tab === 'members' && <TeamMembers team={team} canManage={canManage} />}
                 {tab === 'members' && canManage && <TeamInvites team={team} />}
                 {tab === 'projects' && <TeamProjects team={team} />}
+                {tab === 'messages' && <TeamMessages team={team} />}
                 {tab === 'rules' && (
                   <>
                     <Card>
@@ -102,6 +107,12 @@ export function TeamsPage() {
                       <CardHeader title={t('What each role may do')} />
                       <RoleTable />
                     </Card>
+                    {(canManage || access?.canAdmin('team.create')) && (
+                      <div className="flex gap-2">
+                        {canManage && <EditTeam team={team} />}
+                        {access?.canAdmin('team.create') && <ArchiveButton thing={{ kind: 'team', key: team.slug }} name={team.name} />}
+                      </div>
+                    )}
                   </>
                 )}
               </div>

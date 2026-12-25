@@ -1,4 +1,5 @@
 import { useModels } from '../api/queries';
+import { ModelOptions, ModelPlace } from '../agent/ModelPlace';
 import { SelectField, TextField } from '../components/ui';
 import { t } from '../i18n';
 
@@ -21,13 +22,9 @@ export function ModelSelect({ value, onChange, label = 'Model' }: { value: strin
     );
   }
   return (
-    <SelectField label={label} value={value} onChange={(event) => onChange(event.target.value)} hint={t('Sent to the lab API with each call.')}>
+    <SelectField label={label} value={value} onChange={(event) => onChange(event.target.value)} hint={<ModelPlace place={models.data?.details?.find((item) => item.name === value)} className="mt-0.5" />}>
       <option value="">{t('default model of the lab')}</option>
-      {names.map((name) => (
-        <option key={name} value={name}>
-          {name}
-        </option>
-      ))}
+      <ModelOptions names={names} details={models.data?.details} />
     </SelectField>
   );
 }

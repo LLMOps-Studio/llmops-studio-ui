@@ -46,6 +46,8 @@
   --color-fail-bar: var(--eb-fail-bar);
   --color-nd-bg: var(--eb-nd-bg);
   --color-nd: var(--eb-nd);
+  --color-late-bg: var(--eb-late-bg);
+  --color-late: var(--eb-late);
 
   /* Verdict colours: also told by text and icon, never by colour alone. */
   --color-pass-bg: var(--eb-pass-bg);
@@ -112,6 +114,8 @@
   --eb-fail-bar: #f87171;
   --eb-nd-bg: #334155;
   --eb-nd: #e2e8f0;
+  --eb-late-bg: #1e3a5f;
+  --eb-late: #bfdbfe;
   --eb-run-bg: #3b2a0a;
   --eb-run: #fcd34d;
   --eb-warn: #fbbf24;
@@ -122,7 +126,7 @@
   --eb-aurora-opacity: 0.8;
 }
 
-/* A light green ground in the place of white: easier on the eyes. */
+/* Soft sage without white areas, so it does not tire the eyes; the strong green is for PASS only. */
 :root[data-theme="light"] {
   color-scheme: light;
   --eb-primary-50: #fffbeb;
@@ -138,42 +142,44 @@
   --eb-primary-950: #fffbeb;
   --eb-on-primary: #ffffff;
 
-  --eb-canvas: #dfffd6;
-  --eb-surface: rgb(243 252 239 / 0.92);
-  --eb-raised: #e3f3dc;
-  --eb-pop: #f3fcef;
-  --eb-line: #c5dfbd;
-  --eb-line-strong: #9fbf97;
-  --eb-text: #0f172a;
-  --eb-text-soft: #1e293b;
-  --eb-text-muted: #43564a;
-  --eb-glass: rgb(236 251 230 / 0.85);
+  --eb-canvas: #d9e3d0;
+  --eb-surface: #e9efe2;
+  --eb-raised: #dde6d5;
+  --eb-pop: #edf2e7;
+  --eb-line: #c2cfb8;
+  --eb-line-strong: #8fa184;
+  --eb-text: #161f1a;
+  --eb-text-soft: #2b362f;
+  --eb-text-muted: #445148;
+  --eb-glass: rgb(233 239 226 / 0.9);
 
   --eb-strong: #1e1b4b;
   --eb-link: #1e1b4b;
-  --eb-well: #e3f3dc;
-  --eb-track: #c9e0c1;
-  --eb-chip: #fef3c7;
+  --eb-well: #dde6d5;
+  --eb-track: #c5d2bb;
+  --eb-chip: #f0dfac;
   --eb-chip-ink: #1e1b4b;
-  --eb-amber-soft: #fef3c7;
+  --eb-amber-soft: #f0dfac;
   --eb-done: #16a34a;
 
-  --eb-pass-bg: #b4e8b8;
+  --eb-pass-bg: #b9dfbe;
   --eb-pass: #14532d;
   --eb-pass-bar: #16a34a;
-  --eb-fail-bg: #fee2e2;
+  --eb-fail-bg: #f1cdc9;
   --eb-fail: #991b1b;
   --eb-fail-bar: #dc2626;
-  --eb-nd-bg: #d3e0cf;
+  --eb-nd-bg: #cfd9c7;
   --eb-nd: #334155;
-  --eb-run-bg: #fef3c7;
+  --eb-late-bg: #c0cfed;
+  --eb-late: #1e40af;
+  --eb-run-bg: #f0dfac;
   --eb-run: #92400e;
-  --eb-warn: #b45309;
+  --eb-warn: #92400e;
 
-  --eb-aurora-1: rgb(129 140 248 / 0.45);
-  --eb-aurora-2: rgb(251 191 36 / 0.45);
-  --eb-aurora-3: rgb(45 212 191 / 0.32);
-  --eb-aurora-opacity: 0.45;
+  --eb-aurora-1: rgb(129 140 248 / 0.28);
+  --eb-aurora-2: rgb(251 191 36 / 0.25);
+  --eb-aurora-3: rgb(134 239 172 / 0.42);
+  --eb-aurora-opacity: 0.2;
 }
 
 @layer base {
@@ -314,4 +320,13 @@
 .eb-beckon { box-shadow: 0 0 0 2px rgb(245 158 11 / .35); animation: eb-beckon 1.3s ease-in-out 2; }
 @media (prefers-reduced-motion: reduce) {
   [class*='eb-art-'], .eb-beckon { animation: none !important; }
+}
+
+/* The zoom buttons of the canvas follow the theme. */
+.react-flow {
+  --xy-controls-button-background-color: var(--eb-surface);
+  --xy-controls-button-background-color-hover: var(--eb-well);
+  --xy-controls-button-color: var(--eb-text);
+  --xy-controls-button-color-hover: var(--eb-text);
+  --xy-controls-button-border-color: var(--eb-line);
 }

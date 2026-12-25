@@ -1,21 +1,23 @@
-import { KeyRound, UserCheck, UserX } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
-import { useChangeMyPassword, useResetPassword, useSetUserActive } from '../api/accounts';
+import { KeyRound, LogOut, ShieldCheck, UserCheck, UserX } from 'lucide-react';
+import { useState } from 'react';
+import { useMakePasswordLink, useSetUserActive, useSignUserOut } from '../api/accounts';
+import { useSetAdmin } from '../api/edits';
 import { useUsers } from '../api/queries';
 import type { User } from '../api/types';
 import { useMe } from '../auth/session';
-import { Button, Card, CardHeader, ErrorState, Modal, SearchBox, Spinner, StateChip, Table, Td, TextField, Th, useToast } from '../components/ui';
+import { appUrl, CopyLink } from '../components/CopyLink';
+import { Button, Card, CardHeader, ErrorState, Modal, SearchBox, Spinner, StateChip, Table, Td, Th, useToast } from '../components/ui';
 import { t } from '../i18n';
-
-const MIN_PASSWORD = 12;
 
 /** Every account, for the platform admin. */
 export function UsersCard() {
   const users = useUsers(true);
   const me = useMe();
   const [search, setSearch] = useState('');
-  const [resetting, setResetting] = useState<User | null>(null);
+  const [linking, setLinking] = useState<User | null>(null);
+  const [leaving, setLeaving] = useState<User | null>(null);
   const [closing, setClosing] = useState<User | null>(null);
+  const [rights, setRights] = useState<User | null>(null);
   const wanted = search.trim().toLowerCase();
   const shown = (users.data ?? []).filter((user) => `${user.username} ${user.display_name}`.toLowerCase().includes(wanted));
   return (
@@ -51,7 +53,7 @@ export function UsersCard() {
                 <Td><StateChip tone={user.is_active ? 'good' : 'none'}>{user.is_active ? t('ACTIVE') : t('INACTIVE')}</StateChip></Td>
                 <Td>
                   {user.username !== me.data?.username && (
-                    <UserActions user={user} onReset={() => setResetting(user)} onClose={() => setClosing(user)} />
+                    <UserActions user={user} onLink={() => setLinking(user)} onSignOut={() => setLeaving(user)} onClose={() => setClosing(user)} onAdmin={() => setRights(user)} />
                   )}
                 </Td>
               </tr>
@@ -59,13 +61,15 @@ export function UsersCard() {
           </tbody>
         </Table>
       )}
-      {resetting && <ResetPassword user={resetting} onDone={() => setResetting(null)} />}
+      {linking && <PasswordLink user={linking} onDone={() => setLinking(null)} />}
+      {leaving && <SignOut user={leaving} onDone={() => setLeaving(null)} />}
+      {rights && <AdminRights user={rights} onDone={() => setRights(null)} />}
       {closing && <CloseAccount user={closing} onDone={() => setClosing(null)} />}
     </Card>
   );
 }
 
-function UserActions({ user, onReset, onClose }: { user: User; onReset: () => void; onClose: () => void }) {
+function UserActions({ user, onLink, onSignOut, onClose, onAdmin }: { user: User; onLink: () => void; onSignOut: () => void; onClose: () => void; onAdmin: () => void }) {
   const toast = useToast();
   const activate = useSetUserActive();
   const open = () =>
@@ -78,9 +82,21 @@ function UserActions({ user, onReset, onClose }: { user: User; onReset: () => vo
     );
   return (
     <div className="flex flex-wrap justify-end gap-1.5">
-      <Button size="sm" variant="ghost" onClick={onReset} aria-label={t('New password for {0}', user.username)}>
-        <KeyRound aria-hidden className="size-4" /> {t('New password')}
-      </Button>
+      {(user.is_active || user.is_admin) && (
+        <Button size="sm" variant="ghost" onClick={onAdmin} aria-label={user.is_admin ? t('Take the admin rights of {0}', user.username) : t('Make {0} an admin', user.username)}>
+          <ShieldCheck aria-hidden className="size-4" /> {user.is_admin ? t('Take admin rights') : t('Make admin')}
+        </Button>
+      )}
+      {user.is_active && (
+        <>
+          <Button size="sm" variant="ghost" onClick={onLink} aria-label={t('Password link for {0}', user.username)}>
+            <KeyRound aria-hidden className="size-4" /> {t('Password link')}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={onSignOut} aria-label={t('Sign {0} out everywhere', user.username)}>
+            <LogOut aria-hidden className="size-4" /> {t('End sessions')}
+          </Button>
+        </>
+      )}
       {user.is_active ? (
         <Button size="sm" variant="ghost" onClick={onClose} aria-label={t('Deactivate {0}', user.username)}>
           <UserX aria-hidden className="size-4" /> {t('Deactivate')}
@@ -91,6 +107,36 @@ function UserActions({ user, onReset, onClose }: { user: User; onReset: () => vo
         </Button>
       )}
     </div>
+  );
+}
+
+function AdminRights({ user, onDone }: { user: User; onDone: () => void }) {
+  const toast = useToast();
+  const set = useSetAdmin();
+  const admin = !user.is_admin;
+  const confirm = () =>
+    set.mutate(
+      { username: user.username, admin },
+      {
+        onSuccess: () => {
+          toast(admin ? t('{0} is a platform admin.', user.username) : t('{0} is no platform admin any more.', user.username), 'success');
+          onDone();
+        },
+      },
+    );
+  return (
+    <Modal title={admin ? t('Make {0} an admin?', user.username) : t('Take the admin rights of {0}?', user.username)} onClose={onDone}>
+      <div className="flex flex-col gap-4 text-sm text-ink-soft">
+        <p>{admin ? t('An admin manages the people, the providers and the settings of the whole platform.') : t('The user keeps the team roles and loses the platform pages at once.')}</p>
+        {set.error && <ErrorState error={set.error} />}
+        <div className="flex justify-end gap-2">
+          <Button onClick={onDone}>{t('Cancel')}</Button>
+          <Button variant="primary" busy={set.isPending} onClick={confirm}>
+            <ShieldCheck aria-hidden className="size-4" /> {admin ? t('Make admin') : t('Take admin rights')}
+          </Button>
+        </div>
+      </div>
+    </Modal>
   );
 }
 
@@ -123,92 +169,52 @@ function CloseAccount({ user, onDone }: { user: User; onDone: () => void }) {
   );
 }
 
-function ResetPassword({ user, onDone }: { user: User; onDone: () => void }) {
-  const toast = useToast();
-  const reset = useResetPassword();
-  const [password, setPassword] = useState('');
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    reset.mutate(
-      { username: user.username, password },
-      {
-        onSuccess: () => {
-          toast(t('{0} has a new password.', user.username), 'success');
-          onDone();
-        },
-      },
-    );
-  };
+/** The admin makes the link; only the user sets and knows the password. */
+function PasswordLink({ user, onDone }: { user: User; onDone: () => void }) {
+  const make = useMakePasswordLink();
   return (
-    <Modal title={t('New password for {0}', user.username)} onClose={onDone}>
-      <form onSubmit={submit} className="flex flex-col gap-4">
-        <TextField
-          label={t('New password')}
-          type="password"
-          required
-          minLength={MIN_PASSWORD}
-          autoComplete="new-password"
-          hint={t('At least 12 characters. Give it to the user in person: the user is signed out everywhere and can change it on this page.')}
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
-        {reset.error && <ErrorState error={reset.error} />}
-        <div className="flex justify-end gap-2">
-          <Button onClick={onDone}>{t('Cancel')}</Button>
-          <Button type="submit" variant="primary" busy={reset.isPending}>
-            <KeyRound aria-hidden className="size-4" /> {t('Set password')}
-          </Button>
-        </div>
-      </form>
+    <Modal title={t('Password link for {0}', user.username)} onClose={onDone}>
+      <div className="flex flex-col gap-4 text-sm text-ink-soft">
+        <p>{t('The user opens the link and sets a password. You do not see it. The link works one time, for 24 hours.')}</p>
+        <p>{t('Until then the old password works. The user sees that you made a link and can cancel it.')}</p>
+        {make.error && <ErrorState error={make.error} />}
+        {make.data ? (
+          <CopyLink link={appUrl(`password/${make.data.token}`)} />
+        ) : (
+          <div className="flex justify-end gap-2">
+            <Button onClick={onDone}>{t('Cancel')}</Button>
+            <Button variant="primary" busy={make.isPending} onClick={() => make.mutate(user.username)}>
+              <KeyRound aria-hidden className="size-4" /> {t('Make link')}
+            </Button>
+          </div>
+        )}
+      </div>
     </Modal>
   );
 }
 
-/** The signed-in user changes their own password. */
-export function MyPassword() {
+function SignOut({ user, onDone }: { user: User; onDone: () => void }) {
   const toast = useToast();
-  const change = useChangeMyPassword();
-  const [current, setCurrent] = useState('');
-  const [password, setPassword] = useState('');
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    change.mutate(
-      { current, password },
-      {
-        onSuccess: () => {
-          setCurrent('');
-          setPassword('');
-          toast(t('Your password is changed. Your other devices are signed out.'), 'success');
-        },
+  const end = useSignUserOut();
+  const confirm = () =>
+    end.mutate(user.username, {
+      onSuccess: () => {
+        toast(t('{0} is signed out everywhere.', user.username), 'success');
+        onDone();
       },
-    );
-  };
+    });
   return (
-    <Card>
-      <CardHeader title={t('My password')} />
-      <form onSubmit={submit} className="grid gap-4 p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-start">
-        <TextField label={t('Current password')} type="password" required autoComplete="current-password" value={current} onChange={(event) => setCurrent(event.target.value)} />
-        <TextField
-          label={t('New password')}
-          type="password"
-          required
-          minLength={MIN_PASSWORD}
-          autoComplete="new-password"
-          hint={t('At least 12 characters.')}
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
-        <div className="sm:pt-[26px]">
-          <Button type="submit" variant="primary" busy={change.isPending}>
-            {t('Change password')}
+    <Modal title={t('Sign {0} out everywhere?', user.username)} onClose={onDone}>
+      <div className="flex flex-col gap-4 text-sm text-ink-soft">
+        <p>{t('For a lost computer, for example. The user signs in again with the same password. The API keys still work. If somebody else knows the password, deactivate the account.')}</p>
+        {end.error && <ErrorState error={end.error} />}
+        <div className="flex justify-end gap-2">
+          <Button onClick={onDone}>{t('Cancel')}</Button>
+          <Button variant="primary" busy={end.isPending} onClick={confirm}>
+            <LogOut aria-hidden className="size-4" /> {t('Sign out everywhere')}
           </Button>
         </div>
-      </form>
-      {change.error && (
-        <div className="px-4 pb-4">
-          <ErrorState error={change.error} />
-        </div>
-      )}
-    </Card>
+      </div>
+    </Modal>
   );
 }

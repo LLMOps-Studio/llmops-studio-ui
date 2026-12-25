@@ -7,13 +7,6 @@ coverage/
 .env*
 !.env.example
 
-# FIX: do not commit a lockfile. It was previously generated on a Windows/
-# macOS host and committed, which broke Docker builds (npm/cli#4828 --
-# platform-locked optional native binaries like @tailwindcss/oxide-*).
-# Both `npm install` locally and inside Docker now resolve dependencies
-# fresh for whatever platform they're actually running on.
-package-lock.json
-
 # Build and end-to-end output
 *.tsbuildinfo
 test-results/

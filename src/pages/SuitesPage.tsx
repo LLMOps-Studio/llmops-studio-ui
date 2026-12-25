@@ -6,12 +6,13 @@ import { metricLabel, thresholdRule } from '../components/release';
 import { Card, CardHeader, Chips, EmptyState, ErrorState, Mono, PageHeader, Spinner, StateChip } from '../components/ui';
 import { CheckPicture } from '../gates/CheckPicture';
 import { CHECKS } from '../gates/checks';
-import { OrderDemo } from '../gates/OrderDemo';
+import { GateSteps, STEP_NAMES } from '../gates/GateSteps';
+import { OwnSuites } from '../gates/OwnSuites';
 import { Page } from '../layout/AppShell';
 import { cn } from '../lib/utils';
 import { t } from '../i18n';
 
-/** The gate catalog: the order of a gate, the checks of each suite and how to add one (canvas: Suites). */
+/** The gate catalog: the order of a gate, the checks of each suite and the own gates (canvas: Suites). */
 export function SuitesPage() {
   const [params, setParams] = useSearchParams();
   const suites = useSuites();
@@ -56,23 +57,22 @@ function SuiteView({ detail }: { detail: SuiteDetail }) {
   const chosen = checks.find(([key]) => key === picked);
   return (
     <>
-      <OrderDemo
-        bar={(play) => (
-          <section aria-label={t('Suite')} className="flex min-h-[62px] flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-line bg-surface px-5 py-3 text-[13px]">
+      <section aria-label={t('Suite')} className="flex min-h-[62px] flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-line bg-surface px-5 py-3 text-[13px]">
             <Mono className="text-strong" title={detail.suite_hash}>{`${suite.name}@${suite.version}`}</Mono>
             <StateChip tone="none">{t('BUILT IN')}</StateChip>
             <span className="min-w-40 flex-1 text-ink-soft">
               {agents.length > 0 ? t('runs for every {0} agent, for example {1}', suite.name, agents[0].slug) : t('runs for every {0} agent', suite.name)}
             </span>
-            {play}
-          </section>
-        )}
-        what={[
+      </section>
+      <GateSteps
+        cards
+        title={t('The order of a gate')}
+        steps={[
           t('Questions with known answers, from {0}.', suite.dataset.path),
           suite.reruns > 1 ? t('The version answers each row {0} times. The live version too, to compare.', suite.reruns) : t('The new version answers each row. The live version too, to compare.'),
           t('{0} checks read the same answers. No check waits for another.', checks.length),
           t('All checks pass: PASS. One fails: FAIL. Fewer than {0} rows: NOT ENOUGH DATA.', suite.min_n.rate),
-        ]}
+        ].map((what, index) => ({ name: STEP_NAMES[index], what, state: 'waits' }))}
       />
       <div className="grid items-start gap-3.5 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex min-w-0 flex-col gap-3.5">
@@ -98,28 +98,8 @@ function SuiteView({ detail }: { detail: SuiteDetail }) {
               ))}
             </ul>
           </Card>
-          <Card>
-            <CardHeader title={t('How you add your own')} />
-            <ol className="grid gap-4 px-[18px] pb-[18px] sm:grid-cols-2 xl:grid-cols-4">
-              {[
-                [t('Copy'), t('a YAML file of the suites folder of the studio')],
-                [t('Change'), t('its name, its checks and their limits')],
-                [t('Send'), t('it as a pull request, so that others read it')],
-                [t('Choose'), t('it in the Settings of the agent')],
-              ].map(([title, text], index) => (
-                <li key={title} className="flex gap-2.5">
-                  <span className={cn('grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold', index === 0 ? 'bg-primary-500 text-[#1e1b4b]' : 'bg-raised text-strong')}>{index + 1}</span>
-                  <span className="text-[13px] leading-snug text-ink-muted">
-                    <b className="block text-sm text-strong">{title}</b>
-                    {text}
-                  </span>
-                </li>
-              ))}
-            </ol>
-            <p className="border-t border-line px-[18px] py-3 text-[13px] text-ink-muted">
-              {t('Only stricter limits or other rows for one agent? Open the agent, then Settings. After a change of a suite, the next gate runs again with the new checks.')}
-            </p>
-          </Card>
+          <OwnSuites detail={detail} />
+          <p className="px-1 text-[13px] text-ink-muted">{t('Only stricter limits or other rows for one agent? Open the agent, then Settings.')}</p>
         </div>
         <div className="flex min-w-0 flex-col gap-3.5">
           {chosen && <CheckDetail key={chosen[0]} name={chosen[0]} threshold={chosen[1]} />}
@@ -128,9 +108,23 @@ function SuiteView({ detail }: { detail: SuiteDetail }) {
             <dl className="grid grid-cols-[104px_1fr] gap-x-4 gap-y-2 border-t border-line px-[18px] py-3.5 text-[13px]">
               <Item label={t('Dataset')}>
                 <Mono className="break-all">{suite.dataset.path}</Mono>
-                {suite.dataset.expected_field && <> {t('· expected field')} <Mono>{suite.dataset.expected_field}</Mono></>}
+                {suite.dataset.expected_field && (
+                  <>
+                    {' '}
+                    {t('· expected field')} <Mono>{suite.dataset.expected_field}</Mono>
+                  </>
+                )}
               </Item>
-              <Item label={t('Scorer')}>{suite.scorer ? <Mono>{suite.scorer.name}{suite.scorer.field ? `(${suite.scorer.field})` : ''}</Mono> : t('none')}</Item>
+              <Item label={t('Scorer')}>
+                {suite.scorer ? (
+                  <Mono>
+                    {suite.scorer.name}
+                    {suite.scorer.field ? `(${suite.scorer.field})` : ''}
+                  </Mono>
+                ) : (
+                  t('none')
+                )}
+              </Item>
               <Item label={t('Reruns for determinism')}>{suite.reruns}</Item>
               <Item label={t('Minimum samples')}>
                 {t('rate')} {suite.min_n.rate} {t('· paired')} {suite.min_n.paired} {t('· latency')} {suite.min_n.latency}

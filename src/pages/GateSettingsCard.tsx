@@ -22,7 +22,7 @@ export function GateSettingsCard({ agent }: { agent: Agent }) {
 function GateSettingsForm({ agent, view }: { agent: Agent; view: GateSettingsView | undefined }) {
   const toast = useToast();
   const canEdit = useAccess()?.canIn('agent.update', agent.team, agent.project) ?? false;
-  const suites = useSuites();
+  const suites = useSuites(agent.project);
   const save = useSaveGateSettings(agent.project, agent.slug);
   const settings = view?.settings;
   const [suite, setSuite] = useState(settings?.suite || view?.suite.split('@')[0] || '');
@@ -36,7 +36,7 @@ function GateSettingsForm({ agent, view }: { agent: Agent; view: GateSettingsVie
   const [p95, setP95] = useState(settings?.p95_max_s ? String(settings.p95_max_s) : '');
   const [margin, setMargin] = useState(settings?.margin != null ? String(settings.margin) : '');
   const suiteMargin = view?.suite_margin ?? null;
-  const detail = useSuite(suite || null);
+  const detail = useSuite(suite || null, agent.project);
   // Only a dataset of the agent's project: the server refuses another.
   const datasets = useAssets('dataset', agent.project);
   const asset = useAsset(assetId);
@@ -51,6 +51,7 @@ function GateSettingsForm({ agent, view }: { agent: Agent; view: GateSettingsVie
     );
     save.mutate(
       {
+        ...settings,
         suite,
         dataset_version_id: follow ? null : versionId,
         dataset: follow,

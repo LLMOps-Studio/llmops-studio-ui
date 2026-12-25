@@ -7,7 +7,7 @@ import { formatAgo } from '../lib/format';
 
 const STATES: Partial<Record<AgentState, { word: string; tone: StateTone }>> = {
   fails: { word: t('FAILS'), tone: 'bad' },
-  unchecked: { word: t('NOT CHECKED'), tone: 'wait' },
+  unchecked: { word: t('NOT CHECKED'), tone: 'late' },
   close: { word: t('CLOSE'), tone: 'wait' },
   running: { word: t('RUNNING'), tone: 'wait' },
 };
@@ -48,7 +48,7 @@ export function LiveVersionsCard({ night }: { night: number | null }) {
                 <Td>
                   <StateChip tone={state.tone}>{state.word}</StateChip>
                 </Td>
-                <Td className="whitespace-nowrap">{head.gate ? formatAgo(head.gate.created_at) : '–'}</Td>
+                <Td className="whitespace-nowrap">{head.checked_at ? formatAgo(head.checked_at) : head.gate ? formatAgo(head.gate.created_at) : '–'}</Td>
                 <Td>
                   {rate && (
                     <IntervalTrack
@@ -62,7 +62,8 @@ export function LiveVersionsCard({ night }: { night: number | null }) {
                   )}
                 </Td>
                 <Td className="font-mono text-xs">{rate ? rate.rate.lower.toFixed(2) : '–'}</Td>
-                <Td className="text-xs text-ink-muted">{why ? t(why) : '–'}</Td>
+                <Td className="text-xs text-ink-muted">{agent.state === 'unchecked' && agent.lastPassed && <span className="block text-late">{agent.lastPassed}</span>}
+                  {why ? t(why) : '–'}</Td>
               </tr>
             );
           })}

@@ -60,7 +60,10 @@ describe('installed labs', () => {
     const nav = screen.getByRole('navigation', { name: 'Main' });
     fireEvent.click(within(nav).getByRole('button', { name: 'Operate' }));
     expect(within(nav).getByRole('link', { name: 'Teams' })).toBeInTheDocument();
-    expect(within(nav).queryByRole('link', { name: 'Providers' })).not.toBeInTheDocument();
+    // The other pages of the area are the tabs of the System page.
+    expect(within(nav).getByRole('link', { name: 'System' })).toHaveAttribute('href', '/checks');
+    const tabs = screen.getByRole('navigation', { name: 'Operate pages' });
+    expect(within(tabs).queryByRole('link', { name: 'Providers' })).not.toBeInTheDocument();
   });
 
   it('tells how to start a lab that does not run', async () => {
@@ -88,11 +91,10 @@ describe('providers', () => {
     renderRoutes(routes, '/providers');
 
     const groq = (await screen.findByText('api.groq.com')).closest('tr')!;
-    expect(within(groq).getByText('set (GROQ_API_KEY)')).toBeInTheDocument();
+    expect(within(groq).getByText('set in .env')).toBeInTheDocument();
     expect(screen.queryByText(/gsk_/)).not.toBeInTheDocument();
-    const main = screen.getByRole('navigation', { name: 'Main' });
-    fireEvent.click(within(main).getByRole('button', { name: 'Operate' }));
-    expect(within(main).getByRole('link', { name: 'Providers' })).toBeInTheDocument();
+    const tabs = screen.getByRole('navigation', { name: 'Operate pages' });
+    expect(within(tabs).getByRole('link', { name: 'Providers' })).toBeInTheDocument();
 
     fireEvent.click(within(groq).getByRole('button', { name: 'Block groq' }));
     await waitFor(() => expect(stub.requests.some((request) => request.method === 'PUT' && request.url.endsWith('/admin/egress'))).toBe(true));

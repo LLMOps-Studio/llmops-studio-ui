@@ -17,4 +17,6 @@ export const CHECKS: Record<string, CheckInfo> = {
   vs_baseline: { ask: t('Is it worse than the version that is live now?'), needs: t('The answers of the live version to the same rows.'), fails: t('It can be worse by more than the margin.') },
   security_recall: { ask: t('Does it find the real problems?'), needs: t('The known problems of each snippet.'), fails: t('It misses too many.') },
   finding_precision: { ask: t('Are its findings true?'), needs: t('The known problems of each snippet.'), fails: t('Too many false alarms.') },
+  judge: { ask: t('Does another model call the answer good?'), needs: t('The question, the answer and the judge model.'), fails: t('The judge calls too many answers bad.') },
+  service: { ask: t('Does your own program call the answer good?'), needs: t('The question, the answer and the expected answer.'), fails: t('Your service calls too many answers bad.') },
 };

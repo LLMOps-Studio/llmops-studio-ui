@@ -8,6 +8,8 @@ import { AccessPage } from './AccessPage';
 import { AgentDetailPage } from './AgentDetailPage';
 import { GateRunPage } from './GateRunPage';
 import { GateRunsPage } from './GateRunsPage';
+import { PasswordPage } from './PasswordPage';
+import { ProfilePage } from './ProfilePage';
 import { TeamsPage } from './TeamsPage';
 
 const STATUS = { executor: 'inline', gateway: { reachable: true, egress_mode: 'local-only', providers: [] }, runs: { waiting: 0, running: 0 } };
@@ -27,6 +29,7 @@ const routes = [
     element: <AppShell />,
     children: [
       { path: '/access', element: <AccessPage /> },
+      { path: '/profile', element: <ProfilePage /> },
       { path: '/teams', element: <TeamsPage /> },
       { path: '/gates', element: <GateRunsPage /> },
       { path: '/gates/:id', element: <GateRunPage /> },
@@ -74,22 +77,100 @@ describe('accounts', () => {
     expect(screen.queryByRole('button', { name: 'Deactivate admin' })).not.toBeInTheDocument();
   });
 
-  it('gives a user a new password', async () => {
-    const fetch = stub(ADMIN).on('PUT', '/api/v1/users/eve/password', 204);
+  it('makes a password link and never asks for a password', async () => {
+    const link = { token: 'tok-1', expires_at: '2026-12-26T10:00:00Z' };
+    const fetch = stub(ADMIN).on('POST', '/api/v1/users/eve/password-link', 201, link);
     fetch.install();
     renderRoutes(routes, '/access');
 
-    await userEvent.click(await screen.findByRole('button', { name: 'New password for eve' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Password link for eve' }));
+    expect(fetch.requests.some((request) => request.method === 'POST')).toBe(false);
     const dialog = within(screen.getByRole('dialog'));
-    await userEvent.type(dialog.getByLabelText('New password'), 'a-long-password');
-    await userEvent.click(dialog.getByRole('button', { name: 'Set password' }));
-    expect(await sent(fetch, 'PUT', '/users/eve/password')).toEqual({ password: 'a-long-password' });
+    await userEvent.click(dialog.getByRole('button', { name: 'Make link' }));
+    expect(await dialog.findByText(/\/password\/tok-1$/)).toBeInTheDocument();
+    // A closed account gets no link.
+    expect(screen.queryByRole('button', { name: 'Password link for tom' })).not.toBeInTheDocument();
+  });
+
+  it('gives a new user a link for the first password', async () => {
+    const link = { token: 'tok-2', expires_at: '2026-12-26T10:00:00Z' };
+    const fetch = stub(ADMIN).on('POST', '/api/v1/users', 201, USERS[1]).on('POST', '/api/v1/users/ali/password-link', 201, link);
+    fetch.install();
+    renderRoutes(routes, '/access');
+
+    await userEvent.type(await screen.findByLabelText('Username'), 'ali');
+    await userEvent.click(screen.getByRole('button', { name: 'Create user' }));
+    expect(await sent(fetch, 'POST', '/users')).toEqual({ username: 'ali', display_name: '', is_admin: false });
+    expect(await screen.findByText(/\/password\/tok-2$/)).toBeInTheDocument();
+  });
+
+  it('signs a user out everywhere after a question', async () => {
+    const fetch = stub(ADMIN).on('POST', '/api/v1/users/eve/sign-out', 204);
+    fetch.install();
+    renderRoutes(routes, '/access');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign eve out everywhere' }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Sign out everywhere' }));
+    await waitFor(() => expect(fetch.requests.some((request) => request.url.endsWith('/users/eve/sign-out'))).toBe(true));
+  });
+
+  it('tells a user about a waiting link, and the user can cancel it', async () => {
+    const link = { id: 1, created_by: 'admin', created_at: '2026-12-25T10:00:00Z', expires_at: '2026-12-26T10:00:00Z', used_at: null, cancelled_at: null, seen_at: null, open: true };
+    const fetch = stub(LEAD).on('GET', '/api/v1/me/password-links', 200, [link]).on('POST', '/api/v1/me/password-links/cancel', 204);
+    fetch.install();
+    renderRoutes(routes, '/profile');
+
+    expect(await screen.findByText(/admin made a password link for you/)).toBeInTheDocument();
+    expect(await screen.findByText('waits for you')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel the link' }));
+    await waitFor(() => expect(fetch.requests.some((request) => request.url.endsWith('/cancel'))).toBe(true));
+  });
+
+  it('tells a user that a link changed the password', async () => {
+    const link = { id: 1, created_by: 'admin', created_at: '2026-12-25T10:00:00Z', expires_at: '2026-12-26T10:00:00Z', used_at: '2026-12-25T11:00:00Z', cancelled_at: null, seen_at: null, open: false };
+    const fetch = stub(LEAD).on('GET', '/api/v1/me/password-links', 200, [link]).on('POST', '/api/v1/me/password-links/seen', 204);
+    fetch.install();
+    renderRoutes(routes, '/profile');
+
+    expect(await screen.findByText(/with a link of admin/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'It was me' }));
+    await waitFor(() => expect(fetch.requests.some((request) => request.url.endsWith('/seen'))).toBe(true));
+  });
+
+  it('opens the link: the user sets the password and is signed in', async () => {
+    const preview = { username: 'eve', first: false, expires_at: '2026-12-26T10:00:00Z' };
+    const fetch = new FetchStub().on('GET', '/api/v1/password-links/tok-1', 200, preview).on('POST', '/api/v1/password-links/tok-1', 200, ME);
+    fetch.install();
+    const { router } = renderRoutes([{ path: '/password/:token', element: <PasswordPage /> }, { path: '*', element: <p>home</p> }], '/password/tok-1');
+
+    await userEvent.type(await screen.findByLabelText('New password'), 'a-long-password');
+    await userEvent.type(screen.getByLabelText('Password again'), 'a-long-passwort');
+    expect(screen.getByRole('button', { name: 'Save and sign in' })).toBeDisabled();
+    await userEvent.clear(screen.getByLabelText('Password again'));
+    await userEvent.type(screen.getByLabelText('Password again'), 'a-long-password');
+    await userEvent.click(screen.getByRole('button', { name: 'Save and sign in' }));
+    expect(await sent(fetch, 'POST', '/password-links/tok-1')).toEqual({ password: 'a-long-password' });
+    await waitFor(() => expect(router.state.location.pathname).not.toContain('/password'));
+  });
+
+  it('lets every user change their own name', async () => {
+    const fetch = stub(LEAD).on('PATCH', '/api/v1/me', 200, { ...LEAD, display_name: 'New Name' });
+    fetch.install();
+    renderRoutes(routes, '/profile');
+
+    const name = await screen.findByLabelText('Display name');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await userEvent.clear(name);
+    await userEvent.type(name, 'New Name');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await sent(fetch, 'PATCH', '/me')).toEqual({ display_name: 'New Name' });
+    expect(await screen.findByRole('link', { name: /My profile/ })).toHaveTextContent('New Name');
   });
 
   it('lets every user change their own password', async () => {
     const fetch = stub(LEAD).on('PUT', '/api/v1/me/password', 204);
     fetch.install();
-    renderRoutes(routes, '/access');
+    renderRoutes(routes, '/profile');
 
     await userEvent.type(await screen.findByLabelText('Current password'), 'old-password-1');
     await userEvent.type(screen.getByLabelText('New password'), 'new-password-12');
@@ -136,6 +217,18 @@ describe('gates', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Stop gate 7' }));
     await waitFor(() => expect(fetch.requests.some((request) => request.url.includes('/runs/run-7/stop'))).toBe(true));
     expect(await screen.findByText('Stopped. Its place in the queue is free.')).toBeInTheDocument();
+  });
+
+  it('pauses a running gate', async () => {
+    vi.stubGlobal('EventSource', SilentEvents);
+    const running = { ...FAILED_GATE, verdict: null, summary: null };
+    const fetch = stub(LEAD).on('GET', '/api/v1/gates/7', 200, running).on('POST', '/api/v1/runs/run-7/pause', 200, {});
+    fetch.install();
+    renderRoutes(routes, '/gates/7');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Pause' }));
+    await waitFor(() => expect(fetch.requests.some((request) => request.url.includes('/runs/run-7/pause'))).toBe(true));
+    expect(await screen.findByText('Paused. Its answers stay.')).toBeInTheDocument();
   });
 
   it('shows a stopped gate without a stop button', async () => {

@@ -4,6 +4,8 @@ import type { AssetDetail, AssetKind, AssetRecord } from '../api/types';
 import { RowEditor } from '../assets/RowEditor';
 import { UploadForm } from '../assets/UploadForm';
 import { TraceImports } from '../imports/TraceImports';
+import { ArchiveButton } from '../archive/ArchiveButton';
+import { EditDescription } from '../edit/details';
 import { useCanWrite, useSelectedProject } from '../projects/ProjectContext';
 import { useAccess } from '../auth/session';
 import { BUTTON_BASE, BUTTON_SIZES, BUTTON_VARIANTS, Button, Card, CardHeader, Chips, EmptyState, ErrorState, Mono, PageHeader, Spinner, StateChip, Table, Td, Th, useToast } from '../components/ui';
@@ -164,6 +166,7 @@ function AssetRow({ asset, chosen, onChoose }: { asset: AssetRecord; chosen: boo
 function Versions({ asset, selected, onSelect }: { asset: AssetDetail; selected: number | null; onSelect: (number: number) => void }) {
   const access = useAccess();
   const projects = useProjects();
+  const canArchive = useCanWrite('asset.write');
   const mark = useMarkOfficial(asset.id);
   const toast = useToast();
   const team = projects.data?.find((project) => project.slug === asset.project)?.team ?? null;
@@ -178,7 +181,16 @@ function Versions({ asset, selected, onSelect }: { asset: AssetDetail; selected:
     );
   return (
     <Card aria-label={t('{0}, versions', asset.name)} className="overflow-hidden">
-      <CardHeader title={t('Versions of {0}', asset.name)} />
+      <CardHeader title={t('Versions of {0}', asset.name)} actions={
+          canArchive && (
+            <span className="flex">
+              <EditDescription kind="asset" id={asset.id} name={asset.name} description={asset.description} />
+              <ArchiveButton small thing={{ kind: 'asset', key: String(asset.id) }} name={asset.name} />
+            </span>
+          )
+        }
+      />
+      {asset.description && <p className="px-[18px] pb-3 text-[13px] text-ink-soft">{asset.description}</p>}
       <ol>
         {asset.history.map((version) => {
           const official = asset.official === version.number;

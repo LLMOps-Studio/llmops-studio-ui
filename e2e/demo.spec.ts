@@ -111,7 +111,7 @@ test.describe('demo script', () => {
     await test.step('4b. a lab as a studio node: save, run, undo, save v2, run, compare', async () => {
       const flow = `${agent}-flow`;
       const runAndWait = async () => {
-        await page.getByRole('button', { name: 'Run', exact: true }).click();
+        await page.getByRole('region', { name: 'State' }).getByRole('button', { name: 'Run', exact: true }).click();
         await expect(page.getByLabel('status succeeded')).toHaveCount(0);
         await expect(page.getByLabel('status succeeded')).toBeVisible({ timeout: LAB_TIMEOUT_MS });
       };

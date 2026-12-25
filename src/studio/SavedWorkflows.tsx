@@ -3,6 +3,9 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useSavedWorkflow, useSavedWorkflows } from '../api/queries';
 import { Button, Spinner } from '../components/ui';
+import { ArchiveButton } from '../archive/ArchiveButton';
+import { EditDescription } from '../edit/details';
+import { useCanWrite } from '../projects/ProjectContext';
 import { WritesTo } from '../projects/WritesTo';
 import { formatAgo } from '../lib/format';
 import { t } from '../i18n';
@@ -19,17 +22,20 @@ export interface SavedRef {
 /** The saved workflows; a click opens the latest version. */
 export function SavedList({ onOpen }: { onOpen: (id: number, number: number) => void }) {
   const workflows = useSavedWorkflows();
+  const canArchive = useCanWrite('run.create');
   if (workflows.isPending) return <Spinner />;
   if (!workflows.data?.length) return <p className="p-3 text-sm text-ink-muted">{t('No saved workflows yet. Click Save to keep this one.')}</p>;
   return (
     <ul>
       {workflows.data.map((workflow) => (
-        <li key={workflow.id}>
-          <button type="button" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-raised" onClick={() => onOpen(workflow.id, workflow.latest.number)}>
-            <span className="font-mono text-ink">{workflow.name}</span>
+        <li key={workflow.id} className="flex items-center">
+          <button type="button" className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-raised" onClick={() => onOpen(workflow.id, workflow.latest.number)}>
+            <span className="font-mono text-ink" title={workflow.description || undefined}>{workflow.name}</span>
             <span className="text-xs text-ink-muted">v{workflow.latest.number}</span>
             <span className="ml-auto text-xs text-ink-muted">{formatAgo(workflow.latest.created_at)}</span>
           </button>
+          {canArchive && <EditDescription kind="workflow" id={workflow.id} name={workflow.name} description={workflow.description} />}
+          {canArchive && <ArchiveButton small thing={{ kind: 'workflow', key: String(workflow.id) }} name={workflow.name} />}
         </li>
       ))}
     </ul>

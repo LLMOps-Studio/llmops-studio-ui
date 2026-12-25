@@ -1,3 +1,4 @@
+import { ModelName } from '../../agent/ModelPlace';
 import type { LatencySummary, RunUsage } from '../../api/types';
 import { formatSeconds } from '../../lib/format';
 import { Card, CardHeader, Mono, Table, Td, Th } from '../ui';
@@ -53,7 +54,7 @@ export function UsageCard({ latency, usage }: { latency?: LatencySummary | null;
             {usage.models.map((model) => (
               <tr key={model.model}>
                 <Td>
-                  <Mono>{model.model}</Mono>
+                  <ModelName name={model.model} />
                 </Td>
                 <Td>{model.provider || '—'}</Td>
                 <Td>{tokens.format(model.calls)}</Td>

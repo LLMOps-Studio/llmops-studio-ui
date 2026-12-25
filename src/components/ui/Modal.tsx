@@ -8,7 +8,7 @@ import { t } from '../../i18n';
  * A pop-up window over the page. It is in document.body, so no card hides it.
  * Escape, the close button and a click on the dark backdrop close it.
  */
-export function Modal({ title, onClose, children, wide = false, bare = false }: { title: ReactNode; onClose: () => void; children: ReactNode; wide?: boolean; bare?: boolean }) {
+export function Modal({ title, onClose, children, wide = false, size, bare = false }: { title: ReactNode; onClose: () => void; children: ReactNode; wide?: boolean; size?: 'xl'; bare?: boolean }) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
@@ -38,7 +38,7 @@ export function Modal({ title, onClose, children, wide = false, bare = false }: 
         className={cn(
           'eb-pop relative flex max-h-[calc(100vh-2rem)] w-full flex-col overflow-y-auto rounded-2xl outline-none',
           !bare && 'border border-line-strong bg-pop shadow-[0_24px_64px_rgba(2,6,23,.5)]',
-          wide ? 'max-w-4xl' : 'max-w-lg',
+          size === 'xl' ? 'max-w-6xl' : wide ? 'max-w-4xl' : 'max-w-lg',
         )}
       >
         {bare ? (

@@ -63,6 +63,12 @@ const ART: Record<string, Row[]> = {
   memory_consistency: chat('Who am I?', 'Dana'),
   code_review: code(),
   code_review_set: code(),
+  model_judge: [[0, 8, 66, 18, WELL, 'in', 0, 'answer', INK], [76, 4, 40, 26, '#4a1d3b', 'pop', 0.5, 'LLM', '#fbcfe8'], yes()],
+  service_check: [[0, 8, 66, 18, WELL, 'in', 0, 'answer', INK], [74, 15, 14, 4, MUTED, 'grow', 0.4], [92, 4, 26, 26, '#1e3a5f', 'pop', 0.6, '{ }', '#bfdbfe'], yes()],
+  schema_extract_set: [[0, 2, 44, 6, GREY, 'in', 0], [0, 14, 44, 6, GREY, 'in', 0.2], [0, 26, 44, 6, GREY, 'in', 0.4], [58, 0, 90, 9, '#3b2a0a', 'move', 0.7], [58, 12, 90, 9, '#3b2a0a', 'move', 0.9], [58, 24, 90, 9, '#3b2a0a', 'move', 1.1]],
+  schema_probe_set: [[0, 2, 36, 30, WELL, 'in', 0, '∅', INK], [50, 9, 60, 17, '#14532d', 'pop', 0.9, 'empty', '#bbf7d0'], yes()],
+  memory_chat_set: chat('I am Dana', 'Hi Dana'),
+  memory_consistency_check: chat('Who am I?', 'Dana'),
 };
 
 /** One sentence for each node type. */
@@ -90,6 +96,12 @@ const SAY: Record<string, string> = {
   memory_consistency: t('Tells facts, then asks for them.'),
   code_review: t('Finds the problems in a piece of code.'),
   code_review_set: t('Finds the problems in each code snippet.'),
+  model_judge: t('Another model reads each answer and says good or bad.'),
+  service_check: t('Your own program says if each answer is good.'),
+  schema_extract_set: t('Turns the text of each row into fields.'),
+  schema_probe_set: t('Sends empty texts and counts the invented fields.'),
+  memory_chat_set: t('Sends each row to a chat with memory.'),
+  memory_consistency_check: t('Tells facts, asks for them, and counts the right answers.'),
 };
 
 export function nodeArt(type: string): Piece[] {

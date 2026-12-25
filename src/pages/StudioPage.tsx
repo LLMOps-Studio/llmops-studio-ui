@@ -1,3 +1,4 @@
+import { TokensLeft } from '../projects/TokensLeft';
 import {
   Background,
   BackgroundVariant,
@@ -23,13 +24,15 @@ import { useAccess } from '../auth/session';
 import { useCanWrite, useWriteProject } from '../projects/ProjectContext';
 import { Button, ErrorState, Spinner, useToast } from '../components/ui';
 import { cn } from '../lib/utils';
-import { StopRunButton } from '../runs/StopRunButton';
+import { ContinueRunButton } from '../runs/ContinueRunButton';
+import { RunControls } from '../runs/RunControls';
 import { useInstalledLabs } from '../labs/installed';
 import { LineButtons, NextNodeGhost, OnCanvas, PortMenu, RefusedLine, type Point } from '../studio/CanvasHints';
 import { Inspector, type NextChoice } from '../studio/Inspector';
 import type { StudioEdge, StudioNode } from '../studio/model';
 import { DRAG_TYPE, NodeShelf } from '../studio/NodeShelf';
 import { nodeResult } from '../studio/nodeResult';
+import { NodeDataWindow } from '../studio/NodeDataWindow';
 import { NODE_WIDTH, nodeHeight } from '../studio/nodeSize';
 import { stageOf, type StageKey } from '../studio/stages';
 import { StartFrom, TEMPLATES, type Template } from '../studio/StartFrom';
@@ -131,6 +134,8 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
   const [blank, setBlank] = useState(false);
   // The columns stay tidy until the user moves a node.
   const [own, setOwn] = useState(false);
+  // The node whose input and output the window shows.
+  const [inside, setInside] = useState<string | null>(null);
   const board = useRef<HTMLDivElement>(null);
   const project = useWriteProject();
 
@@ -430,7 +435,10 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
   };
 
   const start = useStartRun();
-  const run = () =>
+  // The workflow of the last run: after a change its answers do not fit.
+  const [ran, setRan] = useState<string | null>(null);
+  const run = () => {
+    setRan(workflowJson);
     start.mutate(
       { workflow, versionId: saved && !unsaved ? saved.versionId : null },
       {
@@ -438,6 +446,7 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
         onError: (error) => toast(error.message, 'error'),
       },
     );
+  };
 
   const savedWorkflows = useSavedWorkflows();
   const saveWorkflow = useSaveWorkflow();
@@ -502,6 +511,17 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
     }
   };
 
+  /** The graph of a run as a new, unsaved workflow. */
+  const editCopy = () => {
+    loaded.current = true;
+    setSaved(null);
+    setBaseline(null);
+    setOrigin(null);
+    setRunId(null);
+    setNodes((current) => current.map((node) => ({ ...node, data: { ...node.data, status: undefined, result: undefined } })));
+    setParams({});
+  };
+
   const clear = () => {
     setParams({});
     setRunId(null);
@@ -519,7 +539,8 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
   };
 
   const selectedNode = nodes.find((node) => node.id === selected);
-  const running = Boolean(runId) && !progress.finished && nodeRuns.data?.status !== 'succeeded' && nodeRuns.data?.status !== 'failed' && nodeRuns.data?.status !== 'stopped';
+  const running = Boolean(runId) && !progress.finished && nodeRuns.data?.status !== 'succeeded' && nodeRuns.data?.status !== 'failed' && nodeRuns.data?.status !== 'stopped' && nodeRuns.data?.status !== 'paused';
+  const paused = Boolean(runId) && nodeRuns.data?.status === 'paused';
   const canRun = useCanWrite('run.create');
   const plan = useMemo(() => new WorkflowPlan(usable, nodes, edges), [usable, nodes, edges]);
   const missing = plan.missing();
@@ -541,7 +562,7 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
   const next = extra && !starting && !running ? choices(wiring, extra, nodes, add, connect) : [];
   const ghost = !readOnly && !running && !starting && missing && !wiring.suggestions().length ? { spec: missing.spec, at: placeOf(missing, nodes), add: () => add(missing.spec.type, missing.open) } : null;
   const gateNode = nodes.find((node) => node.data.spec.type === 'gate');
-  const canStart = canRun && !readOnly && nodes.length > 0 && !missing && Boolean(validation.data?.valid);
+  const canStart = canRun && !readOnly && !paused && nodes.length > 0 && !missing && Boolean(validation.data?.valid);
   const suggested = readOnly || running || starting ? [] : wiring.suggestions();
   const accept = (lines: StudioEdge[]) => setEdges(wiring.withLines(lines));
   const removeChosen = () => {
@@ -587,6 +608,7 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
   const nextStep = (): { hint: { title: string; why: string }; action?: ReactNode } | undefined => {
     if (readOnly) return undefined;
     if (starting) return { hint: { title: t('Choose a start'), why: t('It brings the nodes, the lines and the values.') } };
+    if (paused) return { hint: { title: t('The run is paused'), why: t('Resume goes on with the same run and asks only for the answers that miss. Stop ends it.') } };
     if (running) return { hint: { title: t('It runs now'), why: t('Each node shows its result when it is done.') } };
     if (suggested.length > 0) {
       return {
@@ -608,10 +630,12 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
         ),
       };
     }
-    if (verdict) return { hint: { title: t('The gate says {0}', verdict), why: t('Each node shows what it gave. Select one for its settings.') }, action: canStart && runButton('') };
-    return { hint: { title: t('Ready to run'), why: t('The run asks the model each row, and the gate decides.') }, action: canStart && runButton('') };
+    if (nodeRuns.data?.can_continue && ran === workflowJson) return { hint: { title: t('The run stopped'), why: t('A new run can take over its answers and ask only for the rest. Run asks for all answers again.') } };
+    if (verdict) return { hint: { title: t('The gate says {0}', verdict), why: t('Each node shows what it gave. Select one for its settings.') } };
+    return { hint: { title: t('Ready to run'), why: t('The run asks the model each row, and the gate decides.') } };
   };
   const step = nextStep();
+  const insideNode = nodes.find((node) => node.id === inside);
 
   return (
     <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 px-4 py-6 sm:px-6">
@@ -648,8 +672,25 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
       )}
       {missingLink && <ErrorState error={missingLink} />}
       <StudioStateBar name={name} state={stateOf(missing, validation.data, nodes.length, running ? 'running' : nodeRuns.data?.status, verdict, saved, origin, suggested.length)} tried={tried} ready={ready} passed={verdict === 'PASS'} live={live}>
-        {running && nodeRuns.data && <StopRunButton runId={nodeRuns.data.id} project={nodeRuns.data.project ?? ''} label={t('Stop the run')} />}
-        {canStart && !running && !(ready && gateNode) && runButton('min-h-[38px]')}
+        {!starting && <TokensLeft project={project?.slug} />}
+        {(running || paused) && nodeRuns.data && <RunControls runId={nodeRuns.data.id} project={nodeRuns.data.project ?? ''} status={nodeRuns.data.status} stopLabel={t('Stop the run')} />}
+        {!running && !paused && nodeRuns.data?.can_continue && (readOnly || ran === workflowJson) && (
+          <ContinueRunButton
+            runId={nodeRuns.data.id}
+            project={nodeRuns.data.project ?? ''}
+            onContinue={(next) => (readOnly ? setParams({ run: next }) : setRunId(next))}
+          />
+        )}
+        {readOnly && canRun && !running && !paused && nodes.length > 0 && (
+          <Button className="min-h-[38px]" onClick={editCopy} title={t('Opens the same nodes as a workflow that you can change and run.')}>
+            <Copy aria-hidden className="size-4" /> {t('Edit and run')}
+          </Button>
+        )}
+        {canRun && !readOnly && !running && !paused && !starting && (
+          <Button variant={nodeRuns.data?.can_continue && ran === workflowJson ? 'secondary' : 'primary'} className="min-h-[38px]" onClick={run} busy={start.isPending} disabled={!canStart} title={canStart ? undefined : (missing?.title ?? validation.data?.issues[0]?.message)}>
+            <Play aria-hidden className="size-4" /> {t('Run')}
+          </Button>
+        )}
       </StudioStateBar>
       <div className="flex flex-wrap items-stretch gap-3.5">
         <div className="flex min-w-0 flex-[999_1_640px] flex-col gap-3">
@@ -687,6 +728,8 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
               selectionMode={SelectionMode.Partial}
               nodesConnectable={!readOnly}
               nodesDraggable
+              onNodeDoubleClick={(_, node) => nodeRuns.data && setInside(node.id)}
+              zoomOnDoubleClick={false}
               deleteKeyCode={readOnly ? null : ['Backspace', 'Delete']}
               colorMode={theme}
               className="[--xy-background-color:transparent]"
@@ -797,8 +840,10 @@ function StudioEditor({ specs }: { specs: NodeDescription[] }) {
             setNodes((current) => current.map((node) => (node.id === selected ? { ...node, data: { ...node.data, config } } : node)))
           }
           onDelete={removeChosen}
+          onData={nodeRuns.data && selected ? () => setInside(selected) : undefined}
         />
       </div>
+      {insideNode && nodeRuns.data && <NodeDataWindow node={insideNode} runs={nodeRuns.data.nodes} lines={edges} onClose={() => setInside(null)} />}
     </div>
   );
 }
@@ -848,6 +893,7 @@ function stateOf(missing: MissingStep | null, result: ValidationResult | undefin
   const from = saved ? t('from {0} v{1}', saved.name, saved.number) : origin ? t('from {0}', origin.from) : '';
   if (nodes === 0) return { text: t('EMPTY'), tone: 'none', line: t('choose a start') };
   if (run === 'running') return { text: t('RUNNING'), tone: 'wait', line: from };
+  if (run === 'paused') return { text: t('PAUSED'), tone: 'none', line: from };
   if (missing && open > 0) return { text: t('NOT CONNECTED'), tone: 'wait', line: open === 1 ? t('One line is clear.') : t('{0} lines are clear.', open) };
   if (missing) return { text: missing.state, tone: 'wait', line: missing.title };
   if (result && !result.valid) return { text: t('{0} TO FIX', result.issues.length), tone: 'bad', line: result.issues[0].message };

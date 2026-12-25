@@ -1,4 +1,4 @@
-import { Cable, Trash2 } from 'lucide-react';
+import { ArrowRightLeft, Cable, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { NodeDescription, NodeRun } from '../api/types';
 import { Button, Mono, SelectField } from '../components/ui';
@@ -40,15 +40,17 @@ interface InspectorProps {
   original?: Record<string, unknown>;
   onConfig: (config: Record<string, unknown>) => void;
   onDelete: () => void;
+  /** Opens the input and the output of the node; undefined: no run yet. */
+  onData?: () => void;
 }
 
 /** The panel on the right: what the node does, its settings and what can follow. */
-export function Inspector({ node, chosen, run, readOnly, hint, action, next, saved, using, source, original, onConfig, onDelete }: InspectorProps) {
+export function Inspector({ node, chosen, run, readOnly, hint, action, next, saved, using, source, original, onConfig, onDelete, onData }: InspectorProps) {
   const one = chosen > 1 ? undefined : node;
   return (
     <aside aria-label={t('Node settings')} className="flex min-w-0 flex-[1_1_264px] flex-col gap-3.5 rounded-2xl border border-line bg-surface p-[18px]">
       {one ? (
-        <NodePanel key={one.id} node={one} run={run} readOnly={readOnly} saved={saved} using={using} source={source} original={original} onConfig={onConfig} onDelete={onDelete} />
+        <NodePanel key={one.id} node={one} run={run} readOnly={readOnly} saved={saved} using={using} source={source} original={original} onConfig={onConfig} onDelete={onDelete} onData={onData} />
       ) : (
         <div className="flex flex-col gap-1.5">
           <h2 className="text-[17px] leading-snug font-semibold text-strong">{chosen > 1 ? t('{0} nodes selected', chosen) : (hint?.title ?? t('Select a node to see what it does.'))}</h2>
@@ -89,7 +91,18 @@ function Key({ name, children }: { name: string; children: ReactNode }) {
   );
 }
 
-function NodePanel({ node, run, readOnly, saved, using, source, original, onConfig, onDelete }: Pick<InspectorProps, 'run' | 'readOnly' | 'saved' | 'using' | 'source' | 'original' | 'onConfig' | 'onDelete'> & { node: StudioNode }) {
+function NodePanel({
+  node,
+  run,
+  readOnly,
+  saved,
+  using,
+  source,
+  original,
+  onConfig,
+  onDelete,
+  onData,
+}: Pick<InspectorProps, 'onData' | 'run' | 'readOnly' | 'saved' | 'using' | 'source' | 'original' | 'onConfig' | 'onDelete'> & { node: StudioNode }) {
   const { spec, config, issues, status } = node.data;
   return (
     <>
@@ -113,6 +126,11 @@ function NodePanel({ node, run, readOnly, saved, using, source, original, onConf
         </span>
         <span className="text-[13px] leading-[1.45] text-ink">{nodeSay(spec.type) || spec.description}</span>
       </div>
+      {onData && (
+        <Button onClick={onData}>
+          <ArrowRightLeft aria-hidden className="size-4" /> {t('Input and output')}
+        </Button>
+      )}
       {issues.length > 0 && (
         <ul className="flex flex-col gap-1 rounded-xl border border-fail-bar px-3 py-2.5 text-xs text-fail">
           {issues.map((issue) => (

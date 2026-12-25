@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { api } from '../api/client';
 import { keys, useAsset, useAssets, usePrompt, usePrompts } from '../api/queries';
 import type { Agent, AgentType, Project, PromptVersion, VersionSpec } from '../api/types';
@@ -20,6 +20,7 @@ const TYPES: { value: AgentType; label: string }[] = [
 export function RegisterAgent({ projects }: { projects: Project[] }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const toast = useToast();
   const [project, setProject] = useState(projects[0]?.slug ?? '');
   const [slug, setSlug] = useState('');
@@ -30,7 +31,8 @@ export function RegisterAgent({ projects }: { projects: Project[] }) {
     onSuccess: (agent) => {
       toast(t('Agent {0}/{1} registered. Next: add a version.', agent.project, agent.slug), 'success');
       void queryClient.invalidateQueries({ queryKey: keys.agents });
-      navigate(`/agents/${agent.project}/${agent.slug}`);
+      // The Try page sends its model and instructions along for the first version.
+      navigate(`/agents/${agent.project}/${agent.slug}${params.has('model') ? `?${params}` : ''}`);
     },
   });
   const submit = (event: FormEvent) => {
@@ -40,6 +42,7 @@ export function RegisterAgent({ projects }: { projects: Project[] }) {
   return (
     <Card className="mb-6">
       <CardHeader title={t('Register an agent')} />
+      {params.has('model') && <p className="border-t border-line px-[18px] py-3 text-[13px] text-ink-soft">{t('Its first version starts with the model {0}.', params.get('model'))}</p>}
       <form onSubmit={submit} className="grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-[10rem_12rem_16rem_1fr_auto] xl:items-start">
         <SelectField label={t('Project')} value={project} onChange={(event) => setProject(event.target.value)}>
           {projects.map((item) => (

@@ -1,6 +1,10 @@
-import type { GateComparison, MetricPair, ProjectQuota, PromptDiff, RunComparison, VersionSpecDraft } from '../api/types';
+import type { GateComparison, MetricPair, PromptDiff, RunComparison, VersionSpecDraft } from '../api/types';
 import { t } from '../i18n';
 import { DemoData } from './data';
+import { DemoRefusal, demoSettings, NOT_KEPT } from './DemoSettings';
+import { DemoImports } from './DemoImports';
+import { DemoLabs } from './DemoLabs';
+import { demoWorkshop } from './DemoWorkshop';
 import { DemoEventSource } from './DemoEventSource';
 import { NOT_RECORDED, Recording, recording } from './Recording';
 
@@ -8,21 +12,20 @@ type Handler = (match: RegExpMatchArray, url: URL) => unknown;
 
 /**
  * The studio API of the demo, in the browser: it answers every /api/v1 call
- * from {@link DemoData}. Reads work; a change gets 403 with a short note.
- * The project of {@link Recording} also runs gates: it plays recorded ones.
+ * from {@link DemoData}, and keeps what the visitor makes in the page: see
+ * {@link DemoWorkshop}. The project of {@link Recording} plays recorded gates.
  */
 export class DemoApi {
   private static readonly PROJECT_LISTS = /^\/api\/v1\/(agents|fleet|gates|assets|prompts|prompts\/in-use|workflows|runs|notes|imports)$/;
-  private static readonly ACCEPTED_WRITES = [/^\/api\/v1\/auth\/(login|logout)$/, /^\/api\/v1\/workflows\/validate$/];
+  private readonly labs = new DemoLabs();
+  private readonly imports = new DemoImports();
 
   private readonly routes: [RegExp, Handler][] = [
     [/^\/api\/v1\/me$/, () => DemoData.me],
     [/^\/api\/v1\/system\/status$/, () => DemoData.status],
     [/^\/api\/v1\/projects$/, () => [...DemoData.projects, Recording.project]],
     [/^\/api\/v1\/projects\/([^/]+)$/, (m) => [...DemoData.projects, Recording.project].find((project) => project.slug === m[1])],
-    [/^\/api\/v1\/projects\/([^/]+)\/members$/, () => DemoData.members],
-    [/^\/api\/v1\/projects\/([^/]+)\/activity$/, () => DemoData.audit],
-    [/^\/api\/v1\/projects\/([^/]+)\/quota$/, (m) => this.quota(m[1])],
+    [/^\/api\/v1\/projects\/([^/]+)\/activity$/, (m) => DemoData.audit.filter((entry) => m[1] === DemoData.PROJECT || entry.target.split(/[/: ]/)[0] === m[1])],
     [/^\/api\/v1\/teams$/, () => DemoData.teams],
     [/^\/api\/v1\/users$/, () => DemoData.users],
     [/^\/api\/v1\/fleet$/, () => DemoData.fleet],
@@ -31,7 +34,6 @@ export class DemoApi {
     [/^\/api\/v1\/(?:teams\/[^/]+\/)?agents\/([^/]+)\/versions$/, (m) => [...(DemoData.versions[this.slug(m[1])] ?? [])].reverse()],
     [/^\/api\/v1\/(?:teams\/[^/]+\/)?agents\/([^/]+)\/versions\/(\d+)$/, (m) => DemoData.versions[this.slug(m[1])]?.[Number(m[2]) - 1]],
     [/^\/api\/v1\/(?:teams\/[^/]+\/)?agents\/([^/]+)\/versions\/(\d+)\/gates$/, (m) => DemoData.gateOf(this.slug(m[1]), Number(m[2]))],
-    [/^\/api\/v1\/(?:teams\/[^/]+\/)?agents\/([^/]+)\/gate-settings$/, (m) => this.withAgent(m[1], (agent) => DemoData.gateSettings(agent))],
     [/^\/api\/v1\/(?:teams\/[^/]+\/)?agents\/([^/]+)\/datasets$/, (m) => this.withAgent(m[1], (agent) => DemoData.agentDatasets(agent))],
     [/^\/api\/v1\/gates$/, (_, url) => this.gates(url)],
     [/^\/api\/v1\/gates\/compare$/, (_, url) => this.compareGates(Number(url.searchParams.get('a')), Number(url.searchParams.get('b')))],
@@ -48,9 +50,8 @@ export class DemoApi {
     [/^\/api\/v1\/prompts\/(\d+)$/, (m) => DemoData.prompts.find((prompt) => prompt.id === Number(m[1]))],
     [/^\/api\/v1\/prompts\/(\d+)\/diff$/, (m, url) => this.promptDiff(Number(m[1]), Number(url.searchParams.get('base') ?? 1), Number(url.searchParams.get('head') ?? 2))],
     [/^\/api\/v1\/workflows$/, () => DemoData.workflows()],
-    [/^\/api\/v1\/workflows\/(\d+)$/, (m) => DemoData.workflows()[Number(m[1]) - 1]],
-    [/^\/api\/v1\/workflows\/(\d+)\/versions\/(\d+)$/, (m) => DemoData.workflowVersion(Number(m[1]))],
-    [/^\/api\/v1\/workflows\/validate$/, () => ({ valid: true, issues: [] })],
+    [/^\/api\/v1\/workflows\/(\d+)$/, (m) => DemoData.workflows().find((item) => item.id === Number(m[1]))],
+    [/^\/api\/v1\/workflows\/(\d+)\/versions\/(\d+)$/, (m) => DemoData.workflowVersion(Number(m[1]), Number(m[2]))],
     [/^\/api\/v1\/nodes$/, () => DemoData.nodes],
     [/^\/api\/v1\/models$/, () => DemoData.models],
     [/^\/api\/v1\/runs$/, () => DemoData.runs],
@@ -58,16 +59,10 @@ export class DemoApi {
     [/^\/api\/v1\/runs\/compare$/, (_, url) => this.compareRuns(url.searchParams.get('a') ?? '', url.searchParams.get('b') ?? '')],
     [/^\/api\/v1\/runs\/([^/]+)$/, (m) => DemoData.run(m[1])],
     [/^\/api\/v1\/runs\/([^/]+)\/version-spec$/, (m) => this.versionSpec(m[1])],
-    [/^\/api\/v1\/notes$/, (_match, url) => DemoData.notes.filter((note) => note.target_kind === url.searchParams.get('target_kind') && note.target === url.searchParams.get('target'))],
-    [/^\/api\/v1\/imports$/, () => []],
-    [/^\/api\/v1\/revalidation\/nights$/, () => [{ ...DemoData.night, entries: undefined }]],
-    [/^\/api\/v1\/revalidation\/nights\/(\d+)$/, () => DemoData.night],
     [/^\/api\/v1\/revalidation\/preview$/, () => []],
     [/^\/api\/v1\/observability$/, () => DemoData.observability],
     [/^\/api\/v1\/audit$/, (_, url) => this.audit(url)],
     [/^\/api\/v1\/me\/api-keys$/, () => DemoData.apiKeys],
-    [/^\/api\/v1\/teams\/[^/]+\/invites$/, () => []],
-    [/^\/api\/v1\/admin\/providers$/, () => DemoData.providers],
     [/^\/api\/v1\/admin\/prices$/, () => DemoData.prices],
     [/^\/api\/v1\/admin\/provider-access$/, () => DemoData.providerAccess],
   ];
@@ -85,46 +80,68 @@ export class DemoApi {
       const url = new URL(request.url, window.location.href);
       const at = url.pathname.indexOf('/api/v1/');
       if (at < 0) return network(input, init);
-      const body = request.method === 'GET' ? {} : ((await request.clone().json().catch(() => ({}))) as Record<string, unknown>);
+      const body = request.method === 'GET' ? {} : ((await DemoApi.sent(request)));
       return api.answer(request.method, url, url.pathname.slice(at), body);
     };
+  }
+
+  /** The body of a request: JSON, or a form with a file. */
+  private static async sent(request: Request): Promise<Record<string, unknown>> {
+    if (request.headers.get('content-type')?.includes('form-data')) return Object.fromEntries(await request.clone().formData());
+    return (await request.clone().json().catch(() => ({}))) as Record<string, unknown>;
   }
 
   private async answer(method: string, url: URL, path: string, sent: Record<string, unknown>): Promise<Response> {
     await new Promise((resolve) => setTimeout(resolve, 120));
     const played = recording.answer(method, path, url.searchParams.get('project'), sent);
     if (played !== NOT_RECORDED) return this.json(played);
-    if (path.startsWith('/api/v1/labs/')) return this.lab(method, path, url);
-    if (method !== 'GET') {
-      if (DemoApi.ACCEPTED_WRITES.some((pattern) => pattern.test(path))) return this.json(path.endsWith('login') ? DemoData.me : path.endsWith('validate') ? { valid: true, issues: [] } : null, path.endsWith('logout') ? 204 : 200);
-      return this.json({ error: { code: 'demo_read_only', message: t('The demo does not save this change. Click “Watch a real run” to see gates run.') } }, 403);
+    if (path === '/api/v1/auth/login') return this.json(DemoData.me);
+    if (path === '/api/v1/auth/logout') return this.json(null, 204);
+    if (path.startsWith('/api/v1/labs/')) return this.lab(method, path, url, sent);
+    for (const part of [demoWorkshop, demoSettings, this.imports]) {
+      const kept = await part.answer(method, path, url, sent);
+      if (kept instanceof DemoRefusal) return this.json({ error: { code: 'demo', message: kept.message } }, 409);
+      if (kept === undefined && method === 'DELETE') return this.json(null, 204);
+      if (kept === undefined) return this.notFound();
+      if (kept !== NOT_KEPT) return this.json(this.ofProject(path, url, kept), kept === null ? 204 : 200);
     }
-    const project = url.searchParams.get('project');
-    if (project && project !== DemoData.PROJECT && DemoApi.PROJECT_LISTS.test(path)) return this.json([]);
+    if (method !== 'GET') return this.json({ error: { code: 'demo', message: t('This step is not part of the demo.') } }, 409);
     for (const [pattern, handler] of this.routes) {
       const match = path.match(pattern);
       if (!match) continue;
       const body = handler(match, url);
-      return body === undefined ? this.json({ error: { code: 'not_found', message: t('Not in the demo data.') } }, 404) : this.json(body);
+      return body === undefined ? this.notFound() : this.json(demoSettings.withoutArchived(path, this.ofProject(path, url, body)));
     }
+    return this.notFound();
+  }
+
+  private notFound(): Response {
     return this.json({ error: { code: 'not_found', message: t('Not in the demo data.') } }, 404);
   }
 
-  /** The labs need a model. The demo has none: it shows the saved prompts and says so for the rest. */
-  private lab(method: string, path: string, url: URL): Response {
+  /** The things of the chosen project in a list. */
+  private ofProject(path: string, url: URL, body: unknown): unknown {
+    const project = url.searchParams.get('project');
+    if (!project || project === '*' || !Array.isArray(body) || !DemoApi.PROJECT_LISTS.test(path)) return body;
+    return body.filter((item: { project?: string; version?: string }) => (item.project ?? item.version?.split('/')[0]) === project);
+  }
+
+  /** The prompts of the Prompt lab are the saved ones; {@link DemoLabs} does the rest. */
+  private async lab(method: string, path: string, url: URL, sent: Record<string, unknown>): Promise<Response> {
     const prompt = DemoData.prompts[0];
     const text = (version: { system: string; template: string }) => `${version.system}\n\n${version.template}`.trim();
     if (method === 'GET' && path.endsWith('/prompts')) {
       const versions = [...prompt.history].sort((a, b) => a.number - b.number);
       return this.json(versions.map((version) => ({ version: `v${version.number}`, name: prompt.name, description: version.note, input_variables: version.variables, template: text(version), source: 'saved' })));
     }
-    if (method === 'GET' && path.endsWith('/leaderboard')) return this.json([]);
     if (method === 'GET' && path.endsWith('/diff')) {
       const number = (side: string) => Number(url.searchParams.get(side)?.slice(1));
       const diff = this.promptDiff(prompt.id, number('base'), number('head'));
       return diff ? this.json({ base: `v${diff.base}`, head: `v${diff.head}`, lines: [...diff.system, ...diff.template] }) : this.json({ detail: t('Not in the demo data.') }, 404);
     }
-    return this.json({ detail: t('The labs need a model, and this demo has none. Install Evenbeam to run them.') }, 503);
+    const [, lab, call] = path.match(/^\/api\/v1\/labs\/([^/]+)(\/.*)$/) ?? [];
+    const body = await this.labs.answer(lab, call, sent);
+    return body === undefined ? this.json({ detail: t('Not in the demo data.') }, 404) : this.json(body);
   }
 
   private json(body: unknown, status = 200): Response {
@@ -158,16 +175,15 @@ export class DemoApi {
   private audit(url: URL) {
     const before = Number(url.searchParams.get('before') ?? Infinity);
     const action = url.searchParams.get('action');
-    return DemoData.audit.filter((entry) => entry.id < before && (!action || entry.action === action)).slice(0, Number(url.searchParams.get('limit') ?? 100));
-  }
-
-  private quota(project: string): ProjectQuota {
-    const used = project === DemoData.PROJECT;
-    return { project, day: new Date().toISOString().slice(0, 10), requests_today: used ? 412 : 0, requests_per_day: used ? 2000 : null, tokens_today: used ? 96_300 : 0, tokens_per_day: null };
+    const actor = url.searchParams.get('actor');
+    const since = Date.parse(url.searchParams.get('since') ?? '') || 0;
+    const until = Date.parse(url.searchParams.get('until') ?? '') || Infinity;
+    const fits = (entry: (typeof DemoData.audit)[number]) => (!action || entry.action === action) && (!actor || entry.actor === actor) && Date.parse(entry.at) >= since && Date.parse(entry.at) < until;
+    return DemoData.audit.filter((entry) => entry.id < before && fits(entry)).slice(0, Number(url.searchParams.get('limit') ?? 100));
   }
 
   private rows(assetId: number, number: number) {
-    const rows = DemoData.rows(assetId);
+    const rows = DemoData.rows(assetId, number);
     return { number, offset: 0, total: rows.length, rows };
   }
 

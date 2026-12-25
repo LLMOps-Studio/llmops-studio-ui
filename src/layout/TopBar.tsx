@@ -1,3 +1,5 @@
+import { TokensLeft } from '../projects/TokensLeft';
+import { useSelectedProject } from '../projects/ProjectContext';
 import { ChevronDown, LogOut, Menu, Moon, Sun, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
@@ -11,7 +13,7 @@ import { HelpIcons, useHelpIcons } from '../onboarding/HelpIcons';
 import { PageHelp } from '../onboarding/pageHelp';
 import { ProjectPicker } from '../projects/ProjectPicker';
 import { Theme, useTheme } from '../theme/theme';
-import { NAVIGATION, type NavGroup, type NavItem } from './navigation';
+import { isInside, NAVIGATION, type NavGroup, type NavItem } from './navigation';
 import { SystemStatusBadge } from './SystemStatusBadge';
 import { t } from '../i18n';
 import { LanguageButton } from '../i18n/LanguageButton';
@@ -25,6 +27,7 @@ const NAV_OFF = 'text-ink-muted hover:text-ink';
  * panel that the menu button opens. */
 export function TopBar() {
   const [open, setOpen] = useState(false);
+  const selected = useSelectedProject();
   const location = useLocation();
   useEffect(() => setOpen(false), [location.pathname]);
 
@@ -40,6 +43,7 @@ export function TopBar() {
         </div>
         <span className="flex-1" />
         <div className="hidden items-center gap-x-4 md:flex">
+          <TokensLeft everywhere project={selected} className="hidden min-[1440px]:inline-flex" />
           <ProjectPicker />
           <SystemStatusBadge />
         </div>
@@ -101,7 +105,7 @@ function MainNav() {
             key={group.label}
             group={group}
             open={open === group.label}
-            active={group.items.some((item) => location.pathname.startsWith(item.to))}
+            active={group.items.some((item) => isInside(item, location.pathname))}
             onToggle={() => setOpen(open === group.label ? null : group.label)}
           />
         ),
@@ -113,6 +117,7 @@ function MainNav() {
 /** The panel of the menu button on narrow screens: every group as a list. */
 function MobileMenu() {
   const groups = useNavGroups();
+  const { pathname } = useLocation();
   return (
     <div id="mobile-menu" className="eb-pop max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-line px-4 pt-3 pb-5 sm:px-6 xl:hidden">
       <div className="mb-4 flex flex-wrap items-center gap-3 md:hidden">
@@ -127,7 +132,7 @@ function MobileMenu() {
               <NavLink
                 key={item.to}
                 to={item.to}
-                className={({ isActive }) => cn('flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm transition-colors hover:bg-raised', isActive ? 'bg-chip font-semibold text-chip-ink' : 'text-ink')}
+                className={cn('flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm transition-colors hover:bg-raised', isInside(item, pathname) ? 'bg-chip font-semibold text-chip-ink' : 'text-ink')}
               >
                 <item.icon aria-hidden className="size-4 shrink-0 text-primary-500" />
                 {item.label}
@@ -154,6 +159,7 @@ function TopLink({ item }: { item: NavItem }) {
 
 function TopMenu({ group, open, active, onToggle }: { group: NavGroup; open: boolean; active: boolean; onToggle: () => void }) {
   const id = `menu-${group.label.toLowerCase()}`;
+  const { pathname } = useLocation();
   return (
     <div className="relative">
       <button type="button" aria-expanded={open} aria-controls={id} onClick={onToggle} className={cn(NAV_ITEM, active ? NAV_ON : NAV_OFF)}>
@@ -167,7 +173,7 @@ function TopMenu({ group, open, active, onToggle }: { group: NavGroup; open: boo
               to={item.to}
               aria-label={item.label}
               aria-describedby={item.hint ? `${id}-${item.to}` : undefined}
-              className={({ isActive }) => cn('flex items-start gap-3 rounded-lg px-2.5 py-2 transition-colors hover:bg-raised', isActive ? 'text-link' : 'text-ink')}
+              className={cn('flex items-start gap-3 rounded-lg px-2.5 py-2 transition-colors hover:bg-raised', isInside(item, pathname) ? 'text-link' : 'text-ink')}
             >
               <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-md bg-amber-soft text-primary-500">
                 <item.icon aria-hidden className="size-4" />
@@ -300,14 +306,14 @@ function UserBadge() {
   const signOut = () => logout.mutate(undefined, { onSettled: () => navigate('/login', { replace: true }) });
   return (
     <>
-      <span className="flex items-center gap-2 text-[13px]">
+      <Link to="/profile" aria-label={t('My profile: {0}', me?.username ?? '')} title={t('My profile')} className="flex items-center gap-2 rounded-lg text-[13px] transition-colors hover:text-link">
         <span aria-hidden className="grid size-7 place-items-center rounded-full bg-primary-500 text-[11px] font-bold text-[#1e1b4b]">
           {initials}
         </span>
         <span className="hidden max-w-40 truncate md:inline xl:max-[1400px]:hidden">
-          {me?.username} · {role}
+          {me?.display_name || me?.username} · {t(role)}
         </span>
-      </span>
+      </Link>
       <button
         type="button"
         onClick={signOut}

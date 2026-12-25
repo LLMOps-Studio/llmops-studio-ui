@@ -5,11 +5,13 @@ import type {
   NightReport,
   NightSummary,
   PendingChange,
+  ProjectName,
   ProjectQuota,
   QueuedRun,
   QuotaSettings,
   AcceptResult,
   AuditEntry,
+  NoteChange,
   NoteCreate,
   NoteRecord,
   NoteTarget,
@@ -108,7 +110,7 @@ export const keys = {
   nodes: ['nodes'] as const,
   validation: (workflow: string) => ['workflows', 'validate', workflow] as const,
   apiKeys: ['me', 'api-keys'] as const,
-  audit: (action: string, before?: number) => ['audit', action, before ?? null] as const,
+  audit: (filter: Record<string, string>, before?: number) => ['audit', filter, before ?? null] as const,
   models: ['models'] as const,
   datasets: ['datasets'] as const,
   datasetSample: (path: string) => ['datasets', 'sample', path] as const,
@@ -238,9 +240,12 @@ export function useRunQueue() {
 }
 
 /** The daily limits of a project and its use today. */
-export function useProjectQuota(project: string) {
+/** `follow`: ask again now and then, as runs use tokens. */
+export function useProjectQuota(project: string, follow = false) {
   return useQuery({
     queryKey: keys.quota(project),
+    enabled: project !== '',
+    refetchInterval: follow ? 15_000 : false,
     queryFn: async (): Promise<ProjectQuota> =>
       (await api.GET('/api/v1/projects/{slug}/quota', { params: { path: { slug: project } } })).data!,
   });
@@ -352,22 +357,25 @@ export function useRun(id: string | null | undefined) {
     queryKey: keys.run(id ?? ''),
     enabled: Boolean(id),
     queryFn: async (): Promise<Run> => (await api.GET('/api/v1/runs/{run_id}', { params: { path: { run_id: id ?? '' } } })).data!,
+    // The count of answers moves while the run works.
+    refetchInterval: (query) => (query.state.data?.status === 'running' ? 2_000 : false),
   });
 }
 
-export function useSuites() {
+export function useSuites(project?: string) {
   return useQuery({
-    queryKey: keys.suites,
-    queryFn: async (): Promise<string[]> => (await api.GET('/api/v1/suites')).data ?? [],
+    // With a project: its own gates too, after the built-in ones.
+    queryKey: [...keys.suites, 'names', project ?? ''],
+    queryFn: async (): Promise<string[]> => (await api.GET('/api/v1/suites', { params: { query: project ? { project } : {} } })).data ?? [],
   });
 }
 
-export function useSuite(name: string | null) {
+export function useSuite(name: string | null, project?: string) {
   return useQuery({
-    queryKey: keys.suite(name ?? ''),
+    queryKey: [...keys.suite(name ?? ''), project ?? ''],
     enabled: Boolean(name),
     queryFn: async (): Promise<SuiteDetail> =>
-      (await api.GET('/api/v1/suites/{name}', { params: { path: { name: name ?? '' } } })).data!,
+      (await api.GET('/api/v1/suites/{name}', { params: { path: { name: name ?? '' }, query: project ? { project } : {} } })).data!,
   });
 }
 
@@ -794,6 +802,35 @@ export function useStopRun() {
   });
 }
 
+function useHoldRun(action: 'pause' | 'resume') {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (runId: string) => {
+      const params = { params: { path: { run_id: runId } } };
+      if (action === 'pause') await api.POST('/api/v1/runs/{run_id}/pause', params);
+      else await api.POST('/api/v1/runs/{run_id}/resume', params);
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ['runs'] });
+      void queryClient.invalidateQueries({ queryKey: keys.gates });
+    },
+  });
+}
+
+/** Holds a run; it keeps its id and its answers. */
+export const usePauseRun = () => useHoldRun('pause');
+/** Lets a paused run go on. */
+export const useResumeRun = () => useHoldRun('resume');
+
+/** A new run that keeps the answers of a stopped or failed one. */
+export function useContinueRun() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (runId: string) => (await api.POST('/api/v1/runs/{run_id}/continue', { params: { path: { run_id: runId } } })).data!,
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['runs', 'list'] }),
+  });
+}
+
 export function useRunComparison(a: string, b: string) {
   return useQuery({
     queryKey: keys.runComparison(a, b),
@@ -1119,12 +1156,35 @@ export function useNotes(project: string, targetKind: NoteTarget, target: string
   });
 }
 
-export function useAddNote(project: string) {
+/** Every note that needs an answer and has none, of the projects that the user reads. */
+export function useOpenNotes() {
+  return useQuery({
+    queryKey: ['notes', 'open'],
+    queryFn: async (): Promise<NoteRecord[]> => (await api.GET('/api/v1/notes', { params: { query: { project: '*', open: true } } })).data ?? [],
+  });
+}
+
+/** One change of notes; every list of notes reads again. */
+function useNoteChange<Input, Output>(send: (input: Input) => Promise<Output>) {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (body: NoteCreate): Promise<NoteRecord> =>
-      (await api.POST('/api/v1/notes', { params: { query: { project } }, body })).data!,
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['notes', project] }),
+  return useMutation({ mutationFn: send, onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['notes'] }) });
+}
+
+export function useAddNote() {
+  return useNoteChange(async ({ project, body }: { project: string; body: NoteCreate }) => (await api.POST('/api/v1/notes', { params: { query: { project } }, body })).data!);
+}
+
+export function useChangeNote() {
+  return useNoteChange(async ({ id, body }: { id: number; body: NoteChange }) => (await api.PATCH('/api/v1/notes/{note_id}', { params: { path: { note_id: id } }, body })).data!);
+}
+
+export function useSolveNote() {
+  return useNoteChange(async ({ id, solved }: { id: number; solved: boolean }) => (await api.POST('/api/v1/notes/{note_id}/solve', { params: { path: { note_id: id } }, body: { solved } })).data!);
+}
+
+export function useRemoveNote() {
+  return useNoteChange(async (id: number) => {
+    await api.DELETE('/api/v1/notes/{note_id}', { params: { path: { note_id: id } } });
   });
 }
 
@@ -1147,6 +1207,14 @@ export function useProviderAccess() {
   return useQuery({
     queryKey: keys.providerAccess,
     queryFn: async (): Promise<ProviderAccess[]> => (await api.GET('/api/v1/admin/provider-access')).data ?? [],
+  });
+}
+
+/** The names of all projects, for an admin who opens a provider to some of them. */
+export function useProviderProjects() {
+  return useQuery({
+    queryKey: [...keys.providerAccess, 'projects'],
+    queryFn: async (): Promise<ProjectName[]> => (await api.GET('/api/v1/admin/provider-projects')).data ?? [],
   });
 }
 

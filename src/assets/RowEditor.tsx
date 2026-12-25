@@ -32,10 +32,10 @@ export function RowEditor({
   const rows = useAssetRows(assetId, number);
   if (rows.error) return <ErrorState error={rows.error} />;
   if (!rows.data) return <Spinner />;
-  // key: a new version or a reload starts a fresh edit.
+  // key: another version starts a fresh edit. A version never changes, so a reload keeps the edits.
   return (
     <EditableRows
-      key={`${assetId}-${number}-${rows.dataUpdatedAt}`}
+      key={`${assetId}-${number}`}
       assetId={assetId}
       number={number}
       initial={rows.data.rows}

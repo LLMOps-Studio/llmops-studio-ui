@@ -1,3 +1,4 @@
+import { ModelName } from '../agent/ModelPlace';
 import { useMutation } from '@tanstack/react-query';
 import { Play, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -183,7 +184,7 @@ function RagLeaderboard({ rows, best }: { rows: RagRow[]; best: string | null })
             .map((row) => (
               <tr key={row.run_name} className={cn(row.run_name === best && 'bg-primary-900/20')}>
                 <Td>
-                  <Mono>{row.model}</Mono>
+                  <ModelName name={row.model} />
                 </Td>
                 <Td>
                   {row.chunk_size} / {row.chunk_overlap}

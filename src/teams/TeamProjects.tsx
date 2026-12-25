@@ -26,7 +26,7 @@ export function TeamProjects({ team }: { team: Team }) {
           title={t('Projects')}
           actions={
             access?.can('project.write', team.slug) && (
-              <Link to="/projects?new=1" className={cn(BUTTON_BASE, BUTTON_SIZES.sm, BUTTON_VARIANTS.secondary)}>
+              <Link to={`/projects?new=1&team=${team.slug}`} className={cn(BUTTON_BASE, BUTTON_SIZES.sm, BUTTON_VARIANTS.secondary)}>
                 <Plus aria-hidden className="size-4" /> {t('New project')}
               </Link>
             )

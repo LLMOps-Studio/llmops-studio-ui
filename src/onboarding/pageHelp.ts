@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+
 /** One short explanation per page, for "Explain this page" in the ? menu. */
 export class PageHelp {
   private static readonly PAGES: [prefix: string, title: string, text: string][] = [
@@ -18,12 +20,16 @@ export class PageHelp {
     ['/teams', 'Teams', 'Members of each team and their roles. A role gives the same rights in every project of the team.'],
     ['/operate/labs', 'Lab status', 'Which labs run. Gates and workflows that use a stopped lab end with an error.'],
     ['/access', 'People', 'API keys for CI and scripts. A key has a role and works only in its projects.'],
+    ['/profile', 'My profile', 'Your name, your roles and your password.'],
     ['/providers', 'Providers', 'The model providers of the gateway, their keys and prices, and the projects that may use them.'],
+    ['/checks', 'System', 'The nightly check of the live versions, the run limits and the state of each service.'],
+    ['/settings', 'Settings', 'Where each setting is, who may change it and when it takes effect.'],
+    ['/try', 'Try models', 'One question to several models at the same time. Compare the answers and the time, then make an agent from the best one.'],
     ['/audit', 'Audit log', 'Who changed what, and when.'],
   ];
 
   static of(path: string): { title: string; text: string } | null {
     const found = PageHelp.PAGES.find(([prefix]) => path.startsWith(prefix));
-    return found ? { title: found[1], text: found[2] } : null;
+    return found ? { title: t(found[1]), text: t(found[2]) } : null;
   }
 }

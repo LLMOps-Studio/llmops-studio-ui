@@ -9,6 +9,8 @@ export interface GateStep {
   name: string;
   state: StepState;
   what: string;
+  /** Rows that have an answer, and all rows, while it works. */
+  count?: { done: number; total: number };
 }
 
 export const STEP_NAMES = [t('Rows'), t('Answers'), t('Checks'), t('Verdict')] as const;
@@ -32,14 +34,24 @@ export function GateSteps({ steps, actions, cards = false, title = t('Steps') }:
           <li key={step.name} aria-current={step.state === 'runs' ? 'step' : undefined} className={cn('flex flex-col gap-2', cards && 'rounded-2xl border border-line bg-surface p-4')}>
             <span className="flex items-center gap-2">
               <span className={cn('grid size-6 shrink-0 place-items-center rounded-full border text-xs font-bold transition-colors duration-300', look.dot)}>
-                {step.state === 'done' ? <Check aria-hidden className="size-3.5" /> : step.state === 'failed' ? <X aria-hidden className="size-3.5" /> : step.state === 'stopped' ? <CircleSlash aria-hidden className="size-3.5" /> : index + 1}
+                {step.state === 'done' ? (
+                  <Check aria-hidden className="size-3.5" />
+                ) : step.state === 'failed' ? (
+                  <X aria-hidden className="size-3.5" />
+                ) : step.state === 'stopped' ? (
+                  <CircleSlash aria-hidden className="size-3.5" />
+                ) : (
+                  index + 1
+                )}
               </span>
               <span className="text-sm font-semibold text-strong">{step.name}</span>
               {started && <span className="text-xs text-ink-muted">{look.text}</span>}
             </span>
+            {!(cards && !started) && (
             <span aria-hidden className="h-1 overflow-hidden rounded-[3px] bg-track">
               <span className={cn('block h-1 rounded-[3px] transition-colors duration-300', look.bar, step.state === 'runs' && 'eb-slide w-1/2')} />
             </span>
+            )}
             <span className="text-xs leading-normal text-ink-muted">{step.what}</span>
           </li>
         );

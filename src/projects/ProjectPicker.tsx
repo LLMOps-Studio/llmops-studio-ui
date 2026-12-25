@@ -5,6 +5,7 @@ import { useProjects } from '../api/queries';
 import { cn } from '../lib/utils';
 import { useProjectChoice } from './ProjectContext';
 import { ProjectSelection } from './selection';
+import { TokensLeft } from './TokensLeft';
 import { t } from '../i18n';
 
 /** The project of every page, in the header: search, "All projects", new project. */
@@ -67,6 +68,7 @@ export function ProjectPicker() {
             aria-label={t('Search projects')}
             className="mb-2 h-8 w-full rounded-md border border-line bg-canvas px-2 text-sm text-ink outline-none focus:border-primary-500"
           />
+          {!all && current && <TokensLeft everywhere project={current.slug} className="mb-1.5 w-full px-2" />}
           <ul role="listbox" aria-label={t('Projects')} className="max-h-72 overflow-y-auto">
             {shown.map((project) => (
               <li key={project.slug}>

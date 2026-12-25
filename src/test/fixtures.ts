@@ -24,6 +24,7 @@ export const FAILED_GATE: GateRun = {
   created_by: 'lead',
   created_at: '2026-12-05T10:42:36Z',
   reused: false,
+  can_continue: false,
   trigger: 'manual',
   summary: {
     rates: [
@@ -42,6 +43,7 @@ export const FAILED_GATE: GateRun = {
 
 export const RUN: Run = {
   id: 'run-7',
+  can_continue: false,
   workflow_name: 'gate',
   status: 'succeeded',
   params: {},
@@ -75,6 +77,8 @@ export const FLEET: FleetEntry[] = [
     number: 1,
     stage: 'production',
     model: 'llama3.2:3b',
+    failing: false,
+    not_checked: false,
     gate: { ...FAILED_GATE, id: 5, version: 'support/triage@v1', baseline: null, verdict: 'PASS' },
   },
   {
@@ -86,6 +90,8 @@ export const FLEET: FleetEntry[] = [
     number: 2,
     stage: 'candidate',
     model: 'qwen2.5:7b',
+    failing: false,
+    not_checked: false,
     gate: FAILED_GATE,
   },
 ];

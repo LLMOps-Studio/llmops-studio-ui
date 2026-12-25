@@ -24,13 +24,14 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
 
-      # package-lock.json is intentionally not committed (see .gitignore --
-      # a lockfile generated on one host previously broke Docker builds via
-      # platform-locked native binaries), so `npm ci` isn't usable here.
+      # The lock file has the native packages of every platform (npm run lock).
       - name: Install dependencies
-        run: npm install
+        run: npm ci
+
+      - name: Check the packages of the build for known problems
+        run: npm audit --omit=dev --audit-level=high
 
       - name: Lint (tsc --noEmit)
         run: npm run lint

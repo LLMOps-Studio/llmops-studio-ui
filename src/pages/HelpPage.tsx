@@ -53,11 +53,17 @@ export function HelpPage() {
   );
 }
 
+/** The text that the search reads; the topic with the words has them all. */
+function textOf(topic: HelpTopic): string {
+  const words = topic.demo === 'words' ? Object.entries(GLOSSARY).flat() : [];
+  return [topic.title, topic.lead, ...topic.sections.flat(), ...words].join(' ').toLowerCase();
+}
+
 function Folders({ topic }: { topic: HelpTopic }) {
   const [search, setSearch] = useState('');
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
   const wanted = search.trim().toLowerCase();
-  const found = HELP.map((folder) => ({ ...folder, topics: folder.topics.filter((item) => `${item.title} ${item.lead} ${item.sections.flat().join(' ')}`.toLowerCase().includes(wanted)) }));
+  const found = HELP.map((folder) => ({ ...folder, topics: folder.topics.filter((item) => textOf(item).includes(wanted)) }));
   return (
     <nav aria-label={t('Documentation')} className="flex h-fit flex-col gap-1 lg:sticky lg:top-20">
       <SearchBox label={t('Search')} value={search} onChange={setSearch} />

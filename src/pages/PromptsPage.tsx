@@ -3,6 +3,8 @@ import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { usePrompt, usePrompts, usePromptsInUse, useSavePrompt } from '../api/queries';
 import type { PromptDetail, PromptRecord } from '../api/types';
+import { ArchiveButton } from '../archive/ArchiveButton';
+import { EditDescription } from '../edit/details';
 import { useCanWrite, useSelectedProject } from '../projects/ProjectContext';
 import { WritesTo } from '../projects/WritesTo';
 import { PromptDiffCard } from './PromptDiffCard';
@@ -61,13 +63,13 @@ export function PromptsPage() {
           ) : (
             <div className="grid items-start gap-3.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
               <PromptList prompts={prompts.data} selected={selectedId} canWrite={canWrite} onSelect={(id) => setParams({ id: String(id) })} />
-              {detail.data && <PromptPanel key={detail.data.id} prompt={detail.data} />}
+              {detail.data && <PromptPanel key={detail.data.id} prompt={detail.data} canArchive={canWrite} onArchived={() => setParams({})} />}
             </div>
           )}
           {detail.data && canWrite && <PromptEditor key={`edit-${detail.data.id}`} prompt={detail.data} />}
           {detail.data && (
             <div id="diff" className="scroll-mt-24">
-              <PromptDiffCard key={detail.data.id} prompt={detail.data} />
+              <PromptDiffCard key={`${detail.data.id}-${detail.data.latest.number}`} prompt={detail.data} />
             </div>
           )}
           {canWrite && (
@@ -140,7 +142,7 @@ function Template({ text }: { text: string }) {
 }
 
 /** One prompt: its versions, the text of the chosen one and who uses it (canvas: Prompts). */
-function PromptPanel({ prompt }: { prompt: PromptDetail }) {
+function PromptPanel({ prompt, canArchive, onArchived }: { prompt: PromptDetail; canArchive: boolean; onArchived: () => void }) {
   const [number, setNumber] = useState(prompt.latest.number);
   const version = prompt.history.find((item) => item.number === number) ?? prompt.latest;
   const ordered = [...prompt.history].sort((a, b) => a.number - b.number);
@@ -171,7 +173,10 @@ function PromptPanel({ prompt }: { prompt: PromptDetail }) {
         <Link to="/labs/prompt" className={cn(BUTTON_BASE, BUTTON_SIZES.sm, 'min-h-[34px]', BUTTON_VARIANTS.secondary)}>
           {t('Try in Prompt lab')}
         </Link>
+        {canArchive && <EditDescription kind="prompt" id={prompt.id} name={prompt.name} description={prompt.description} />}
+        {canArchive && <ArchiveButton small thing={{ kind: 'prompt', key: String(prompt.id) }} name={prompt.name} onDone={onArchived} />}
       </div>
+      {prompt.description && <p className="text-[13px] text-ink-soft">{prompt.description}</p>}
       <p className="text-xs text-ink-muted">
         v{version.number}
         {version.note && <span> · {version.note}</span>} · {formatDate(version.created_at)}

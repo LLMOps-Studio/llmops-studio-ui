@@ -16,6 +16,7 @@ import {
 } from '../api/queries';
 import type { CandidateRecord, CandidateStatus, ImportDetail, TraceFormat } from '../api/types';
 import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, SelectField, Spinner, Table, Td, TextField, Th, useToast } from '../components/ui';
+import { ArchiveButton } from '../archive/ArchiveButton';
 import { formatDate } from '../lib/format';
 import { cn } from '../lib/utils';
 import { useCanWrite } from '../projects/ProjectContext';
@@ -71,6 +72,11 @@ export function TraceImports() {
                   <Th>{t('Accepted')}</Th>
                   <Th>{t('Rejected')}</Th>
                   <Th>{t('Uploaded')}</Th>
+                  {canWrite && (
+                    <Th>
+                      <span className="sr-only">{t('Actions')}</span>
+                    </Th>
+                  )}
                 </tr>
               </thead>
               <tbody>
@@ -94,6 +100,11 @@ export function TraceImports() {
                     <Td>
                       {formatDate(item.created_at)} · {item.created_by ?? t('unknown')}
                     </Td>
+                    {canWrite && (
+                      <Td onClick={(event) => event.stopPropagation()}>
+                        <ArchiveButton small thing={{ kind: 'import', key: String(item.id) }} name={item.filename} />
+                      </Td>
+                    )}
                   </tr>
                 ))}
               </tbody>

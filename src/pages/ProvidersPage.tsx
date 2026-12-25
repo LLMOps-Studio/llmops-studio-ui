@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react';
-import { usePrices, useProviderAccess, useProviders, useSetAllowlist, useSetPrices, useSetProviderAccess } from '../api/queries';
+import { usePrices, useProviderAccess, useProviders, useSetAllowlist, useSetPrices } from '../api/queries';
+import { useRemoveProvider, useSetEgressMode } from '../api/platform';
 import type { PriceList, ProviderAccess, ProviderReport, ProviderStatus } from '../api/types';
-import { Button, Card, CardHeader, ErrorState, Mono, PageHeader, Spinner, StateBar, StateChip, Table, Td, TextField, Th, useToast } from '../components/ui';
+import { Button, Card, CardHeader, ErrorState, Mono, PageHeader, Spinner, StateBar, SelectField, StateChip, Table, Td, TextField, Th, useToast } from '../components/ui';
 import { Page } from '../layout/AppShell';
 import { OperateTabs } from '../layout/AreaTabs';
 import { t } from '../i18n';
+import { OllamaCard } from '../operate/OllamaCard';
+import { OtherAddresses } from '../operate/OtherAddresses';
+import { ProviderProjectsRow } from '../operate/ProviderProjects';
+import { AddProviderForm, KeyForm, RemoteModels } from '../operate/ProviderForms';
 
-/** Providers of the gateway: key status, egress allowlist and token prices. */
+/** Model providers with their keys, the Ollama in use, other addresses and token prices (canvas: Providers). */
 export function ProvidersPage() {
   const providers = useProviders();
   const prices = usePrices();
@@ -14,7 +19,26 @@ export function ProvidersPage() {
     <Page>
       <PageHeader crumb={t('Operate')} title={t('Providers')} />
       <OperateTabs />
-      {providers.error ? <ErrorState error={providers.error} /> : providers.isPending ? <Spinner /> : <EgressCard report={providers.data} prices={prices.data} />}
+      {providers.error ? (
+        <ErrorState error={providers.error} />
+      ) : providers.isPending ? (
+        <Spinner />
+      ) : (
+        <>
+          <ModeBar report={providers.data} />
+          <div className="grid items-start gap-3.5 xl:grid-cols-[minmax(0,1fr)_340px]">
+            <div className="flex min-w-0 flex-col gap-3.5">
+              <ProvidersCard report={providers.data} prices={prices.data} />
+              <RemoteModels report={providers.data} />
+              <OtherAddresses />
+            </div>
+            <div className="flex min-w-0 flex-col gap-3.5">
+              <OllamaCard />
+              <TrafficCard report={providers.data} />
+            </div>
+          </div>
+        </>
+      )}
       {prices.error ? (
         <ErrorState error={prices.error} />
       ) : prices.isPending || !providers.data ? (
@@ -27,11 +51,56 @@ export function ProvidersPage() {
   );
 }
 
-function EgressCard({ report, prices }: { report: ProviderReport; prices: PriceList | undefined }) {
+/** Where requests may go, in one word. */
+function ModeBar({ report }: { report: ProviderReport }) {
+  const localOnly = report.egress_mode === 'local-only';
+  return (
+    <StateBar
+      label={t('State')}
+      state={localOnly ? t('LOCAL ONLY') : t('ALLOWLIST')}
+      tone={localOnly ? 'good' : 'none'}
+      line={localOnly ? t('no request leaves this machine') : t('requests go only to the addresses below')}
+    />
+  );
+}
+
+/** May a request leave this machine at all? (canvas: Providers) */
+function TrafficCard({ report }: { report: ProviderReport }) {
+  const setMode = useSetEgressMode();
+  const toast = useToast();
+  const localOnly = report.egress_mode === 'local-only';
+  return (
+    <Card>
+      <CardHeader title={t('What may leave this machine')} />
+      <div className="grid gap-3 border-t border-line p-[18px]">
+        <SelectField
+          label={t('Traffic')}
+          value={report.egress_mode}
+          disabled={report.egress_locked || setMode.isPending}
+          hint={report.egress_locked ? t('The installation keeps this setting (EGRESS_LOCKED).') : undefined}
+          error={setMode.error?.message}
+          onChange={(event) => setMode.mutate(event.target.value as 'local-only' | 'allowlist', { onSuccess: () => toast(t('Saved, in use now.'), 'success') })}
+        >
+          <option value="local-only">{t('local only')}</option>
+          <option value="allowlist">{t('allowlist')}</option>
+        </SelectField>
+        <p className="text-xs text-ink-muted">
+          {localOnly ? t('Only models on this machine. Remote models, your own check service and messages stop.') : t('A new address needs an admin. Each change goes to the audit log.')}
+        </p>
+      </div>
+    </Card>
+  );
+}
+
+function ProvidersCard({ report, prices }: { report: ProviderReport; prices: PriceList | undefined }) {
   const setAllowlist = useSetAllowlist();
   const toast = useToast();
   const [reason, setReason] = useState('');
+  const remove = useRemoveProvider();
+  const [editing, setEditing] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const localOnly = report.egress_mode === 'local-only';
+  const edited = report.providers.find((provider) => provider.name === editing);
 
   const toggle = (provider: ProviderStatus) => {
     const allowed = new Set(report.allowlist);
@@ -55,18 +124,24 @@ function EgressCard({ report, prices }: { report: ProviderReport; prices: PriceL
 
   return (
     <>
-      <StateBar
-        label={t('State')}
-        state={localOnly ? t('LOCAL ONLY') : t('ALLOWLIST')}
-        tone={localOnly ? 'good' : 'none'}
-        line={
-          localOnly
-            ? t('local-only: no request leaves the host, whatever the allowlist. Change EGRESS_MODE in .env to use a remote provider.')
-            : t('A remote provider gets requests only when its host is in the allowlist.')
-        }
-      />
+      {edited && <KeyForm key={edited.name} provider={edited} onDone={() => setEditing(null)} />}
       <Card aria-label={t('Providers')} className="overflow-hidden">
-        <CardHeader title={t('Model providers')} note={t('keys stay in the .env file of the platform')} />
+        <CardHeader
+          title={t('Model providers')}
+          actions={
+            <Button size="sm" aria-expanded={adding} onClick={() => setAdding(!adding)}>
+              {t('Add a provider')}
+            </Button>
+          }
+        />
+        {adding && (
+          <AddProviderForm
+            onDone={(name) => {
+              setAdding(false);
+              setEditing(name);
+            }}
+          />
+        )}
         <Table>
           <thead>
             <tr>
@@ -87,22 +162,51 @@ function EgressCard({ report, prices }: { report: ProviderReport; prices: PriceL
                   <span className="block text-xs text-ink-muted">{provider.host || provider.kind}</span>
                 </Td>
                 <Td>
-                  {!provider.key_env ? (
+                  {!provider.key_env && !provider.added ? (
                     <span className="text-ink-muted">{t('not needed')}</span>
                   ) : (
-                    <span className={provider.key_set ? 'text-pass' : 'text-warn'}>{provider.key_set ? t('set ({0})', provider.key_env) : t('not set ({0})', provider.key_env)}</span>
+                    <span className={provider.key_set ? 'text-pass' : 'text-warn'}>{!provider.key_set ? t('not set') : provider.key_source === 'app' ? t('set in the app') : t('set in .env')}</span>
                   )}
                 </Td>
                 <Td>
-                  <StateChip tone={provider.local || provider.allowed ? 'good' : 'none'}>{provider.local ? t('LOCAL') : provider.allowed ? t('ALLOWED') : t('BLOCKED')}</StateChip>
+                  <StateChip tone={provider.local || (provider.allowed && !localOnly) ? 'good' : 'none'}>
+                    {provider.local ? t('LOCAL') : provider.allowed && !localOnly ? t('ALLOWED') : t('BLOCKED')}
+                  </StateChip>
                 </Td>
                 <Td className="font-mono text-xs">{provider.local ? '0 / 0' : priceOf(provider.name)}</Td>
                 <Td className="text-right">
-                  {!provider.local && provider.host && (
-                    <Button size="sm" busy={setAllowlist.isPending} onClick={() => toggle(provider)} aria-label={report.allowlist.includes(provider.host) ? t('Block {0}', provider.name) : t('Allow {0}', provider.name)}>
-                      {report.allowlist.includes(provider.host) ? t('Block') : t('Allow')}
-                    </Button>
-                  )}
+                  <span className="flex justify-end gap-2">
+                    {(provider.key_env || provider.added) && (
+                      <Button
+                        size="sm"
+                        variant={provider.key_set ? 'secondary' : 'primary'}
+                        aria-label={provider.key_set ? t('Replace the key of {0}', provider.name) : t('Add a key for {0}', provider.name)}
+                        onClick={() => setEditing(provider.name)}
+                      >
+                        {provider.key_set ? t('Replace key') : t('Add key')}
+                      </Button>
+                    )}
+                    {!provider.local && provider.host && (
+                      <Button
+                        size="sm"
+                        busy={setAllowlist.isPending}
+                        onClick={() => toggle(provider)}
+                        aria-label={report.allowlist.includes(provider.host) ? t('Block {0}', provider.name) : t('Allow {0}', provider.name)}
+                      >
+                        {report.allowlist.includes(provider.host) ? t('Block') : t('Allow')}
+                      </Button>
+                    )}
+                    {provider.added && (
+                      <Button
+                        size="sm"
+                        busy={remove.isPending}
+                        aria-label={t('Remove {0}', provider.name)}
+                        onClick={() => remove.mutate(provider.name, { onError: (error) => toast(error.message, 'error') })}
+                      >
+                        {t('Remove')}
+                      </Button>
+                    )}
+                  </span>
                 </Td>
               </tr>
             ))}
@@ -150,10 +254,7 @@ function PricesCard({ providers, prices }: { providers: ProviderStatus[]; prices
 
   return (
     <Card>
-      <CardHeader
-        title={t('Token prices')}
-        note={t('Price per 1M tokens, in your currency. 0: no cost is shown. Runs and gates use these prices.')}
-      />
+      <CardHeader title={t('Token prices')} note={t('Price per 1M tokens, in your currency. 0: no cost is shown. Runs and gates use these prices.')} />
       <Table>
         <thead>
           <tr>
@@ -208,7 +309,7 @@ function PricesCard({ providers, prices }: { providers: ProviderStatus[]; prices
  */
 function ProjectAccessCard({ providers }: { providers: ProviderStatus[] }) {
   const access = useProviderAccess();
-  const limits = new Map((access.data ?? []).map((item: ProviderAccess) => [item.provider, item.projects ?? []]));
+  const limits = new Map((access.data ?? []).map((item: ProviderAccess) => [item.provider, item.projects ?? null]));
   return (
     <Card>
       <CardHeader title={t('Projects of each provider')} />
@@ -222,69 +323,18 @@ function ProjectAccessCard({ providers }: { providers: ProviderStatus[] }) {
             <tr>
               <Th>{t('Provider')}</Th>
               <Th>{t('Projects')}</Th>
-              <Th>{t('Reason (audit log)')}</Th>
-              <Th>{''}</Th>
+              <Th>
+                <span className="sr-only">{t('Actions')}</span>
+              </Th>
             </tr>
           </thead>
           <tbody>
             {providers.map((provider) => (
-              <ProjectAccessRow key={provider.name} provider={provider.name} limited={limits.has(provider.name)} projects={limits.get(provider.name) ?? []} />
+              <ProviderProjectsRow key={provider.name} provider={provider.name} projects={limits.get(provider.name) ?? null} />
             ))}
           </tbody>
         </Table>
       )}
     </Card>
-  );
-}
-
-function ProjectAccessRow({ provider, limited, projects }: { provider: string; limited: boolean; projects: string[] }) {
-  const save = useSetProviderAccess();
-  const toast = useToast();
-  const joined = projects.join(', ');
-  const [text, setText] = useState(joined);
-  const [reason, setReason] = useState('');
-  useEffect(() => setText(joined), [joined]);
-
-  const send = (list: string[] | null) =>
-    save.mutate(
-      { provider, projects: list, reason },
-      {
-        onSuccess: () => {
-          toast(list === null ? t('{0}: every project.', provider) : t('{0}: {1} project(s).', provider, list.length), 'success');
-          setReason('');
-        },
-        onError: (error) => toast(error.message, 'error'),
-      },
-    );
-  const slugs = text
-    .split(',')
-    .map((item) => item.trim())
-    .filter(Boolean);
-
-  return (
-    <tr className="align-top">
-      <Td>
-        <Mono>{provider}</Mono>
-        <p className="text-xs text-ink-muted">{limited ? (projects.length ? t('these projects only') : t('no project')) : t('every project')}</p>
-      </Td>
-      <Td>
-        <TextField label={t('Projects of {0}', provider)} value={text} placeholder={t('every project')} onChange={(event) => setText(event.target.value)} hint={t('Project slugs, comma-separated.')} />
-      </Td>
-      <Td>
-        <TextField label={t('Reason for {0}', provider)} value={reason} onChange={(event) => setReason(event.target.value)} />
-      </Td>
-      <Td>
-        <div className="flex gap-1 pt-[26px]">
-          <Button size="sm" variant="primary" busy={save.isPending} onClick={() => send(slugs)}>
-            {t('Only these')}
-          </Button>
-          {limited && (
-            <Button size="sm" variant="ghost" busy={save.isPending} onClick={() => send(null)}>
-              {t('Every project')}
-            </Button>
-          )}
-        </div>
-      </Td>
-    </tr>
   );
 }

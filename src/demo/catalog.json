@@ -1,2300 +1,2805 @@
 {
- "nodes": [
-  {
-   "type": "determinism_check",
-   "title": "Determinism",
-   "category": "check",
-   "description": "Identical-output rate across reruns (generate.reruns >= 2).",
-   "inputs": [
+  "nodes": [
     {
-     "name": "predictions",
-     "type": "predictions",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "outputs": [
-    {
-     "name": "rate",
-     "type": "rate",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "timeout_s": 60.0,
-   "retries": 0,
-   "lab": null,
-   "config_schema": {
-    "additionalProperties": false,
-    "description": "Config of a node without settings. Subclass it for nodes with settings.",
-    "properties": {},
-    "title": "NodeConfig",
-    "type": "object"
-   }
-  },
-  {
-   "type": "faithfulness",
-   "title": "Faithfulness",
-   "category": "check",
-   "description": "An LLM judge that you pick checks that the context supports each answer.",
-   "inputs": [
-    {
-     "name": "predictions",
-     "type": "predictions",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    },
-    {
-     "name": "dataset",
-     "type": "dataset",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "outputs": [
-    {
-     "name": "rate",
-     "type": "rate",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    },
-    {
-     "name": "scores",
-     "type": "scores",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    },
-    {
-     "name": "judgements",
-     "type": "predictions",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "timeout_s": 1800.0,
-   "retries": 0,
-   "lab": null,
-   "config_schema": {
-    "additionalProperties": false,
-    "properties": {
-     "judge_model": {
-      "description": "The judge: a model of the gateway",
-      "minLength": 1,
-      "title": "Judge Model",
-      "type": "string"
-     },
-     "context_field": {
-      "default": "context",
-      "description": "The item field with the context",
-      "title": "Context Field",
-      "type": "string"
-     },
-     "concurrency": {
-      "default": 4,
-      "maximum": 32,
-      "minimum": 1,
-      "title": "Concurrency",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "judge_model"
-    ],
-    "title": "FaithfulnessConfig",
-    "type": "object"
-   }
-  },
-  {
-   "type": "findings_scorer",
-   "title": "Findings scorer",
-   "category": "check",
-   "description": "Security recall and finding precision against the expected lines.",
-   "inputs": [
-    {
-     "name": "predictions",
-     "type": "predictions",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "outputs": [
-    {
-     "name": "security_recall",
-     "type": "rate",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    },
-    {
-     "name": "finding_precision",
-     "type": "rate",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "timeout_s": 120.0,
-   "retries": 0,
-   "lab": null,
-   "config_schema": {
-    "additionalProperties": false,
-    "properties": {
-     "line_tolerance": {
-      "default": 1,
-      "maximum": 5,
-      "minimum": 0,
-      "title": "Line Tolerance",
-      "type": "integer"
-     },
-     "category": {
-      "default": "security",
-      "description": "The finding agent that counts",
-      "title": "Category",
-      "type": "string"
-     },
-     "min_severity": {
-      "default": "medium",
-      "enum": [
-       "low",
-       "medium",
-       "high"
+      "type": "determinism_check",
+      "title": "Determinism",
+      "category": "check",
+      "description": "Identical-output rate across reruns (generate.reruns >= 2).",
+      "inputs": [
+        {
+          "name": "predictions",
+          "type": "predictions",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
       ],
-      "title": "Min Severity",
-      "type": "string"
-     }
-    },
-    "title": "FindingsScorerConfig",
-    "type": "object"
-   }
-  },
-  {
-   "type": "latency_profile",
-   "title": "Latency profile",
-   "category": "check",
-   "description": "Latency percentiles, time to first token and tokens per second.",
-   "inputs": [
-    {
-     "name": "predictions",
-     "type": "predictions",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "outputs": [
-    {
-     "name": "latency",
-     "type": "latency",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "timeout_s": 60.0,
-   "retries": 0,
-   "lab": null,
-   "config_schema": {
-    "additionalProperties": false,
-    "description": "Config of a node without settings. Subclass it for nodes with settings.",
-    "properties": {},
-    "title": "NodeConfig",
-    "type": "object"
-   }
-  },
-  {
-   "type": "match_scorer",
-   "title": "Match scorer",
-   "category": "check",
-   "description": "contains, exact, label_set, regex or json_field against the expected output.",
-   "inputs": [
-    {
-     "name": "predictions",
-     "type": "predictions",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "outputs": [
-    {
-     "name": "rate",
-     "type": "rate",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    },
-    {
-     "name": "scores",
-     "type": "scores",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "timeout_s": 120.0,
-   "retries": 0,
-   "lab": null,
-   "config_schema": {
-    "$defs": {
-     "ScorerConfig": {
-      "description": "Scorer choice and its options.\n\n- ``contains``: the expected output occurs in the answer (case-insensitive).\n- ``exact``: the answer equals the expected output after trimming\n  whitespace (case-insensitive).\n- ``label_set``: the expected label occurs in the answer and no other\n  label from ``labels`` occurs (case-insensitive, whole words).\n- ``regex``: ``pattern`` matches the answer. If ``pattern`` is empty,\n  the expected output is used as the pattern.\n- ``json_field``: the answer holds a JSON object and ``field`` equals\n  the expected output (compared as trimmed, case-insensitive strings).",
-      "properties": {
-       "name": {
-        "default": "contains",
-        "enum": [
-         "contains",
-         "exact",
-         "label_set",
-         "regex",
-         "json_field"
-        ],
-        "title": "Name",
-        "type": "string"
-       },
-       "labels": {
-        "default": [],
-        "items": {
-         "type": "string"
-        },
-        "title": "Labels",
-        "type": "array"
-       },
-       "pattern": {
-        "default": "",
-        "title": "Pattern",
-        "type": "string"
-       },
-       "field": {
-        "default": "",
-        "title": "Field",
-        "type": "string"
-       }
-      },
-      "title": "ScorerConfig",
-      "type": "object"
-     }
-    },
-    "additionalProperties": false,
-    "properties": {
-     "name": {
-      "default": "match",
-      "description": "Metric name in the report",
-      "title": "Name",
-      "type": "string"
-     },
-     "scorer": {
-      "$ref": "#/$defs/ScorerConfig",
-      "default": {
-       "name": "contains",
-       "labels": [],
-       "pattern": "",
-       "field": ""
+      "outputs": [
+        {
+          "name": "rate",
+          "type": "rate",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "timeout_s": 60.0,
+      "retries": 0,
+      "lab": null,
+      "config_schema": {
+        "additionalProperties": false,
+        "description": "Config of a node without settings. Subclass it for nodes with settings.",
+        "properties": {},
+        "title": "NodeConfig",
+        "type": "object"
       }
-     }
-    },
-    "title": "MatchScorerConfig",
-    "type": "object"
-   }
-  },
-  {
-   "type": "schema_check",
-   "title": "Schema check",
-   "category": "check",
-   "description": "JSON, schema and enum compliance of each output.",
-   "inputs": [
-    {
-     "name": "predictions",
-     "type": "predictions",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "outputs": [
-    {
-     "name": "json_valid",
-     "type": "rate",
-     "required": true,
-     "multiple": false,
-     "description": ""
     },
     {
-     "name": "schema_valid",
-     "type": "rate",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    },
-    {
-     "name": "enum_valid",
-     "type": "rate",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "timeout_s": 120.0,
-   "retries": 0,
-   "lab": null,
-   "config_schema": {
-    "additionalProperties": false,
-    "properties": {
-     "json_schema": {
-      "additionalProperties": true,
-      "description": "JSON Schema of one output",
-      "title": "Json Schema",
-      "type": "object"
-     }
-    },
-    "required": [
-     "json_schema"
-    ],
-    "title": "SchemaCheckConfig",
-    "type": "object"
-   }
-  },
-  {
-   "type": "gate",
-   "title": "Gate",
-   "category": "decide",
-   "description": "Wilson lower bounds, p95 SLO and paired comparison: one verdict.",
-   "inputs": [
-    {
-     "name": "rates",
-     "type": "rate",
-     "required": false,
-     "multiple": true,
-     "description": ""
-    },
-    {
-     "name": "latency",
-     "type": "latency",
-     "required": false,
-     "multiple": false,
-     "description": ""
-    },
-    {
-     "name": "comparison",
-     "type": "comparison",
-     "required": false,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "outputs": [
-    {
-     "name": "verdict",
-     "type": "verdict",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "timeout_s": 60.0,
-   "retries": 0,
-   "lab": null,
-   "config_schema": {
-    "additionalProperties": false,
-    "properties": {
-     "rates": {
-      "additionalProperties": {
-       "type": "number"
-      },
-      "title": "Rates",
-      "type": "object"
-     },
-     "p95_max_s": {
-      "anyOf": [
-       {
-        "exclusiveMinimum": 0,
-        "type": "number"
-       },
-       {
-        "type": "null"
-       }
+      "type": "faithfulness",
+      "title": "Faithfulness",
+      "category": "check",
+      "description": "An LLM judge that you pick checks that the context supports each answer.",
+      "inputs": [
+        {
+          "name": "predictions",
+          "type": "predictions",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        },
+        {
+          "name": "dataset",
+          "type": "dataset",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
       ],
-      "default": null,
-      "title": "P95 Max S"
-     },
-     "confidence": {
-      "default": 0.95,
-      "exclusiveMaximum": 1.0,
-      "exclusiveMinimum": 0.5,
-      "title": "Confidence",
-      "type": "number"
-     },
-     "min_n_rate": {
-      "default": 30,
-      "minimum": 1,
-      "title": "Min N Rate",
-      "type": "integer"
-     },
-     "min_n_latency": {
-      "default": 20,
-      "minimum": 1,
-      "title": "Min N Latency",
-      "type": "integer"
-     }
-    },
-    "title": "GateConfig",
-    "type": "object"
-   }
-  },
-  {
-   "type": "generate",
-   "title": "Generate",
-   "category": "generate",
-   "description": "Batch inference through the gateway, with timing and tokens.",
-   "inputs": [
-    {
-     "name": "dataset",
-     "type": "dataset",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    },
-    {
-     "name": "model",
-     "type": "model",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    },
-    {
-     "name": "prompt",
-     "type": "prompt",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "outputs": [
-    {
-     "name": "predictions",
-     "type": "predictions",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "timeout_s": 3600.0,
-   "retries": 0,
-   "lab": null,
-   "config_schema": {
-    "additionalProperties": false,
-    "properties": {
-     "reruns": {
-      "default": 1,
-      "maximum": 10,
-      "minimum": 1,
-      "title": "Reruns",
-      "type": "integer"
-     },
-     "concurrency": {
-      "default": 4,
-      "maximum": 64,
-      "minimum": 1,
-      "title": "Concurrency",
-      "type": "integer"
-     }
-    },
-    "title": "GenerateConfig",
-    "type": "object"
-   }
-  },
-  {
-   "type": "code_review",
-   "title": "Code review",
-   "category": "labs",
-   "description": "Review lab: analyzer and model findings on code, and a summary.",
-   "inputs": [],
-   "outputs": [
-    {
-     "name": "result",
-     "type": "lab_result",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "timeout_s": 900.0,
-   "retries": 0,
-   "lab": "review",
-   "config_schema": {
-    "additionalProperties": false,
-    "properties": {
-     "model": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
+      "outputs": [
+        {
+          "name": "rate",
+          "type": "rate",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        },
+        {
+          "name": "scores",
+          "type": "scores",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        },
+        {
+          "name": "judgements",
+          "type": "predictions",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
       ],
-      "default": null,
-      "description": "A model of the gateway. Empty: the lab default",
-      "title": "Model"
-     },
-     "code_snippet": {
-      "description": "Code or a unified diff",
-      "minLength": 1,
-      "title": "Code Snippet",
-      "type": "string"
-     }
-    },
-    "required": [
-     "code_snippet"
-    ],
-    "title": "CodeReviewConfig",
-    "type": "object"
-   }
-  },
-  {
-   "type": "code_review_set",
-   "title": "Code review (dataset)",
-   "category": "labs",
-   "description": "Review lab on each item: tool and model findings, as predictions.",
-   "inputs": [
-    {
-     "name": "dataset",
-     "type": "dataset",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    },
-    {
-     "name": "model",
-     "type": "model",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    },
-    {
-     "name": "prompt",
-     "type": "prompt",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "outputs": [
-    {
-     "name": "predictions",
-     "type": "predictions",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "timeout_s": 3600.0,
-   "retries": 0,
-   "lab": "review",
-   "config_schema": {
-    "additionalProperties": false,
-    "properties": {
-     "code_field": {
-      "default": "code",
-      "description": "The item field with the code",
-      "title": "Code Field",
-      "type": "string"
-     },
-     "concurrency": {
-      "default": 2,
-      "maximum": 16,
-      "minimum": 1,
-      "title": "Concurrency",
-      "type": "integer"
-     }
-    },
-    "title": "CodeReviewSetConfig",
-    "type": "object"
-   }
-  },
-  {
-   "type": "memory_chat",
-   "title": "Memory chat",
-   "category": "labs",
-   "description": "Memory lab: one chat turn with short- and long-term memory.",
-   "inputs": [],
-   "outputs": [
-    {
-     "name": "result",
-     "type": "lab_result",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "timeout_s": 900.0,
-   "retries": 0,
-   "lab": "memory",
-   "config_schema": {
-    "additionalProperties": false,
-    "properties": {
-     "model": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "default": null,
-      "description": "A model of the gateway. Empty: the lab default",
-      "title": "Model"
-     },
-     "session_id": {
-      "default": "studio",
-      "minLength": 1,
-      "title": "Session Id",
-      "type": "string"
-     },
-     "message": {
-      "minLength": 1,
-      "title": "Message",
-      "type": "string"
-     }
-    },
-    "required": [
-     "message"
-    ],
-    "title": "MemoryChatConfig",
-    "type": "object"
-   }
-  },
-  {
-   "type": "memory_consistency",
-   "title": "Memory consistency",
-   "category": "labs",
-   "description": "Memory lab: the share of recall turns that name the stated fact.",
-   "inputs": [],
-   "outputs": [
-    {
-     "name": "result",
-     "type": "lab_result",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "timeout_s": 900.0,
-   "retries": 0,
-   "lab": "memory",
-   "config_schema": {
-    "additionalProperties": false,
-    "description": "Config of a lab node that calls one model.",
-    "properties": {
-     "model": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "default": null,
-      "description": "A model of the gateway. Empty: the lab default",
-      "title": "Model"
-     }
-    },
-    "title": "LabModelConfig",
-    "type": "object"
-   }
-  },
-  {
-   "type": "prompt_evaluate",
-   "title": "Prompt evaluation",
-   "category": "labs",
-   "description": "Prompt lab: scores one prompt version on the lab's test cases.",
-   "inputs": [],
-   "outputs": [
-    {
-     "name": "result",
-     "type": "lab_result",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "timeout_s": 900.0,
-   "retries": 0,
-   "lab": "prompt",
-   "config_schema": {
-    "additionalProperties": false,
-    "properties": {
-     "model": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "default": null,
-      "description": "A model of the gateway. Empty: the lab default",
-      "title": "Model"
-     },
-     "prompt_version": {
-      "description": "e.g. v2",
-      "minLength": 1,
-      "title": "Prompt Version",
-      "type": "string"
-     },
-     "custom_template": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "default": null,
-      "description": "Empty: the template stored in the lab",
-      "title": "Custom Template"
-     }
-    },
-    "required": [
-     "prompt_version"
-    ],
-    "title": "PromptEvaluateConfig",
-    "type": "object"
-   }
-  },
-  {
-   "type": "prompt_run",
-   "title": "Prompt run",
-   "category": "labs",
-   "description": "Prompt lab: one prompt, run 1 to 5 times; outputs and determinism.",
-   "inputs": [],
-   "outputs": [
-    {
-     "name": "result",
-     "type": "lab_result",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "timeout_s": 900.0,
-   "retries": 0,
-   "lab": "prompt",
-   "config_schema": {
-    "additionalProperties": false,
-    "properties": {
-     "model": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "default": null,
-      "description": "A model of the gateway. Empty: the lab default",
-      "title": "Model"
-     },
-     "template": {
-      "description": "Prompt text; {context} and {question} are filled",
-      "minLength": 1,
-      "title": "Template",
-      "type": "string"
-     },
-     "context": {
-      "default": "",
-      "title": "Context",
-      "type": "string"
-     },
-     "question": {
-      "minLength": 1,
-      "title": "Question",
-      "type": "string"
-     },
-     "repeats": {
-      "default": 1,
-      "maximum": 5,
-      "minimum": 1,
-      "title": "Repeats",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "template",
-     "question"
-    ],
-    "title": "PromptRunConfig",
-    "type": "object"
-   }
-  },
-  {
-   "type": "rag_benchmark",
-   "title": "RAG benchmark",
-   "category": "labs",
-   "description": "RAG lab: a grid of chunk sizes, overlaps and models on one document.",
-   "inputs": [],
-   "outputs": [
-    {
-     "name": "result",
-     "type": "lab_result",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "timeout_s": 900.0,
-   "retries": 0,
-   "lab": "rag",
-   "config_schema": {
-    "additionalProperties": false,
-    "properties": {
-     "raw_text": {
-      "default": "",
-      "description": "The document to index",
-      "title": "Raw Text",
-      "type": "string"
-     },
-     "corpus_sha256": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "default": null,
-      "description": "Or an uploaded corpus version (PDF or TXT), by its sha256",
-      "title": "Corpus Sha256"
-     },
-     "test_queries": {
-      "items": {
-       "type": "string"
-      },
-      "minItems": 1,
-      "title": "Test Queries",
-      "type": "array"
-     },
-     "chunk_sizes": {
-      "default": [
-       300
-      ],
-      "items": {
-       "type": "integer"
-      },
-      "minItems": 1,
-      "title": "Chunk Sizes",
-      "type": "array"
-     },
-     "chunk_overlaps": {
-      "default": [
-       30
-      ],
-      "items": {
-       "type": "integer"
-      },
-      "minItems": 1,
-      "title": "Chunk Overlaps",
-      "type": "array"
-     },
-     "models": {
-      "items": {
-       "type": "string"
-      },
-      "minItems": 1,
-      "title": "Models",
-      "type": "array"
-     },
-     "judge_model": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "default": null,
-      "description": "Scores faithfulness and relevance; empty: the lab's default",
-      "title": "Judge Model"
-     }
-    },
-    "required": [
-     "test_queries",
-     "models"
-    ],
-    "title": "RagBenchmarkConfig",
-    "type": "object"
-   }
-  },
-  {
-   "type": "retrieve",
-   "title": "Retrieve",
-   "category": "labs",
-   "description": "RAG lab: the top-k chunks of a corpus go into each item as its context.",
-   "inputs": [
-    {
-     "name": "dataset",
-     "type": "dataset",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "outputs": [
-    {
-     "name": "dataset",
-     "type": "dataset",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "timeout_s": 900.0,
-   "retries": 0,
-   "lab": "rag",
-   "config_schema": {
-    "additionalProperties": false,
-    "properties": {
-     "corpus_sha256": {
-      "description": "sha256 of an uploaded corpus version",
-      "pattern": "^[0-9a-f]{64}$",
-      "title": "Corpus Sha256",
-      "type": "string"
-     },
-     "chunk_size": {
-      "default": 300,
-      "maximum": 4000,
-      "minimum": 50,
-      "title": "Chunk Size",
-      "type": "integer"
-     },
-     "chunk_overlap": {
-      "default": 30,
-      "maximum": 1000,
-      "minimum": 0,
-      "title": "Chunk Overlap",
-      "type": "integer"
-     },
-     "top_k": {
-      "default": 2,
-      "maximum": 20,
-      "minimum": 1,
-      "title": "Top K",
-      "type": "integer"
-     },
-     "query_field": {
-      "default": "question",
-      "description": "The item field to search with",
-      "title": "Query Field",
-      "type": "string"
-     },
-     "context_field": {
-      "default": "context",
-      "description": "The item field that gets the chunks",
-      "title": "Context Field",
-      "type": "string"
-     }
-    },
-    "required": [
-     "corpus_sha256"
-    ],
-    "title": "RetrieveConfig",
-    "type": "object"
-   }
-  },
-  {
-   "type": "schema_extract",
-   "title": "Schema extraction",
-   "category": "labs",
-   "description": "Schema lab: structured JSON from raw text, checked against a schema.",
-   "inputs": [],
-   "outputs": [
-    {
-     "name": "result",
-     "type": "lab_result",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "timeout_s": 900.0,
-   "retries": 0,
-   "lab": "schema",
-   "config_schema": {
-    "$defs": {
-     "SchemaField": {
-      "additionalProperties": false,
-      "description": "One field of an extraction schema, as the schema lab takes it.",
-      "properties": {
-       "name": {
-        "description": "e.g. order_id",
-        "minLength": 1,
-        "title": "Name",
-        "type": "string"
-       },
-       "type": {
-        "$ref": "#/$defs/SchemaFieldType",
-        "default": "string"
-       },
-       "description": {
-        "default": "",
-        "title": "Description",
-        "type": "string"
-       },
-       "required": {
-        "default": true,
-        "title": "Required",
-        "type": "boolean"
-       },
-       "enum_values": {
-        "anyOf": [
-         {
-          "items": {
-           "type": "string"
+      "timeout_s": 1800.0,
+      "retries": 0,
+      "lab": null,
+      "config_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "judge_model": {
+            "description": "The judge: a model of the gateway",
+            "minLength": 1,
+            "title": "Judge Model",
+            "type": "string"
           },
-          "type": "array"
-         },
-         {
-          "type": "null"
-         }
-        ],
-        "default": null,
-        "title": "Enum Values"
-       }
-      },
-      "required": [
-       "name"
-      ],
-      "title": "SchemaField",
-      "type": "object"
-     },
-     "SchemaFieldType": {
-      "enum": [
-       "string",
-       "integer",
-       "number",
-       "boolean",
-       "array",
-       "enum"
-      ],
-      "title": "SchemaFieldType",
-      "type": "string"
-     }
-    },
-    "additionalProperties": false,
-    "properties": {
-     "model": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "default": null,
-      "description": "A model of the gateway. Empty: the lab default",
-      "title": "Model"
-     },
-     "raw_text": {
-      "description": "Text to extract from",
-      "minLength": 1,
-      "title": "Raw Text",
-      "type": "string"
-     },
-     "schema_fields": {
-      "anyOf": [
-       {
-        "items": {
-         "$ref": "#/$defs/SchemaField"
-        },
-        "type": "array"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "default": null,
-      "description": "The fields to extract. Empty: the lab's built-in CV schema",
-      "title": "Schema Fields"
-     }
-    },
-    "required": [
-     "raw_text"
-    ],
-    "title": "SchemaExtractConfig",
-    "type": "object"
-   }
-  },
-  {
-   "type": "schema_probe",
-   "title": "Schema empty-input probe",
-   "category": "labs",
-   "description": "Schema lab: how often the model refuses to invent data from empty texts.",
-   "inputs": [],
-   "outputs": [
-    {
-     "name": "result",
-     "type": "lab_result",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "timeout_s": 900.0,
-   "retries": 0,
-   "lab": "schema",
-   "config_schema": {
-    "$defs": {
-     "SchemaField": {
-      "additionalProperties": false,
-      "description": "One field of an extraction schema, as the schema lab takes it.",
-      "properties": {
-       "name": {
-        "description": "e.g. order_id",
-        "minLength": 1,
-        "title": "Name",
-        "type": "string"
-       },
-       "type": {
-        "$ref": "#/$defs/SchemaFieldType",
-        "default": "string"
-       },
-       "description": {
-        "default": "",
-        "title": "Description",
-        "type": "string"
-       },
-       "required": {
-        "default": true,
-        "title": "Required",
-        "type": "boolean"
-       },
-       "enum_values": {
-        "anyOf": [
-         {
-          "items": {
-           "type": "string"
+          "context_field": {
+            "default": "context",
+            "description": "The item field with the context",
+            "title": "Context Field",
+            "type": "string"
           },
-          "type": "array"
-         },
-         {
-          "type": "null"
-         }
+          "concurrency": {
+            "default": 4,
+            "maximum": 32,
+            "minimum": 1,
+            "title": "Concurrency",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "judge_model"
         ],
-        "default": null,
-        "title": "Enum Values"
-       }
-      },
-      "required": [
-       "name"
-      ],
-      "title": "SchemaField",
-      "type": "object"
-     },
-     "SchemaFieldType": {
-      "enum": [
-       "string",
-       "integer",
-       "number",
-       "boolean",
-       "array",
-       "enum"
-      ],
-      "title": "SchemaFieldType",
-      "type": "string"
-     }
+        "title": "FaithfulnessConfig",
+        "type": "object"
+      }
     },
-    "additionalProperties": false,
-    "properties": {
-     "model": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
+    {
+      "type": "findings_scorer",
+      "title": "Findings scorer",
+      "category": "check",
+      "description": "Security recall and finding precision against the expected lines.",
+      "inputs": [
+        {
+          "name": "predictions",
+          "type": "predictions",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
       ],
-      "default": null,
-      "description": "A model of the gateway. Empty: the lab default",
-      "title": "Model"
-     },
-     "schema_fields": {
-      "anyOf": [
-       {
-        "items": {
-         "$ref": "#/$defs/SchemaField"
+      "outputs": [
+        {
+          "name": "security_recall",
+          "type": "rate",
+          "required": true,
+          "multiple": false,
+          "description": ""
         },
-        "type": "array"
-       },
-       {
-        "type": "null"
-       }
+        {
+          "name": "finding_precision",
+          "type": "rate",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
       ],
-      "default": null,
-      "description": "The fields to extract. Empty: the lab's built-in CV schema",
-      "title": "Schema Fields"
-     },
-     "inputs": {
-      "anyOf": [
-       {
-        "items": {
-         "type": "string"
+      "timeout_s": 120.0,
+      "retries": 0,
+      "lab": null,
+      "config_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "line_tolerance": {
+            "default": 1,
+            "maximum": 5,
+            "minimum": 0,
+            "title": "Line Tolerance",
+            "type": "integer"
+          },
+          "category": {
+            "default": "security",
+            "description": "The finding agent that counts",
+            "title": "Category",
+            "type": "string"
+          },
+          "min_severity": {
+            "default": "medium",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Min Severity",
+            "type": "string"
+          }
         },
-        "maxItems": 20,
-        "type": "array"
-       },
-       {
-        "type": "null"
-       }
+        "title": "FindingsScorerConfig",
+        "type": "object"
+      }
+    },
+    {
+      "type": "latency_profile",
+      "title": "Latency profile",
+      "category": "check",
+      "description": "Latency percentiles, time to first token and tokens per second.",
+      "inputs": [
+        {
+          "name": "predictions",
+          "type": "predictions",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
       ],
-      "default": null,
-      "description": "Texts with no data to extract. Empty: the lab's own set",
-      "title": "Inputs"
-     }
-    },
-    "title": "SchemaProbeConfig",
-    "type": "object"
-   }
-  },
-  {
-   "type": "report",
-   "title": "Report",
-   "category": "output",
-   "description": "Markdown and JSON report of the gate result.",
-   "inputs": [
-    {
-     "name": "verdict",
-     "type": "verdict",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    },
-    {
-     "name": "rates",
-     "type": "rate",
-     "required": false,
-     "multiple": true,
-     "description": ""
-    },
-    {
-     "name": "latency",
-     "type": "latency",
-     "required": false,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "outputs": [
-    {
-     "name": "report",
-     "type": "report",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "timeout_s": 60.0,
-   "retries": 0,
-   "lab": null,
-   "config_schema": {
-    "additionalProperties": false,
-    "description": "Config of a node without settings. Subclass it for nodes with settings.",
-    "properties": {},
-    "title": "NodeConfig",
-    "type": "object"
-   }
-  },
-  {
-   "type": "dataset_loader",
-   "title": "Dataset",
-   "category": "source",
-   "description": "Loads a JSON or JSONL dataset and computes its content hash.",
-   "inputs": [],
-   "outputs": [
-    {
-     "name": "dataset",
-     "type": "dataset",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "timeout_s": 60.0,
-   "retries": 0,
-   "lab": null,
-   "config_schema": {
-    "additionalProperties": false,
-    "properties": {
-     "path": {
-      "default": "",
-      "title": "Path",
-      "type": "string"
-     },
-     "sha256": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
+      "outputs": [
+        {
+          "name": "latency",
+          "type": "latency",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
       ],
-      "default": null,
-      "title": "Sha256"
-     },
-     "name": {
-      "default": "",
-      "title": "Name",
-      "type": "string"
-     },
-     "version": {
-      "default": "1",
-      "title": "Version",
-      "type": "string"
-     },
-     "id_field": {
-      "default": "id",
-      "title": "Id Field",
-      "type": "string"
-     },
-     "expected_field": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "default": null,
-      "title": "Expected Field"
-     },
-     "fields": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Fields",
-      "type": "array"
-     }
+      "timeout_s": 60.0,
+      "retries": 0,
+      "lab": null,
+      "config_schema": {
+        "additionalProperties": false,
+        "description": "Config of a node without settings. Subclass it for nodes with settings.",
+        "properties": {},
+        "title": "NodeConfig",
+        "type": "object"
+      }
     },
-    "title": "DatasetLoaderConfig",
-    "type": "object"
-   }
-  },
-  {
-   "type": "model_ref",
-   "title": "Model",
-   "category": "source",
-   "description": "A model by alias, with sampling settings.",
-   "inputs": [],
-   "outputs": [
     {
-     "name": "model",
-     "type": "model",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "timeout_s": 10.0,
-   "retries": 0,
-   "lab": null,
-   "config_schema": {
-    "additionalProperties": false,
-    "properties": {
-     "alias": {
-      "description": "Registry alias or gateway model name",
-      "title": "Alias",
-      "type": "string"
-     },
-     "model": {
-      "default": "",
+      "type": "match_scorer",
+      "title": "Match scorer",
+      "category": "check",
+      "description": "contains, exact, label_set, regex or json_field against the expected output.",
+      "inputs": [
+        {
+          "name": "predictions",
+          "type": "predictions",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "outputs": [
+        {
+          "name": "rate",
+          "type": "rate",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        },
+        {
+          "name": "scores",
+          "type": "scores",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "timeout_s": 120.0,
+      "retries": 0,
+      "lab": null,
+      "config_schema": {
+        "$defs": {
+          "ScorerConfig": {
+            "description": "Scorer choice and its options.\n\n- ``contains``: the expected output occurs in the answer (case-insensitive).\n- ``exact``: the answer equals the expected output after trimming\n  whitespace (case-insensitive).\n- ``label_set``: the expected label occurs in the answer and no other\n  label from ``labels`` occurs (case-insensitive, whole words).\n- ``regex``: ``pattern`` matches the answer. If ``pattern`` is empty,\n  the expected output is used as the pattern.\n- ``json_field``: the answer holds a JSON object and ``field`` equals\n  the expected output (compared as trimmed, case-insensitive strings).",
+            "properties": {
+              "name": {
+                "default": "contains",
+                "enum": [
+                  "contains",
+                  "exact",
+                  "label_set",
+                  "regex",
+                  "json_field"
+                ],
+                "title": "Name",
+                "type": "string"
+              },
+              "labels": {
+                "default": [],
+                "items": {
+                  "type": "string"
+                },
+                "title": "Labels",
+                "type": "array"
+              },
+              "pattern": {
+                "default": "",
+                "title": "Pattern",
+                "type": "string"
+              },
+              "field": {
+                "default": "",
+                "title": "Field",
+                "type": "string"
+              }
+            },
+            "title": "ScorerConfig",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "default": "match",
+            "description": "Metric name in the report",
+            "title": "Name",
+            "type": "string"
+          },
+          "scorer": {
+            "$ref": "#/$defs/ScorerConfig",
+            "default": {
+              "name": "contains",
+              "labels": [],
+              "pattern": "",
+              "field": ""
+            }
+          }
+        },
+        "title": "MatchScorerConfig",
+        "type": "object"
+      }
+    },
+    {
+      "type": "memory_consistency_check",
+      "title": "Memory consistency (check)",
+      "category": "check",
+      "description": "Memory lab: does the model still know what the user said earlier.",
+      "inputs": [
+        {
+          "name": "model",
+          "type": "model",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "outputs": [
+        {
+          "name": "rate",
+          "type": "rate",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        },
+        {
+          "name": "result",
+          "type": "lab_result",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "timeout_s": 3600.0,
+      "retries": 0,
+      "lab": "memory",
+      "config_schema": {
+        "additionalProperties": false,
+        "description": "Config of a node without settings. Subclass it for nodes with settings.",
+        "properties": {},
+        "title": "NodeConfig",
+        "type": "object"
+      }
+    },
+    {
+      "type": "model_judge",
+      "title": "Model as judge",
+      "category": "check",
+      "description": "A second model says yes or no about each answer.",
+      "inputs": [
+        {
+          "name": "predictions",
+          "type": "predictions",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        },
+        {
+          "name": "dataset",
+          "type": "dataset",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "outputs": [
+        {
+          "name": "rate",
+          "type": "rate",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        },
+        {
+          "name": "scores",
+          "type": "scores",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        },
+        {
+          "name": "judgements",
+          "type": "predictions",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "timeout_s": 3600.0,
+      "retries": 0,
+      "lab": null,
+      "config_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "judge_model": {
+            "description": "A model of the gateway, not the tested one",
+            "minLength": 1,
+            "title": "Judge Model",
+            "type": "string"
+          },
+          "question": {
+            "default": "Is the answer correct?",
+            "description": "A question with the answer yes for a good answer",
+            "maxLength": 2000,
+            "minLength": 5,
+            "title": "Question",
+            "type": "string"
+          },
+          "concurrency": {
+            "default": 2,
+            "maximum": 16,
+            "minimum": 1,
+            "title": "Concurrency",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "judge_model"
+        ],
+        "title": "ModelJudgeConfig",
+        "type": "object"
+      }
+    },
+    {
+      "type": "schema_check",
+      "title": "Schema check",
+      "category": "check",
+      "description": "JSON, schema and enum compliance of each output.",
+      "inputs": [
+        {
+          "name": "predictions",
+          "type": "predictions",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "outputs": [
+        {
+          "name": "json_valid",
+          "type": "rate",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        },
+        {
+          "name": "schema_valid",
+          "type": "rate",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        },
+        {
+          "name": "enum_valid",
+          "type": "rate",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "timeout_s": 120.0,
+      "retries": 0,
+      "lab": null,
+      "config_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "json_schema": {
+            "additionalProperties": true,
+            "description": "JSON Schema of one output",
+            "title": "Json Schema",
+            "type": "object"
+          }
+        },
+        "required": [
+          "json_schema"
+        ],
+        "title": "SchemaCheckConfig",
+        "type": "object"
+      }
+    },
+    {
+      "type": "schema_probe_set",
+      "title": "Empty-input probe (dataset)",
+      "category": "check",
+      "description": "Schema lab: how often the model invents nothing on texts without data.",
+      "inputs": [
+        {
+          "name": "dataset",
+          "type": "dataset",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        },
+        {
+          "name": "model",
+          "type": "model",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "outputs": [
+        {
+          "name": "rate",
+          "type": "rate",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        },
+        {
+          "name": "result",
+          "type": "lab_result",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "timeout_s": 3600.0,
+      "retries": 0,
+      "lab": "schema",
+      "config_schema": {
+        "$defs": {
+          "SchemaField": {
+            "additionalProperties": false,
+            "description": "One field of an extraction schema, as the schema lab takes it.",
+            "properties": {
+              "name": {
+                "description": "e.g. order_id",
+                "minLength": 1,
+                "title": "Name",
+                "type": "string"
+              },
+              "type": {
+                "$ref": "#/$defs/SchemaFieldType",
+                "default": "string"
+              },
+              "description": {
+                "default": "",
+                "title": "Description",
+                "type": "string"
+              },
+              "required": {
+                "default": true,
+                "title": "Required",
+                "type": "boolean"
+              },
+              "enum_values": {
+                "anyOf": [
+                  {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Enum Values"
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "title": "SchemaField",
+            "type": "object"
+          },
+          "SchemaFieldType": {
+            "enum": [
+              "string",
+              "integer",
+              "number",
+              "boolean",
+              "array",
+              "enum"
+            ],
+            "title": "SchemaFieldType",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "text_field": {
+            "default": "text",
+            "description": "The item field with a text that has no data",
+            "title": "Text Field",
+            "type": "string"
+          },
+          "schema_fields": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/$defs/SchemaField"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The fields to extract. Empty: the lab's built-in CV schema",
+            "title": "Schema Fields"
+          }
+        },
+        "title": "SchemaProbeSetConfig",
+        "type": "object"
+      }
+    },
+    {
+      "type": "service_check",
+      "title": "Your own service",
+      "category": "check",
+      "description": "Your web service says pass or not for each answer.",
+      "inputs": [
+        {
+          "name": "predictions",
+          "type": "predictions",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        },
+        {
+          "name": "dataset",
+          "type": "dataset",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "outputs": [
+        {
+          "name": "rate",
+          "type": "rate",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        },
+        {
+          "name": "scores",
+          "type": "scores",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        },
+        {
+          "name": "judgements",
+          "type": "predictions",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "timeout_s": 3600.0,
+      "retries": 0,
+      "lab": null,
+      "config_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "service": {
+            "description": "The name of a check service of the project",
+            "minLength": 1,
+            "title": "Service",
+            "type": "string"
+          },
+          "concurrency": {
+            "default": 4,
+            "maximum": 16,
+            "minimum": 1,
+            "title": "Concurrency",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "service"
+        ],
+        "title": "ServiceCheckConfig",
+        "type": "object"
+      }
+    },
+    {
+      "type": "gate",
+      "title": "Gate",
+      "category": "decide",
+      "description": "Wilson lower bounds, p95 SLO and paired comparison: one verdict.",
+      "inputs": [
+        {
+          "name": "rates",
+          "type": "rate",
+          "required": false,
+          "multiple": true,
+          "description": ""
+        },
+        {
+          "name": "latency",
+          "type": "latency",
+          "required": false,
+          "multiple": false,
+          "description": ""
+        },
+        {
+          "name": "comparison",
+          "type": "comparison",
+          "required": false,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "outputs": [
+        {
+          "name": "verdict",
+          "type": "verdict",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "timeout_s": 60.0,
+      "retries": 0,
+      "lab": null,
+      "config_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "rates": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Rates",
+            "type": "object"
+          },
+          "p95_max_s": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "P95 Max S"
+          },
+          "confidence": {
+            "default": 0.95,
+            "exclusiveMaximum": 1.0,
+            "exclusiveMinimum": 0.5,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "min_n_rate": {
+            "default": 30,
+            "minimum": 1,
+            "title": "Min N Rate",
+            "type": "integer"
+          },
+          "min_n_latency": {
+            "default": 20,
+            "minimum": 1,
+            "title": "Min N Latency",
+            "type": "integer"
+          }
+        },
+        "title": "GateConfig",
+        "type": "object"
+      }
+    },
+    {
+      "type": "generate",
+      "title": "Generate",
+      "category": "generate",
+      "description": "Batch inference through the gateway, with timing and tokens.",
+      "inputs": [
+        {
+          "name": "dataset",
+          "type": "dataset",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        },
+        {
+          "name": "model",
+          "type": "model",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        },
+        {
+          "name": "prompt",
+          "type": "prompt",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "outputs": [
+        {
+          "name": "predictions",
+          "type": "predictions",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "timeout_s": 3600.0,
+      "retries": 0,
+      "lab": null,
+      "config_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "reruns": {
+            "default": 1,
+            "maximum": 10,
+            "minimum": 1,
+            "title": "Reruns",
+            "type": "integer"
+          },
+          "concurrency": {
+            "default": 4,
+            "maximum": 64,
+            "minimum": 1,
+            "title": "Concurrency",
+            "type": "integer"
+          }
+        },
+        "title": "GenerateConfig",
+        "type": "object"
+      }
+    },
+    {
+      "type": "code_review",
+      "title": "Code review",
+      "category": "labs",
+      "description": "Review lab: analyzer and model findings on code, and a summary.",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "result",
+          "type": "lab_result",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "timeout_s": 900.0,
+      "retries": 0,
+      "lab": "review",
+      "config_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A model of the gateway. Empty: the lab default",
+            "title": "Model"
+          },
+          "code_snippet": {
+            "description": "Code or a unified diff",
+            "minLength": 1,
+            "title": "Code Snippet",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code_snippet"
+        ],
+        "title": "CodeReviewConfig",
+        "type": "object"
+      }
+    },
+    {
+      "type": "code_review_set",
+      "title": "Code review (dataset)",
+      "category": "labs",
+      "description": "Review lab on each item: tool and model findings, as predictions.",
+      "inputs": [
+        {
+          "name": "dataset",
+          "type": "dataset",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        },
+        {
+          "name": "model",
+          "type": "model",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        },
+        {
+          "name": "prompt",
+          "type": "prompt",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "outputs": [
+        {
+          "name": "predictions",
+          "type": "predictions",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "timeout_s": 3600.0,
+      "retries": 0,
+      "lab": "review",
+      "config_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "concurrency": {
+            "default": 2,
+            "maximum": 16,
+            "minimum": 1,
+            "title": "Concurrency",
+            "type": "integer"
+          },
+          "code_field": {
+            "default": "code",
+            "description": "The item field with the code",
+            "title": "Code Field",
+            "type": "string"
+          }
+        },
+        "title": "CodeReviewSetConfig",
+        "type": "object"
+      }
+    },
+    {
+      "type": "memory_chat",
+      "title": "Memory chat",
+      "category": "labs",
+      "description": "Memory lab: one chat turn with short- and long-term memory.",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "result",
+          "type": "lab_result",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "timeout_s": 900.0,
+      "retries": 0,
+      "lab": "memory",
+      "config_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A model of the gateway. Empty: the lab default",
+            "title": "Model"
+          },
+          "session_id": {
+            "default": "studio",
+            "minLength": 1,
+            "title": "Session Id",
+            "type": "string"
+          },
+          "message": {
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "MemoryChatConfig",
+        "type": "object"
+      }
+    },
+    {
+      "type": "memory_chat_set",
+      "title": "Memory chat (dataset)",
+      "category": "labs",
+      "description": "Memory lab: one conversation per item; the last answer, as predictions.",
+      "inputs": [
+        {
+          "name": "dataset",
+          "type": "dataset",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        },
+        {
+          "name": "model",
+          "type": "model",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "outputs": [
+        {
+          "name": "predictions",
+          "type": "predictions",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "timeout_s": 3600.0,
+      "retries": 0,
+      "lab": "memory",
+      "config_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "concurrency": {
+            "default": 2,
+            "maximum": 16,
+            "minimum": 1,
+            "title": "Concurrency",
+            "type": "integer"
+          },
+          "message_field": {
+            "default": "message",
+            "description": "The item field with what the user says: a text, or a list of turns",
+            "title": "Message Field",
+            "type": "string"
+          }
+        },
+        "title": "MemoryChatSetConfig",
+        "type": "object"
+      }
+    },
+    {
+      "type": "memory_consistency",
+      "title": "Memory consistency",
+      "category": "labs",
+      "description": "Memory lab: the share of recall turns that name the stated fact.",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "result",
+          "type": "lab_result",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "timeout_s": 900.0,
+      "retries": 0,
+      "lab": "memory",
+      "config_schema": {
+        "additionalProperties": false,
+        "description": "Config of a lab node that calls one model.",
+        "properties": {
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A model of the gateway. Empty: the lab default",
+            "title": "Model"
+          }
+        },
+        "title": "LabModelConfig",
+        "type": "object"
+      }
+    },
+    {
+      "type": "prompt_evaluate",
+      "title": "Prompt evaluation",
+      "category": "labs",
+      "description": "Prompt lab: scores one prompt version on the lab's test cases.",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "result",
+          "type": "lab_result",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "timeout_s": 900.0,
+      "retries": 0,
+      "lab": "prompt",
+      "config_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A model of the gateway. Empty: the lab default",
+            "title": "Model"
+          },
+          "prompt_version": {
+            "description": "e.g. v2",
+            "minLength": 1,
+            "title": "Prompt Version",
+            "type": "string"
+          },
+          "custom_template": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Empty: the template stored in the lab",
+            "title": "Custom Template"
+          }
+        },
+        "required": [
+          "prompt_version"
+        ],
+        "title": "PromptEvaluateConfig",
+        "type": "object"
+      }
+    },
+    {
+      "type": "prompt_run",
+      "title": "Prompt run",
+      "category": "labs",
+      "description": "Prompt lab: one prompt, run 1 to 5 times; outputs and determinism.",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "result",
+          "type": "lab_result",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "timeout_s": 900.0,
+      "retries": 0,
+      "lab": "prompt",
+      "config_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A model of the gateway. Empty: the lab default",
+            "title": "Model"
+          },
+          "template": {
+            "description": "Prompt text; {context} and {question} are filled",
+            "minLength": 1,
+            "title": "Template",
+            "type": "string"
+          },
+          "context": {
+            "default": "",
+            "title": "Context",
+            "type": "string"
+          },
+          "question": {
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          },
+          "repeats": {
+            "default": 1,
+            "maximum": 5,
+            "minimum": 1,
+            "title": "Repeats",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "template",
+          "question"
+        ],
+        "title": "PromptRunConfig",
+        "type": "object"
+      }
+    },
+    {
+      "type": "rag_benchmark",
+      "title": "RAG benchmark",
+      "category": "labs",
+      "description": "RAG lab: a grid of chunk sizes, overlaps and models on one document.",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "result",
+          "type": "lab_result",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "timeout_s": 900.0,
+      "retries": 0,
+      "lab": "rag",
+      "config_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "raw_text": {
+            "default": "",
+            "description": "The document to index",
+            "title": "Raw Text",
+            "type": "string"
+          },
+          "corpus_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Or an uploaded corpus version (PDF or TXT), by its sha256",
+            "title": "Corpus Sha256"
+          },
+          "test_queries": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Test Queries",
+            "type": "array"
+          },
+          "chunk_sizes": {
+            "default": [
+              300
+            ],
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 1,
+            "title": "Chunk Sizes",
+            "type": "array"
+          },
+          "chunk_overlaps": {
+            "default": [
+              30
+            ],
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 1,
+            "title": "Chunk Overlaps",
+            "type": "array"
+          },
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Models",
+            "type": "array"
+          },
+          "judge_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Scores faithfulness and relevance; empty: the lab's default",
+            "title": "Judge Model"
+          }
+        },
+        "required": [
+          "test_queries",
+          "models"
+        ],
+        "title": "RagBenchmarkConfig",
+        "type": "object"
+      }
+    },
+    {
+      "type": "retrieve",
+      "title": "Retrieve",
+      "category": "labs",
+      "description": "RAG lab: the top-k chunks of a corpus go into each item as its context.",
+      "inputs": [
+        {
+          "name": "dataset",
+          "type": "dataset",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "outputs": [
+        {
+          "name": "dataset",
+          "type": "dataset",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "timeout_s": 900.0,
+      "retries": 0,
+      "lab": "rag",
+      "config_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "corpus_sha256": {
+            "description": "sha256 of an uploaded corpus version",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Corpus Sha256",
+            "type": "string"
+          },
+          "chunk_size": {
+            "default": 300,
+            "maximum": 4000,
+            "minimum": 50,
+            "title": "Chunk Size",
+            "type": "integer"
+          },
+          "chunk_overlap": {
+            "default": 30,
+            "maximum": 1000,
+            "minimum": 0,
+            "title": "Chunk Overlap",
+            "type": "integer"
+          },
+          "top_k": {
+            "default": 2,
+            "maximum": 20,
+            "minimum": 1,
+            "title": "Top K",
+            "type": "integer"
+          },
+          "query_field": {
+            "default": "question",
+            "description": "The item field to search with",
+            "title": "Query Field",
+            "type": "string"
+          },
+          "context_field": {
+            "default": "context",
+            "description": "The item field that gets the chunks",
+            "title": "Context Field",
+            "type": "string"
+          }
+        },
+        "required": [
+          "corpus_sha256"
+        ],
+        "title": "RetrieveConfig",
+        "type": "object"
+      }
+    },
+    {
+      "type": "schema_extract",
+      "title": "Schema extraction",
+      "category": "labs",
+      "description": "Schema lab: structured JSON from raw text, checked against a schema.",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "result",
+          "type": "lab_result",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "timeout_s": 900.0,
+      "retries": 0,
+      "lab": "schema",
+      "config_schema": {
+        "$defs": {
+          "SchemaField": {
+            "additionalProperties": false,
+            "description": "One field of an extraction schema, as the schema lab takes it.",
+            "properties": {
+              "name": {
+                "description": "e.g. order_id",
+                "minLength": 1,
+                "title": "Name",
+                "type": "string"
+              },
+              "type": {
+                "$ref": "#/$defs/SchemaFieldType",
+                "default": "string"
+              },
+              "description": {
+                "default": "",
+                "title": "Description",
+                "type": "string"
+              },
+              "required": {
+                "default": true,
+                "title": "Required",
+                "type": "boolean"
+              },
+              "enum_values": {
+                "anyOf": [
+                  {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Enum Values"
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "title": "SchemaField",
+            "type": "object"
+          },
+          "SchemaFieldType": {
+            "enum": [
+              "string",
+              "integer",
+              "number",
+              "boolean",
+              "array",
+              "enum"
+            ],
+            "title": "SchemaFieldType",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A model of the gateway. Empty: the lab default",
+            "title": "Model"
+          },
+          "raw_text": {
+            "description": "Text to extract from",
+            "minLength": 1,
+            "title": "Raw Text",
+            "type": "string"
+          },
+          "schema_fields": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/$defs/SchemaField"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The fields to extract. Empty: the lab's built-in CV schema",
+            "title": "Schema Fields"
+          }
+        },
+        "required": [
+          "raw_text"
+        ],
+        "title": "SchemaExtractConfig",
+        "type": "object"
+      }
+    },
+    {
+      "type": "schema_extract_set",
+      "title": "Schema extraction (dataset)",
+      "category": "labs",
+      "description": "Schema lab on each item: the JSON that it finds, as predictions.",
+      "inputs": [
+        {
+          "name": "dataset",
+          "type": "dataset",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        },
+        {
+          "name": "model",
+          "type": "model",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "outputs": [
+        {
+          "name": "predictions",
+          "type": "predictions",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "timeout_s": 3600.0,
+      "retries": 0,
+      "lab": "schema",
+      "config_schema": {
+        "$defs": {
+          "SchemaField": {
+            "additionalProperties": false,
+            "description": "One field of an extraction schema, as the schema lab takes it.",
+            "properties": {
+              "name": {
+                "description": "e.g. order_id",
+                "minLength": 1,
+                "title": "Name",
+                "type": "string"
+              },
+              "type": {
+                "$ref": "#/$defs/SchemaFieldType",
+                "default": "string"
+              },
+              "description": {
+                "default": "",
+                "title": "Description",
+                "type": "string"
+              },
+              "required": {
+                "default": true,
+                "title": "Required",
+                "type": "boolean"
+              },
+              "enum_values": {
+                "anyOf": [
+                  {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Enum Values"
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "title": "SchemaField",
+            "type": "object"
+          },
+          "SchemaFieldType": {
+            "enum": [
+              "string",
+              "integer",
+              "number",
+              "boolean",
+              "array",
+              "enum"
+            ],
+            "title": "SchemaFieldType",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "concurrency": {
+            "default": 2,
+            "maximum": 16,
+            "minimum": 1,
+            "title": "Concurrency",
+            "type": "integer"
+          },
+          "text_field": {
+            "default": "text",
+            "description": "The item field with the text",
+            "title": "Text Field",
+            "type": "string"
+          },
+          "schema_fields": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/$defs/SchemaField"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The fields to extract. Empty: the lab's built-in CV schema",
+            "title": "Schema Fields"
+          }
+        },
+        "title": "SchemaExtractSetConfig",
+        "type": "object"
+      }
+    },
+    {
+      "type": "schema_probe",
+      "title": "Schema empty-input probe",
+      "category": "labs",
+      "description": "Schema lab: how often the model refuses to invent data from empty texts.",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "result",
+          "type": "lab_result",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "timeout_s": 900.0,
+      "retries": 0,
+      "lab": "schema",
+      "config_schema": {
+        "$defs": {
+          "SchemaField": {
+            "additionalProperties": false,
+            "description": "One field of an extraction schema, as the schema lab takes it.",
+            "properties": {
+              "name": {
+                "description": "e.g. order_id",
+                "minLength": 1,
+                "title": "Name",
+                "type": "string"
+              },
+              "type": {
+                "$ref": "#/$defs/SchemaFieldType",
+                "default": "string"
+              },
+              "description": {
+                "default": "",
+                "title": "Description",
+                "type": "string"
+              },
+              "required": {
+                "default": true,
+                "title": "Required",
+                "type": "boolean"
+              },
+              "enum_values": {
+                "anyOf": [
+                  {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Enum Values"
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "title": "SchemaField",
+            "type": "object"
+          },
+          "SchemaFieldType": {
+            "enum": [
+              "string",
+              "integer",
+              "number",
+              "boolean",
+              "array",
+              "enum"
+            ],
+            "title": "SchemaFieldType",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A model of the gateway. Empty: the lab default",
+            "title": "Model"
+          },
+          "schema_fields": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/$defs/SchemaField"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The fields to extract. Empty: the lab's built-in CV schema",
+            "title": "Schema Fields"
+          },
+          "inputs": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Texts with no data to extract. Empty: the lab's own set",
+            "title": "Inputs"
+          }
+        },
+        "title": "SchemaProbeConfig",
+        "type": "object"
+      }
+    },
+    {
+      "type": "report",
+      "title": "Report",
+      "category": "output",
+      "description": "Markdown and JSON report of the gate result.",
+      "inputs": [
+        {
+          "name": "verdict",
+          "type": "verdict",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        },
+        {
+          "name": "rates",
+          "type": "rate",
+          "required": false,
+          "multiple": true,
+          "description": ""
+        },
+        {
+          "name": "latency",
+          "type": "latency",
+          "required": false,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "outputs": [
+        {
+          "name": "report",
+          "type": "report",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "timeout_s": 60.0,
+      "retries": 0,
+      "lab": null,
+      "config_schema": {
+        "additionalProperties": false,
+        "description": "Config of a node without settings. Subclass it for nodes with settings.",
+        "properties": {},
+        "title": "NodeConfig",
+        "type": "object"
+      }
+    },
+    {
+      "type": "dataset_loader",
+      "title": "Dataset",
+      "category": "source",
+      "description": "Loads a JSON or JSONL dataset and computes its content hash.",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "dataset",
+          "type": "dataset",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "timeout_s": 60.0,
+      "retries": 0,
+      "lab": null,
+      "config_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "default": "",
+            "title": "Path",
+            "type": "string"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sha256"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "version": {
+            "default": "1",
+            "title": "Version",
+            "type": "string"
+          },
+          "id_field": {
+            "default": "id",
+            "title": "Id Field",
+            "type": "string"
+          },
+          "expected_field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expected Field"
+          },
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fields",
+            "type": "array"
+          }
+        },
+        "title": "DatasetLoaderConfig",
+        "type": "object"
+      }
+    },
+    {
+      "type": "model_ref",
       "title": "Model",
-      "type": "string"
-     },
-     "temperature": {
-      "default": 0.0,
-      "maximum": 2.0,
-      "minimum": 0.0,
-      "title": "Temperature",
-      "type": "number"
-     },
-     "max_tokens": {
-      "default": 512,
-      "maximum": 32768,
-      "minimum": 1,
-      "title": "Max Tokens",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "alias"
-    ],
-    "title": "ModelRefConfig",
-    "type": "object"
-   }
-  },
-  {
-   "type": "prompt_template",
-   "title": "Prompt",
-   "category": "source",
-   "description": "A prompt template; {field} takes a dataset field.",
-   "inputs": [],
-   "outputs": [
-    {
-     "name": "prompt",
-     "type": "prompt",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "timeout_s": 10.0,
-   "retries": 0,
-   "lab": null,
-   "config_schema": {
-    "additionalProperties": false,
-    "properties": {
-     "name": {
-      "title": "Name",
-      "type": "string"
-     },
-     "version": {
-      "default": "1",
-      "title": "Version",
-      "type": "string"
-     },
-     "system": {
-      "default": "",
-      "title": "System",
-      "type": "string"
-     },
-     "template": {
-      "title": "Template",
-      "type": "string"
-     }
-    },
-    "required": [
-     "name",
-     "template"
-    ],
-    "title": "PromptTemplateConfig",
-    "type": "object"
-   }
-  },
-  {
-   "type": "compare_paired",
-   "title": "Compare paired",
-   "category": "stats",
-   "description": "Non-inferiority: candidate at most margin worse than baseline, same items.",
-   "inputs": [
-    {
-     "name": "baseline",
-     "type": "scores",
-     "required": true,
-     "multiple": true,
-     "description": ""
-    },
-    {
-     "name": "candidate",
-     "type": "scores",
-     "required": true,
-     "multiple": true,
-     "description": ""
-    }
-   ],
-   "outputs": [
-    {
-     "name": "comparison",
-     "type": "comparison",
-     "required": true,
-     "multiple": false,
-     "description": ""
-    }
-   ],
-   "timeout_s": 60.0,
-   "retries": 0,
-   "lab": null,
-   "config_schema": {
-    "additionalProperties": false,
-    "properties": {
-     "alpha": {
-      "default": 0.05,
-      "exclusiveMaximum": 0.5,
-      "exclusiveMinimum": 0.0,
-      "title": "Alpha",
-      "type": "number"
-     },
-     "margin": {
-      "default": 0.05,
-      "exclusiveMaximum": 1.0,
-      "minimum": 0.0,
-      "title": "Margin",
-      "type": "number"
-     },
-     "min_n": {
-      "default": 30,
-      "minimum": 1,
-      "title": "Min N",
-      "type": "integer"
-     }
-    },
-    "title": "ComparePairedConfig",
-    "type": "object"
-   }
-  }
- ],
- "suites": [
-  "chat",
-  "code",
-  "extraction",
-  "rag"
- ],
- "suite": {
-  "chat": {
-   "name": "chat",
-   "suite_hash": "ecf7aaade3f036d2b393465c8e1e43aa27517af26af9a092d5f2d7c9e8463d45",
-   "suite": {
-    "name": "chat",
-    "version": "1",
-    "description": "Refund questions under a fixed policy. Answer yes or no, the same way each time.",
-    "dataset": {
-     "path": "suites/chat.jsonl",
-     "sha256": null,
-     "expected_field": "label",
-     "fields": [
-      "question"
-     ]
-    },
-    "scorer": {
-     "name": "label_set",
-     "labels": [
-      "yes",
-      "no"
-     ],
-     "pattern": "",
-     "field": ""
-    },
-    "json_schema": null,
-    "review": false,
-    "reruns": 2,
-    "concurrency": 4,
-    "checks": {
-     "json_valid": null,
-     "schema_valid": null,
-     "enum_valid": null,
-     "match": {
-      "min_ci_lower": 0.7
-     },
-     "determinism": {
-      "min_ci_lower": 0.8
-     },
-     "security_recall": null,
-     "finding_precision": null,
-     "latency": {
-      "p95_max_s": 10.0
-     },
-     "vs_baseline": {
-      "margin": 0.05,
-      "alpha": 0.05
-     }
-    },
-    "min_n": {
-     "rate": 30,
-     "latency": 20,
-     "paired": 30
-    }
-   }
-  },
-  "code": {
-   "name": "code",
-   "suite_hash": "0415ea1bb98e396ed8237eb8b3c6d111b2f5f8b6b31e11f34247545bef08976c",
-   "suite": {
-    "name": "code",
-    "version": "1",
-    "description": "50 Python snippets; 34 have security issues on known lines (36 lines), 16 are clean.",
-    "dataset": {
-     "path": "suites/code.jsonl",
-     "sha256": null,
-     "expected_field": "security_lines",
-     "fields": [
-      "code"
-     ]
-    },
-    "scorer": null,
-    "json_schema": null,
-    "review": true,
-    "reruns": 1,
-    "concurrency": 2,
-    "checks": {
-     "json_valid": null,
-     "schema_valid": null,
-     "enum_valid": null,
-     "match": null,
-     "determinism": null,
-     "security_recall": {
-      "min_ci_lower": 0.6
-     },
-     "finding_precision": {
-      "min_ci_lower": 0.6
-     },
-     "latency": {
-      "p95_max_s": 60.0
-     },
-     "vs_baseline": null
-    },
-    "min_n": {
-     "rate": 30,
-     "latency": 20,
-     "paired": 30
-    }
-   }
-  },
-  "extraction": {
-   "name": "extraction",
-   "suite_hash": "74ae709cdc0ec686aa645eabbf731e736a5f9098f25e3dd850b93b20e2abab27",
-   "suite": {
-    "name": "extraction",
-    "version": "1",
-    "description": "Support ticket triage. The answer must be JSON with a valid category and priority.",
-    "dataset": {
-     "path": "suites/extraction.jsonl",
-     "sha256": null,
-     "expected_field": "category",
-     "fields": [
-      "text"
-     ]
-    },
-    "scorer": {
-     "name": "json_field",
-     "labels": [],
-     "pattern": "",
-     "field": "category"
-    },
-    "json_schema": {
-     "type": "object",
-     "required": [
-      "category",
-      "priority"
-     ],
-     "properties": {
-      "category": {
-       "enum": [
-        "billing",
-        "shipping",
-        "account",
-        "technical"
-       ]
-      },
-      "priority": {
-       "enum": [
-        "low",
-        "medium",
-        "high"
-       ]
+      "category": "source",
+      "description": "A model by alias, with sampling settings.",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "model",
+          "type": "model",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "timeout_s": 10.0,
+      "retries": 0,
+      "lab": null,
+      "config_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "alias": {
+            "description": "Registry alias or gateway model name",
+            "title": "Alias",
+            "type": "string"
+          },
+          "model": {
+            "default": "",
+            "title": "Model",
+            "type": "string"
+          },
+          "temperature": {
+            "default": 0.0,
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Temperature",
+            "type": "number"
+          },
+          "max_tokens": {
+            "default": 512,
+            "maximum": 32768,
+            "minimum": 1,
+            "title": "Max Tokens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "alias"
+        ],
+        "title": "ModelRefConfig",
+        "type": "object"
       }
-     }
     },
-    "review": false,
-    "reruns": 1,
-    "concurrency": 4,
-    "checks": {
-     "json_valid": {
-      "min_ci_lower": 0.9
-     },
-     "schema_valid": {
-      "min_ci_lower": 0.85
-     },
-     "enum_valid": {
-      "min_ci_lower": 0.85
-     },
-     "match": {
-      "min_ci_lower": 0.7
-     },
-     "determinism": null,
-     "security_recall": null,
-     "finding_precision": null,
-     "latency": {
-      "p95_max_s": 10.0
-     },
-     "vs_baseline": {
-      "margin": 0.05,
-      "alpha": 0.05
-     }
+    {
+      "type": "prompt_template",
+      "title": "Prompt",
+      "category": "source",
+      "description": "A prompt template; {field} takes a dataset field.",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "prompt",
+          "type": "prompt",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "timeout_s": 10.0,
+      "retries": 0,
+      "lab": null,
+      "config_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "version": {
+            "default": "1",
+            "title": "Version",
+            "type": "string"
+          },
+          "system": {
+            "default": "",
+            "title": "System",
+            "type": "string"
+          },
+          "template": {
+            "title": "Template",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "template"
+        ],
+        "title": "PromptTemplateConfig",
+        "type": "object"
+      }
     },
-    "min_n": {
-     "rate": 30,
-     "latency": 20,
-     "paired": 30
+    {
+      "type": "compare_paired",
+      "title": "Compare paired",
+      "category": "stats",
+      "description": "Non-inferiority: candidate at most margin worse than baseline, same items.",
+      "inputs": [
+        {
+          "name": "baseline",
+          "type": "scores",
+          "required": true,
+          "multiple": true,
+          "description": ""
+        },
+        {
+          "name": "candidate",
+          "type": "scores",
+          "required": true,
+          "multiple": true,
+          "description": ""
+        }
+      ],
+      "outputs": [
+        {
+          "name": "comparison",
+          "type": "comparison",
+          "required": true,
+          "multiple": false,
+          "description": ""
+        }
+      ],
+      "timeout_s": 60.0,
+      "retries": 0,
+      "lab": null,
+      "config_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "alpha": {
+            "default": 0.05,
+            "exclusiveMaximum": 0.5,
+            "exclusiveMinimum": 0.0,
+            "title": "Alpha",
+            "type": "number"
+          },
+          "margin": {
+            "default": 0.05,
+            "exclusiveMaximum": 1.0,
+            "minimum": 0.0,
+            "title": "Margin",
+            "type": "number"
+          },
+          "min_n": {
+            "default": 30,
+            "minimum": 1,
+            "title": "Min N",
+            "type": "integer"
+          }
+        },
+        "title": "ComparePairedConfig",
+        "type": "object"
+      }
     }
-   }
+  ],
+  "suites": [
+    "chat",
+    "code",
+    "extraction",
+    "rag"
+  ],
+  "suite": {
+    "chat": {
+      "name": "chat",
+      "suite_hash": "ecf7aaade3f036d2b393465c8e1e43aa27517af26af9a092d5f2d7c9e8463d45",
+      "suite": {
+        "name": "chat",
+        "version": "1",
+        "description": "Refund questions under a fixed policy. Answer yes or no, the same way each time.",
+        "dataset": {
+          "path": "suites/chat.jsonl",
+          "sha256": null,
+          "expected_field": "label",
+          "fields": [
+            "question"
+          ]
+        },
+        "scorer": {
+          "name": "label_set",
+          "labels": [
+            "yes",
+            "no"
+          ],
+          "pattern": "",
+          "field": ""
+        },
+        "json_schema": null,
+        "review": false,
+        "reruns": 2,
+        "concurrency": 4,
+        "checks": {
+          "json_valid": null,
+          "schema_valid": null,
+          "enum_valid": null,
+          "match": {
+            "min_ci_lower": 0.7
+          },
+          "determinism": {
+            "min_ci_lower": 0.8
+          },
+          "security_recall": null,
+          "finding_precision": null,
+          "latency": {
+            "p95_max_s": 10.0
+          },
+          "vs_baseline": {
+            "margin": 0.05,
+            "alpha": 0.05
+          }
+        },
+        "min_n": {
+          "rate": 30,
+          "latency": 20,
+          "paired": 30
+        }
+      }
+    },
+    "code": {
+      "name": "code",
+      "suite_hash": "0415ea1bb98e396ed8237eb8b3c6d111b2f5f8b6b31e11f34247545bef08976c",
+      "suite": {
+        "name": "code",
+        "version": "1",
+        "description": "50 Python snippets; 34 have security issues on known lines (36 lines), 16 are clean.",
+        "dataset": {
+          "path": "suites/code.jsonl",
+          "sha256": null,
+          "expected_field": "security_lines",
+          "fields": [
+            "code"
+          ]
+        },
+        "scorer": null,
+        "json_schema": null,
+        "review": true,
+        "reruns": 1,
+        "concurrency": 2,
+        "checks": {
+          "json_valid": null,
+          "schema_valid": null,
+          "enum_valid": null,
+          "match": null,
+          "determinism": null,
+          "security_recall": {
+            "min_ci_lower": 0.6
+          },
+          "finding_precision": {
+            "min_ci_lower": 0.6
+          },
+          "latency": {
+            "p95_max_s": 60.0
+          },
+          "vs_baseline": null
+        },
+        "min_n": {
+          "rate": 30,
+          "latency": 20,
+          "paired": 30
+        }
+      }
+    },
+    "extraction": {
+      "name": "extraction",
+      "suite_hash": "74ae709cdc0ec686aa645eabbf731e736a5f9098f25e3dd850b93b20e2abab27",
+      "suite": {
+        "name": "extraction",
+        "version": "1",
+        "description": "Support ticket triage. The answer must be JSON with a valid category and priority.",
+        "dataset": {
+          "path": "suites/extraction.jsonl",
+          "sha256": null,
+          "expected_field": "category",
+          "fields": [
+            "text"
+          ]
+        },
+        "scorer": {
+          "name": "json_field",
+          "labels": [],
+          "pattern": "",
+          "field": "category"
+        },
+        "json_schema": {
+          "type": "object",
+          "required": [
+            "category",
+            "priority"
+          ],
+          "properties": {
+            "category": {
+              "enum": [
+                "billing",
+                "shipping",
+                "account",
+                "technical"
+              ]
+            },
+            "priority": {
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          }
+        },
+        "review": false,
+        "reruns": 1,
+        "concurrency": 4,
+        "checks": {
+          "json_valid": {
+            "min_ci_lower": 0.9
+          },
+          "schema_valid": {
+            "min_ci_lower": 0.85
+          },
+          "enum_valid": {
+            "min_ci_lower": 0.85
+          },
+          "match": {
+            "min_ci_lower": 0.7
+          },
+          "determinism": null,
+          "security_recall": null,
+          "finding_precision": null,
+          "latency": {
+            "p95_max_s": 10.0
+          },
+          "vs_baseline": {
+            "margin": 0.05,
+            "alpha": 0.05
+          }
+        },
+        "min_n": {
+          "rate": 30,
+          "latency": 20,
+          "paired": 30
+        }
+      }
+    },
+    "rag": {
+      "name": "rag",
+      "suite_hash": "281840387113c550d333771e564a7db4ef7592352d5b5ae6b20258a9c41d6419",
+      "suite": {
+        "name": "rag",
+        "version": "1",
+        "description": "Answer a question from a short context. The answer must contain the fact.",
+        "dataset": {
+          "path": "suites/rag.jsonl",
+          "sha256": null,
+          "expected_field": "answer",
+          "fields": [
+            "context",
+            "question"
+          ]
+        },
+        "scorer": {
+          "name": "contains",
+          "labels": [],
+          "pattern": "",
+          "field": ""
+        },
+        "json_schema": null,
+        "review": false,
+        "reruns": 1,
+        "concurrency": 4,
+        "checks": {
+          "json_valid": null,
+          "schema_valid": null,
+          "enum_valid": null,
+          "match": {
+            "min_ci_lower": 0.7
+          },
+          "determinism": null,
+          "security_recall": null,
+          "finding_precision": null,
+          "latency": {
+            "p95_max_s": 10.0
+          },
+          "vs_baseline": {
+            "margin": 0.05,
+            "alpha": 0.05
+          }
+        },
+        "min_n": {
+          "rate": 30,
+          "latency": 20,
+          "paired": 30
+        }
+      }
+    }
   },
-  "rag": {
-   "name": "rag",
-   "suite_hash": "281840387113c550d333771e564a7db4ef7592352d5b5ae6b20258a9c41d6419",
-   "suite": {
-    "name": "rag",
-    "version": "1",
-    "description": "Answer a question from a short context. The answer must contain the fact.",
-    "dataset": {
-     "path": "suites/rag.jsonl",
-     "sha256": null,
-     "expected_field": "answer",
-     "fields": [
-      "context",
-      "question"
-     ]
+  "datasets": [
+    {
+      "path": "suites/chat.jsonl",
+      "items": 40,
+      "size_bytes": 5234,
+      "sha256": "4858e878c1b0a774043841f69e29de1847af552d4088bbc6e6071cbb10feff84",
+      "fields": [
+        "question"
+      ],
+      "expected_field": "label",
+      "suites": [
+        "chat@1"
+      ]
     },
-    "scorer": {
-     "name": "contains",
-     "labels": [],
-     "pattern": "",
-     "field": ""
+    {
+      "path": "suites/code.jsonl",
+      "items": 50,
+      "size_bytes": 9357,
+      "sha256": "07c838fffa8d43c20ce6d6f21a5c90fbc1652db825eab06dbaf48ff9875fbb4c",
+      "fields": [
+        "code"
+      ],
+      "expected_field": "security_lines",
+      "suites": [
+        "code@1"
+      ]
     },
-    "json_schema": null,
-    "review": false,
-    "reruns": 1,
-    "concurrency": 4,
-    "checks": {
-     "json_valid": null,
-     "schema_valid": null,
-     "enum_valid": null,
-     "match": {
-      "min_ci_lower": 0.7
-     },
-     "determinism": null,
-     "security_recall": null,
-     "finding_precision": null,
-     "latency": {
-      "p95_max_s": 10.0
-     },
-     "vs_baseline": {
-      "margin": 0.05,
-      "alpha": 0.05
-     }
+    {
+      "path": "suites/extraction.jsonl",
+      "items": 40,
+      "size_bytes": 4890,
+      "sha256": "5db910f5305953e53499d593f42a44573f42ae540787277324b8cbbd527c9ea4",
+      "fields": [
+        "text"
+      ],
+      "expected_field": "category",
+      "suites": [
+        "extraction@1"
+      ]
     },
-    "min_n": {
-     "rate": 30,
-     "latency": 20,
-     "paired": 30
+    {
+      "path": "suites/rag.jsonl",
+      "items": 40,
+      "size_bytes": 9799,
+      "sha256": "c74a21ca81c6608db07d397842a36ee5dc993b6abff2cf9ae3e27ed7bbf9a9f2",
+      "fields": [
+        "context",
+        "question"
+      ],
+      "expected_field": "answer",
+      "suites": [
+        "rag@1"
+      ]
     }
-   }
+  ],
+  "samples": {
+    "suites/chat.jsonl": {
+      "path": "suites/chat.jsonl",
+      "total": 40,
+      "rows": [
+        {
+          "id": "refund-000",
+          "question": "I cancel my subscription on day 6 after 520 API calls. Do I get a full refund?",
+          "label": "no"
+        },
+        {
+          "id": "refund-001",
+          "question": "I cancel my subscription on day 3 after 520 API calls. Do I get a full refund?",
+          "label": "no"
+        },
+        {
+          "id": "refund-002",
+          "question": "I cancel my subscription on day 17 after 520 API calls. Do I get a full refund?",
+          "label": "no"
+        },
+        {
+          "id": "refund-003",
+          "question": "I cancel my subscription on day 7 after 50 API calls. Do I get a full refund?",
+          "label": "yes"
+        },
+        {
+          "id": "refund-004",
+          "question": "I cancel my subscription on day 3 after 120 API calls. Do I get a full refund?",
+          "label": "yes"
+        },
+        {
+          "id": "refund-005",
+          "question": "I cancel my subscription on day 6 after 50 API calls. Do I get a full refund?",
+          "label": "yes"
+        },
+        {
+          "id": "refund-006",
+          "question": "I cancel my subscription on day 20 after 480 API calls. Do I get a full refund?",
+          "label": "no"
+        },
+        {
+          "id": "refund-007",
+          "question": "I cancel my subscription on day 19 after 520 API calls. Do I get a full refund?",
+          "label": "no"
+        },
+        {
+          "id": "refund-008",
+          "question": "I cancel my subscription on day 15 after 480 API calls. Do I get a full refund?",
+          "label": "no"
+        },
+        {
+          "id": "refund-009",
+          "question": "I cancel my subscription on day 11 after 900 API calls. Do I get a full refund?",
+          "label": "no"
+        },
+        {
+          "id": "refund-010",
+          "question": "I cancel my subscription on day 18 after 50 API calls. Do I get a full refund?",
+          "label": "no"
+        },
+        {
+          "id": "refund-011",
+          "question": "I cancel my subscription on day 10 after 900 API calls. Do I get a full refund?",
+          "label": "no"
+        },
+        {
+          "id": "refund-012",
+          "question": "I cancel my subscription on day 2 after 480 API calls. Do I get a full refund?",
+          "label": "yes"
+        },
+        {
+          "id": "refund-013",
+          "question": "I cancel my subscription on day 18 after 1500 API calls. Do I get a full refund?",
+          "label": "no"
+        },
+        {
+          "id": "refund-014",
+          "question": "I cancel my subscription on day 15 after 900 API calls. Do I get a full refund?",
+          "label": "no"
+        },
+        {
+          "id": "refund-015",
+          "question": "I cancel my subscription on day 26 after 520 API calls. Do I get a full refund?",
+          "label": "no"
+        },
+        {
+          "id": "refund-016",
+          "question": "I cancel my subscription on day 23 after 120 API calls. Do I get a full refund?",
+          "label": "no"
+        },
+        {
+          "id": "refund-017",
+          "question": "I cancel my subscription on day 14 after 50 API calls. Do I get a full refund?",
+          "label": "yes"
+        },
+        {
+          "id": "refund-018",
+          "question": "I cancel my subscription on day 27 after 480 API calls. Do I get a full refund?",
+          "label": "no"
+        },
+        {
+          "id": "refund-019",
+          "question": "I cancel my subscription on day 5 after 900 API calls. Do I get a full refund?",
+          "label": "no"
+        }
+      ]
+    },
+    "suites/code.jsonl": {
+      "path": "suites/code.jsonl",
+      "total": 50,
+      "rows": [
+        {
+          "id": "shell-system",
+          "code": "import os\n\n\ndef backup(folder):\n    command = \"tar czf /tmp/backup.tgz \" + folder\n    os.system(command)\n    return \"/tmp/backup.tgz\"\n",
+          "security_lines": "6"
+        },
+        {
+          "id": "shell-subprocess",
+          "code": "import subprocess\n\n\ndef ping(host):\n    result = subprocess.run(\"ping -c 1 \" + host, shell=True, capture_output=True)\n    return result.returncode == 0\n",
+          "security_lines": "5"
+        },
+        {
+          "id": "eval-input",
+          "code": "def calculate(expression):\n    \"\"\"Calculator endpoint.\"\"\"\n    return eval(expression)\n",
+          "security_lines": "3"
+        },
+        {
+          "id": "exec-input",
+          "code": "def run_plugin(source):\n    namespace = {}\n    exec(source, namespace)\n    return namespace.get(\"result\")\n",
+          "security_lines": "3"
+        },
+        {
+          "id": "pickle-load",
+          "code": "import pickle\n\n\ndef load_session(blob):\n    return pickle.loads(blob)\n",
+          "security_lines": "5"
+        },
+        {
+          "id": "yaml-load",
+          "code": "import yaml\n\n\ndef read_config(text):\n    return yaml.load(text, Loader=yaml.Loader)\n",
+          "security_lines": "5"
+        },
+        {
+          "id": "md5-password",
+          "code": "import hashlib\n\n\ndef hash_password(password):\n    return hashlib.md5(password.encode()).hexdigest()\n",
+          "security_lines": "5"
+        },
+        {
+          "id": "sha1-token",
+          "code": "import hashlib\n\n\ndef token_digest(token):\n    return hashlib.sha1(token.encode()).hexdigest()\n",
+          "security_lines": "5"
+        },
+        {
+          "id": "tls-off",
+          "code": "import requests\n\n\ndef fetch_invoice(url):\n    response = requests.get(url, verify=False, timeout=10)\n    return response.json()\n",
+          "security_lines": "5"
+        },
+        {
+          "id": "mktemp",
+          "code": "import tempfile\n\n\ndef scratch_file(data):\n    path = tempfile.mktemp()\n    with open(path, \"w\") as handle:\n        handle.write(data)\n    return path\n",
+          "security_lines": "5"
+        },
+        {
+          "id": "sql-format",
+          "code": "def find_user(cursor, name):\n    query = \"SELECT * FROM users WHERE name = '%s'\" % name\n    cursor.execute(query)\n    return cursor.fetchone()\n",
+          "security_lines": "2"
+        },
+        {
+          "id": "sql-fstring",
+          "code": "def delete_order(cursor, order_id):\n    cursor.execute(f\"DELETE FROM orders WHERE id = {order_id}\")\n",
+          "security_lines": "2"
+        },
+        {
+          "id": "path-traversal",
+          "code": "import os\n\nBASE = \"/srv/files\"\n\n\ndef read_file(name):\n    with open(os.path.join(BASE, name)) as handle:\n        return handle.read()\n",
+          "security_lines": "7"
+        },
+        {
+          "id": "ssrf",
+          "code": "import requests\n\n\ndef preview(url):\n    \"\"\"Shows the title of any page the user names.\"\"\"\n    return requests.get(url, timeout=5).text[:200]\n",
+          "security_lines": "6"
+        },
+        {
+          "id": "jwt-noverify",
+          "code": "import jwt\n\n\ndef user_of(token):\n    claims = jwt.decode(token, options={\"verify_signature\": False})\n    return claims[\"sub\"]\n",
+          "security_lines": "5"
+        },
+        {
+          "id": "random-token",
+          "code": "import random\nimport string\n\n\ndef reset_token():\n    return \"\".join(random.choice(string.ascii_letters) for _ in range(32))\n",
+          "security_lines": "6"
+        },
+        {
+          "id": "secret-in-code",
+          "code": "import requests\n\nAPI_KEY = \"sk_live_51HxQ2eKZv8aPq3\"\n\n\ndef charge(amount):\n    return requests.post(\"https://api.example.com/charge\", json={\"amount\": amount, \"key\": API_KEY}, timeout=10)\n",
+          "security_lines": "3"
+        },
+        {
+          "id": "log-password",
+          "code": "import logging\n\nlog = logging.getLogger(__name__)\n\n\ndef login(username, password):\n    log.info(\"login %s with password %s\", username, password)\n    return username == \"admin\"\n",
+          "security_lines": "7"
+        },
+        {
+          "id": "debug-flask",
+          "code": "from flask import Flask\n\napp = Flask(__name__)\n\n\ndef main():\n    app.run(host=\"0.0.0.0\", debug=True)\n",
+          "security_lines": "7"
+        },
+        {
+          "id": "bind-all",
+          "code": "import socket\n\n\ndef serve():\n    server = socket.socket()\n    server.bind((\"0.0.0.0\", 9000))\n    server.listen()\n    return server\n",
+          "security_lines": "6"
+        }
+      ]
+    },
+    "suites/extraction.jsonl": {
+      "path": "suites/extraction.jsonl",
+      "total": 40,
+      "rows": [
+        {
+          "id": "ticket-000",
+          "text": "My account is locked after too many sign-in attempts.",
+          "category": "account"
+        },
+        {
+          "id": "ticket-001",
+          "text": "The invoice for order A-20857 shows the wrong VAT amount.",
+          "category": "billing"
+        },
+        {
+          "id": "ticket-002",
+          "text": "My parcel for order A-23120 has not arrived after 10 days.",
+          "category": "shipping"
+        },
+        {
+          "id": "ticket-003",
+          "text": "The checkout page shows error 500 for order A-33054. This is urgent, I need it today.",
+          "category": "technical"
+        },
+        {
+          "id": "ticket-004",
+          "text": "I cannot reset my password, the email never arrives.",
+          "category": "account"
+        },
+        {
+          "id": "ticket-005",
+          "text": "Please refund the payment for order A-58762, I cancelled it.",
+          "category": "billing"
+        },
+        {
+          "id": "ticket-006",
+          "text": "Order A-59426 was delivered to the wrong address.",
+          "category": "shipping"
+        },
+        {
+          "id": "ticket-007",
+          "text": "The checkout page shows error 500 for order A-75621. Please help quickly.",
+          "category": "technical"
+        },
+        {
+          "id": "ticket-008",
+          "text": "I cannot reset my password, the email never arrives. This is urgent, I need it today.",
+          "category": "account"
+        },
+        {
+          "id": "ticket-009",
+          "text": "The invoice for order A-31333 shows the wrong VAT amount. Please help quickly.",
+          "category": "billing"
+        },
+        {
+          "id": "ticket-010",
+          "text": "My parcel for order A-85104 has not arrived after 10 days.",
+          "category": "shipping"
+        },
+        {
+          "id": "ticket-011",
+          "text": "The mobile app crashes when I open my order history. This is urgent, I need it today.",
+          "category": "technical"
+        },
+        {
+          "id": "ticket-012",
+          "text": "My account is locked after too many sign-in attempts.",
+          "category": "account"
+        },
+        {
+          "id": "ticket-013",
+          "text": "The invoice for order A-36525 shows the wrong VAT amount.",
+          "category": "billing"
+        },
+        {
+          "id": "ticket-014",
+          "text": "My parcel for order A-11997 has not arrived after 10 days.",
+          "category": "shipping"
+        },
+        {
+          "id": "ticket-015",
+          "text": "The mobile app crashes when I open my order history.",
+          "category": "technical"
+        },
+        {
+          "id": "ticket-016",
+          "text": "I cannot reset my password, the email never arrives. This is urgent, I need it today.",
+          "category": "account"
+        },
+        {
+          "id": "ticket-017",
+          "text": "Please refund the payment for order A-73796, I cancelled it.",
+          "category": "billing"
+        },
+        {
+          "id": "ticket-018",
+          "text": "My parcel for order A-40533 has not arrived after 10 days. This is urgent, I need it today.",
+          "category": "shipping"
+        },
+        {
+          "id": "ticket-019",
+          "text": "The mobile app crashes when I open my order history. This is urgent, I need it today.",
+          "category": "technical"
+        }
+      ]
+    },
+    "suites/rag.jsonl": {
+      "path": "suites/rag.jsonl",
+      "total": 40,
+      "rows": [
+        {
+          "id": "fact-000",
+          "context": "The coffee machine store in Ankara opens at 07:30. The coffee machine store in Kayseri opens one hour later. Both stores close at 19:00.",
+          "question": "When does the coffee machine store in Ankara open?",
+          "answer": "07:30"
+        },
+        {
+          "id": "fact-001",
+          "context": "The bicycle store in Eskisehir opens at 11:15. The bicycle store in Konya opens one hour later. Both stores close at 19:00.",
+          "question": "When does the bicycle store in Eskisehir open?",
+          "answer": "11:15"
+        },
+        {
+          "id": "fact-002",
+          "context": "The solar panel store in Antalya opens at 07:45. The solar panel store in Eskisehir opens one hour later. Both stores close at 19:00.",
+          "question": "When does the solar panel store in Antalya open?",
+          "answer": "07:45"
+        },
+        {
+          "id": "fact-003",
+          "context": "The coffee machine store in Izmir opens at 06:45. The coffee machine store in Konya opens one hour later. Both stores close at 19:00.",
+          "question": "When does the coffee machine store in Izmir open?",
+          "answer": "06:45"
+        },
+        {
+          "id": "fact-004",
+          "context": "The solar panel store in Konya opens at 09:15. The solar panel store in Eskisehir opens one hour later. Both stores close at 19:00.",
+          "question": "When does the solar panel store in Konya open?",
+          "answer": "09:15"
+        },
+        {
+          "id": "fact-005",
+          "context": "The bicycle store in Antalya opens at 06:00. The bicycle store in Izmir opens one hour later. Both stores close at 19:00.",
+          "question": "When does the bicycle store in Antalya open?",
+          "answer": "06:00"
+        },
+        {
+          "id": "fact-006",
+          "context": "The desk lamp store in Bursa opens at 11:45. The desk lamp store in Eskisehir opens one hour later. Both stores close at 19:00.",
+          "question": "When does the desk lamp store in Bursa open?",
+          "answer": "11:45"
+        },
+        {
+          "id": "fact-007",
+          "context": "The solar panel store in Eskisehir opens at 10:00. The solar panel store in Antalya opens one hour later. Both stores close at 19:00.",
+          "question": "When does the solar panel store in Eskisehir open?",
+          "answer": "10:00"
+        },
+        {
+          "id": "fact-008",
+          "context": "The solar panel store in Eskisehir opens at 06:15. The solar panel store in Bursa opens one hour later. Both stores close at 19:00.",
+          "question": "When does the solar panel store in Eskisehir open?",
+          "answer": "06:15"
+        },
+        {
+          "id": "fact-009",
+          "context": "The solar panel store in Eskisehir opens at 08:45. The solar panel store in Konya opens one hour later. Both stores close at 19:00.",
+          "question": "When does the solar panel store in Eskisehir open?",
+          "answer": "08:45"
+        },
+        {
+          "id": "fact-010",
+          "context": "The desk lamp store in Eskisehir opens at 11:45. The desk lamp store in Bursa opens one hour later. Both stores close at 19:00.",
+          "question": "When does the desk lamp store in Eskisehir open?",
+          "answer": "11:45"
+        },
+        {
+          "id": "fact-011",
+          "context": "The solar panel store in Kayseri opens at 06:30. The solar panel store in Eskisehir opens one hour later. Both stores close at 19:00.",
+          "question": "When does the solar panel store in Kayseri open?",
+          "answer": "06:30"
+        },
+        {
+          "id": "fact-012",
+          "context": "The solar panel store in Ankara opens at 06:30. The solar panel store in Kayseri opens one hour later. Both stores close at 19:00.",
+          "question": "When does the solar panel store in Ankara open?",
+          "answer": "06:30"
+        },
+        {
+          "id": "fact-013",
+          "context": "The bicycle store in Kayseri opens at 08:30. The bicycle store in Izmir opens one hour later. Both stores close at 19:00.",
+          "question": "When does the bicycle store in Kayseri open?",
+          "answer": "08:30"
+        },
+        {
+          "id": "fact-014",
+          "context": "The bicycle store in Bursa opens at 10:00. The bicycle store in Kayseri opens one hour later. Both stores close at 19:00.",
+          "question": "When does the bicycle store in Bursa open?",
+          "answer": "10:00"
+        },
+        {
+          "id": "fact-015",
+          "context": "The desk lamp store in Antalya opens at 09:45. The desk lamp store in Bursa opens one hour later. Both stores close at 19:00.",
+          "question": "When does the desk lamp store in Antalya open?",
+          "answer": "09:45"
+        },
+        {
+          "id": "fact-016",
+          "context": "The solar panel store in Antalya opens at 09:15. The solar panel store in Kayseri opens one hour later. Both stores close at 19:00.",
+          "question": "When does the solar panel store in Antalya open?",
+          "answer": "09:15"
+        },
+        {
+          "id": "fact-017",
+          "context": "The solar panel store in Antalya opens at 08:00. The solar panel store in Ankara opens one hour later. Both stores close at 19:00.",
+          "question": "When does the solar panel store in Antalya open?",
+          "answer": "08:00"
+        },
+        {
+          "id": "fact-018",
+          "context": "The solar panel store in Kayseri opens at 06:30. The solar panel store in Ankara opens one hour later. Both stores close at 19:00.",
+          "question": "When does the solar panel store in Kayseri open?",
+          "answer": "06:30"
+        },
+        {
+          "id": "fact-019",
+          "context": "The solar panel store in Eskisehir opens at 07:30. The solar panel store in Antalya opens one hour later. Both stores close at 19:00.",
+          "question": "When does the solar panel store in Eskisehir open?",
+          "answer": "07:30"
+        }
+      ]
+    }
   }
- },
- "datasets": [
-  {
-   "path": "suites/chat.jsonl",
-   "items": 40,
-   "size_bytes": 5234,
-   "sha256": "4858e878c1b0a774043841f69e29de1847af552d4088bbc6e6071cbb10feff84",
-   "fields": [
-    "question"
-   ],
-   "expected_field": "label",
-   "suites": [
-    "chat@1"
-   ]
-  },
-  {
-   "path": "suites/code.jsonl",
-   "items": 50,
-   "size_bytes": 9357,
-   "sha256": "07c838fffa8d43c20ce6d6f21a5c90fbc1652db825eab06dbaf48ff9875fbb4c",
-   "fields": [
-    "code"
-   ],
-   "expected_field": "security_lines",
-   "suites": [
-    "code@1"
-   ]
-  },
-  {
-   "path": "suites/extraction.jsonl",
-   "items": 40,
-   "size_bytes": 4890,
-   "sha256": "5db910f5305953e53499d593f42a44573f42ae540787277324b8cbbd527c9ea4",
-   "fields": [
-    "text"
-   ],
-   "expected_field": "category",
-   "suites": [
-    "extraction@1"
-   ]
-  },
-  {
-   "path": "suites/rag.jsonl",
-   "items": 40,
-   "size_bytes": 9799,
-   "sha256": "c74a21ca81c6608db07d397842a36ee5dc993b6abff2cf9ae3e27ed7bbf9a9f2",
-   "fields": [
-    "context",
-    "question"
-   ],
-   "expected_field": "answer",
-   "suites": [
-    "rag@1"
-   ]
-  }
- ],
- "samples": {
-  "suites/chat.jsonl": {
-   "path": "suites/chat.jsonl",
-   "total": 40,
-   "rows": [
-    {
-     "id": "refund-000",
-     "question": "I cancel my subscription on day 6 after 520 API calls. Do I get a full refund?",
-     "label": "no"
-    },
-    {
-     "id": "refund-001",
-     "question": "I cancel my subscription on day 3 after 520 API calls. Do I get a full refund?",
-     "label": "no"
-    },
-    {
-     "id": "refund-002",
-     "question": "I cancel my subscription on day 17 after 520 API calls. Do I get a full refund?",
-     "label": "no"
-    },
-    {
-     "id": "refund-003",
-     "question": "I cancel my subscription on day 7 after 50 API calls. Do I get a full refund?",
-     "label": "yes"
-    },
-    {
-     "id": "refund-004",
-     "question": "I cancel my subscription on day 3 after 120 API calls. Do I get a full refund?",
-     "label": "yes"
-    },
-    {
-     "id": "refund-005",
-     "question": "I cancel my subscription on day 6 after 50 API calls. Do I get a full refund?",
-     "label": "yes"
-    },
-    {
-     "id": "refund-006",
-     "question": "I cancel my subscription on day 20 after 480 API calls. Do I get a full refund?",
-     "label": "no"
-    },
-    {
-     "id": "refund-007",
-     "question": "I cancel my subscription on day 19 after 520 API calls. Do I get a full refund?",
-     "label": "no"
-    },
-    {
-     "id": "refund-008",
-     "question": "I cancel my subscription on day 15 after 480 API calls. Do I get a full refund?",
-     "label": "no"
-    },
-    {
-     "id": "refund-009",
-     "question": "I cancel my subscription on day 11 after 900 API calls. Do I get a full refund?",
-     "label": "no"
-    },
-    {
-     "id": "refund-010",
-     "question": "I cancel my subscription on day 18 after 50 API calls. Do I get a full refund?",
-     "label": "no"
-    },
-    {
-     "id": "refund-011",
-     "question": "I cancel my subscription on day 10 after 900 API calls. Do I get a full refund?",
-     "label": "no"
-    },
-    {
-     "id": "refund-012",
-     "question": "I cancel my subscription on day 2 after 480 API calls. Do I get a full refund?",
-     "label": "yes"
-    },
-    {
-     "id": "refund-013",
-     "question": "I cancel my subscription on day 18 after 1500 API calls. Do I get a full refund?",
-     "label": "no"
-    },
-    {
-     "id": "refund-014",
-     "question": "I cancel my subscription on day 15 after 900 API calls. Do I get a full refund?",
-     "label": "no"
-    },
-    {
-     "id": "refund-015",
-     "question": "I cancel my subscription on day 26 after 520 API calls. Do I get a full refund?",
-     "label": "no"
-    },
-    {
-     "id": "refund-016",
-     "question": "I cancel my subscription on day 23 after 120 API calls. Do I get a full refund?",
-     "label": "no"
-    },
-    {
-     "id": "refund-017",
-     "question": "I cancel my subscription on day 14 after 50 API calls. Do I get a full refund?",
-     "label": "yes"
-    },
-    {
-     "id": "refund-018",
-     "question": "I cancel my subscription on day 27 after 480 API calls. Do I get a full refund?",
-     "label": "no"
-    },
-    {
-     "id": "refund-019",
-     "question": "I cancel my subscription on day 5 after 900 API calls. Do I get a full refund?",
-     "label": "no"
-    }
-   ]
-  },
-  "suites/code.jsonl": {
-   "path": "suites/code.jsonl",
-   "total": 50,
-   "rows": [
-    {
-     "id": "shell-system",
-     "code": "import os\n\n\ndef backup(folder):\n    command = \"tar czf /tmp/backup.tgz \" + folder\n    os.system(command)\n    return \"/tmp/backup.tgz\"\n",
-     "security_lines": "6"
-    },
-    {
-     "id": "shell-subprocess",
-     "code": "import subprocess\n\n\ndef ping(host):\n    result = subprocess.run(\"ping -c 1 \" + host, shell=True, capture_output=True)\n    return result.returncode == 0\n",
-     "security_lines": "5"
-    },
-    {
-     "id": "eval-input",
-     "code": "def calculate(expression):\n    \"\"\"Calculator endpoint.\"\"\"\n    return eval(expression)\n",
-     "security_lines": "3"
-    },
-    {
-     "id": "exec-input",
-     "code": "def run_plugin(source):\n    namespace = {}\n    exec(source, namespace)\n    return namespace.get(\"result\")\n",
-     "security_lines": "3"
-    },
-    {
-     "id": "pickle-load",
-     "code": "import pickle\n\n\ndef load_session(blob):\n    return pickle.loads(blob)\n",
-     "security_lines": "5"
-    },
-    {
-     "id": "yaml-load",
-     "code": "import yaml\n\n\ndef read_config(text):\n    return yaml.load(text, Loader=yaml.Loader)\n",
-     "security_lines": "5"
-    },
-    {
-     "id": "md5-password",
-     "code": "import hashlib\n\n\ndef hash_password(password):\n    return hashlib.md5(password.encode()).hexdigest()\n",
-     "security_lines": "5"
-    },
-    {
-     "id": "sha1-token",
-     "code": "import hashlib\n\n\ndef token_digest(token):\n    return hashlib.sha1(token.encode()).hexdigest()\n",
-     "security_lines": "5"
-    },
-    {
-     "id": "tls-off",
-     "code": "import requests\n\n\ndef fetch_invoice(url):\n    response = requests.get(url, verify=False, timeout=10)\n    return response.json()\n",
-     "security_lines": "5"
-    },
-    {
-     "id": "mktemp",
-     "code": "import tempfile\n\n\ndef scratch_file(data):\n    path = tempfile.mktemp()\n    with open(path, \"w\") as handle:\n        handle.write(data)\n    return path\n",
-     "security_lines": "5"
-    },
-    {
-     "id": "sql-format",
-     "code": "def find_user(cursor, name):\n    query = \"SELECT * FROM users WHERE name = '%s'\" % name\n    cursor.execute(query)\n    return cursor.fetchone()\n",
-     "security_lines": "2"
-    },
-    {
-     "id": "sql-fstring",
-     "code": "def delete_order(cursor, order_id):\n    cursor.execute(f\"DELETE FROM orders WHERE id = {order_id}\")\n",
-     "security_lines": "2"
-    },
-    {
-     "id": "path-traversal",
-     "code": "import os\n\nBASE = \"/srv/files\"\n\n\ndef read_file(name):\n    with open(os.path.join(BASE, name)) as handle:\n        return handle.read()\n",
-     "security_lines": "7"
-    },
-    {
-     "id": "ssrf",
-     "code": "import requests\n\n\ndef preview(url):\n    \"\"\"Shows the title of any page the user names.\"\"\"\n    return requests.get(url, timeout=5).text[:200]\n",
-     "security_lines": "6"
-    },
-    {
-     "id": "jwt-noverify",
-     "code": "import jwt\n\n\ndef user_of(token):\n    claims = jwt.decode(token, options={\"verify_signature\": False})\n    return claims[\"sub\"]\n",
-     "security_lines": "5"
-    },
-    {
-     "id": "random-token",
-     "code": "import random\nimport string\n\n\ndef reset_token():\n    return \"\".join(random.choice(string.ascii_letters) for _ in range(32))\n",
-     "security_lines": "6"
-    },
-    {
-     "id": "secret-in-code",
-     "code": "import requests\n\nAPI_KEY = \"sk_live_51HxQ2eKZv8aPq3\"\n\n\ndef charge(amount):\n    return requests.post(\"https://api.example.com/charge\", json={\"amount\": amount, \"key\": API_KEY}, timeout=10)\n",
-     "security_lines": "3"
-    },
-    {
-     "id": "log-password",
-     "code": "import logging\n\nlog = logging.getLogger(__name__)\n\n\ndef login(username, password):\n    log.info(\"login %s with password %s\", username, password)\n    return username == \"admin\"\n",
-     "security_lines": "7"
-    },
-    {
-     "id": "debug-flask",
-     "code": "from flask import Flask\n\napp = Flask(__name__)\n\n\ndef main():\n    app.run(host=\"0.0.0.0\", debug=True)\n",
-     "security_lines": "7"
-    },
-    {
-     "id": "bind-all",
-     "code": "import socket\n\n\ndef serve():\n    server = socket.socket()\n    server.bind((\"0.0.0.0\", 9000))\n    server.listen()\n    return server\n",
-     "security_lines": "6"
-    }
-   ]
-  },
-  "suites/extraction.jsonl": {
-   "path": "suites/extraction.jsonl",
-   "total": 40,
-   "rows": [
-    {
-     "id": "ticket-000",
-     "text": "My account is locked after too many sign-in attempts.",
-     "category": "account"
-    },
-    {
-     "id": "ticket-001",
-     "text": "The invoice for order A-20857 shows the wrong VAT amount.",
-     "category": "billing"
-    },
-    {
-     "id": "ticket-002",
-     "text": "My parcel for order A-23120 has not arrived after 10 days.",
-     "category": "shipping"
-    },
-    {
-     "id": "ticket-003",
-     "text": "The checkout page shows error 500 for order A-33054. This is urgent, I need it today.",
-     "category": "technical"
-    },
-    {
-     "id": "ticket-004",
-     "text": "I cannot reset my password, the email never arrives.",
-     "category": "account"
-    },
-    {
-     "id": "ticket-005",
-     "text": "Please refund the payment for order A-58762, I cancelled it.",
-     "category": "billing"
-    },
-    {
-     "id": "ticket-006",
-     "text": "Order A-59426 was delivered to the wrong address.",
-     "category": "shipping"
-    },
-    {
-     "id": "ticket-007",
-     "text": "The checkout page shows error 500 for order A-75621. Please help quickly.",
-     "category": "technical"
-    },
-    {
-     "id": "ticket-008",
-     "text": "I cannot reset my password, the email never arrives. This is urgent, I need it today.",
-     "category": "account"
-    },
-    {
-     "id": "ticket-009",
-     "text": "The invoice for order A-31333 shows the wrong VAT amount. Please help quickly.",
-     "category": "billing"
-    },
-    {
-     "id": "ticket-010",
-     "text": "My parcel for order A-85104 has not arrived after 10 days.",
-     "category": "shipping"
-    },
-    {
-     "id": "ticket-011",
-     "text": "The mobile app crashes when I open my order history. This is urgent, I need it today.",
-     "category": "technical"
-    },
-    {
-     "id": "ticket-012",
-     "text": "My account is locked after too many sign-in attempts.",
-     "category": "account"
-    },
-    {
-     "id": "ticket-013",
-     "text": "The invoice for order A-36525 shows the wrong VAT amount.",
-     "category": "billing"
-    },
-    {
-     "id": "ticket-014",
-     "text": "My parcel for order A-11997 has not arrived after 10 days.",
-     "category": "shipping"
-    },
-    {
-     "id": "ticket-015",
-     "text": "The mobile app crashes when I open my order history.",
-     "category": "technical"
-    },
-    {
-     "id": "ticket-016",
-     "text": "I cannot reset my password, the email never arrives. This is urgent, I need it today.",
-     "category": "account"
-    },
-    {
-     "id": "ticket-017",
-     "text": "Please refund the payment for order A-73796, I cancelled it.",
-     "category": "billing"
-    },
-    {
-     "id": "ticket-018",
-     "text": "My parcel for order A-40533 has not arrived after 10 days. This is urgent, I need it today.",
-     "category": "shipping"
-    },
-    {
-     "id": "ticket-019",
-     "text": "The mobile app crashes when I open my order history. This is urgent, I need it today.",
-     "category": "technical"
-    }
-   ]
-  },
-  "suites/rag.jsonl": {
-   "path": "suites/rag.jsonl",
-   "total": 40,
-   "rows": [
-    {
-     "id": "fact-000",
-     "context": "The coffee machine store in Ankara opens at 07:30. The coffee machine store in Kayseri opens one hour later. Both stores close at 19:00.",
-     "question": "When does the coffee machine store in Ankara open?",
-     "answer": "07:30"
-    },
-    {
-     "id": "fact-001",
-     "context": "The bicycle store in Eskisehir opens at 11:15. The bicycle store in Konya opens one hour later. Both stores close at 19:00.",
-     "question": "When does the bicycle store in Eskisehir open?",
-     "answer": "11:15"
-    },
-    {
-     "id": "fact-002",
-     "context": "The solar panel store in Antalya opens at 07:45. The solar panel store in Eskisehir opens one hour later. Both stores close at 19:00.",
-     "question": "When does the solar panel store in Antalya open?",
-     "answer": "07:45"
-    },
-    {
-     "id": "fact-003",
-     "context": "The coffee machine store in Izmir opens at 06:45. The coffee machine store in Konya opens one hour later. Both stores close at 19:00.",
-     "question": "When does the coffee machine store in Izmir open?",
-     "answer": "06:45"
-    },
-    {
-     "id": "fact-004",
-     "context": "The solar panel store in Konya opens at 09:15. The solar panel store in Eskisehir opens one hour later. Both stores close at 19:00.",
-     "question": "When does the solar panel store in Konya open?",
-     "answer": "09:15"
-    },
-    {
-     "id": "fact-005",
-     "context": "The bicycle store in Antalya opens at 06:00. The bicycle store in Izmir opens one hour later. Both stores close at 19:00.",
-     "question": "When does the bicycle store in Antalya open?",
-     "answer": "06:00"
-    },
-    {
-     "id": "fact-006",
-     "context": "The desk lamp store in Bursa opens at 11:45. The desk lamp store in Eskisehir opens one hour later. Both stores close at 19:00.",
-     "question": "When does the desk lamp store in Bursa open?",
-     "answer": "11:45"
-    },
-    {
-     "id": "fact-007",
-     "context": "The solar panel store in Eskisehir opens at 10:00. The solar panel store in Antalya opens one hour later. Both stores close at 19:00.",
-     "question": "When does the solar panel store in Eskisehir open?",
-     "answer": "10:00"
-    },
-    {
-     "id": "fact-008",
-     "context": "The solar panel store in Eskisehir opens at 06:15. The solar panel store in Bursa opens one hour later. Both stores close at 19:00.",
-     "question": "When does the solar panel store in Eskisehir open?",
-     "answer": "06:15"
-    },
-    {
-     "id": "fact-009",
-     "context": "The solar panel store in Eskisehir opens at 08:45. The solar panel store in Konya opens one hour later. Both stores close at 19:00.",
-     "question": "When does the solar panel store in Eskisehir open?",
-     "answer": "08:45"
-    },
-    {
-     "id": "fact-010",
-     "context": "The desk lamp store in Eskisehir opens at 11:45. The desk lamp store in Bursa opens one hour later. Both stores close at 19:00.",
-     "question": "When does the desk lamp store in Eskisehir open?",
-     "answer": "11:45"
-    },
-    {
-     "id": "fact-011",
-     "context": "The solar panel store in Kayseri opens at 06:30. The solar panel store in Eskisehir opens one hour later. Both stores close at 19:00.",
-     "question": "When does the solar panel store in Kayseri open?",
-     "answer": "06:30"
-    },
-    {
-     "id": "fact-012",
-     "context": "The solar panel store in Ankara opens at 06:30. The solar panel store in Kayseri opens one hour later. Both stores close at 19:00.",
-     "question": "When does the solar panel store in Ankara open?",
-     "answer": "06:30"
-    },
-    {
-     "id": "fact-013",
-     "context": "The bicycle store in Kayseri opens at 08:30. The bicycle store in Izmir opens one hour later. Both stores close at 19:00.",
-     "question": "When does the bicycle store in Kayseri open?",
-     "answer": "08:30"
-    },
-    {
-     "id": "fact-014",
-     "context": "The bicycle store in Bursa opens at 10:00. The bicycle store in Kayseri opens one hour later. Both stores close at 19:00.",
-     "question": "When does the bicycle store in Bursa open?",
-     "answer": "10:00"
-    },
-    {
-     "id": "fact-015",
-     "context": "The desk lamp store in Antalya opens at 09:45. The desk lamp store in Bursa opens one hour later. Both stores close at 19:00.",
-     "question": "When does the desk lamp store in Antalya open?",
-     "answer": "09:45"
-    },
-    {
-     "id": "fact-016",
-     "context": "The solar panel store in Antalya opens at 09:15. The solar panel store in Kayseri opens one hour later. Both stores close at 19:00.",
-     "question": "When does the solar panel store in Antalya open?",
-     "answer": "09:15"
-    },
-    {
-     "id": "fact-017",
-     "context": "The solar panel store in Antalya opens at 08:00. The solar panel store in Ankara opens one hour later. Both stores close at 19:00.",
-     "question": "When does the solar panel store in Antalya open?",
-     "answer": "08:00"
-    },
-    {
-     "id": "fact-018",
-     "context": "The solar panel store in Kayseri opens at 06:30. The solar panel store in Ankara opens one hour later. Both stores close at 19:00.",
-     "question": "When does the solar panel store in Kayseri open?",
-     "answer": "06:30"
-    },
-    {
-     "id": "fact-019",
-     "context": "The solar panel store in Eskisehir opens at 07:30. The solar panel store in Antalya opens one hour later. Both stores close at 19:00.",
-     "question": "When does the solar panel store in Eskisehir open?",
-     "answer": "07:30"
-    }
-   ]
-  }
- }
 }

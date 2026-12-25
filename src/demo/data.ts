@@ -175,6 +175,19 @@ export class DemoData {
     DemoData.gate(1, 'refund-bot', 1, 'chat@1', 'manual', 'lena', 24 * 9 - 1, [DemoData.rate('match', 37, 40), DemoData.rate('determinism', 39, 40)], [0.7, 0.8], { p50: 0.82, p95: 1.7 }),
   ];
 
+  /** The gates that read a dataset of the project: triage-tickets@1 and refund-golden@2. */
+  private static get GATE_DATA(): Record<number, string> {
+    return { 4: DemoData.assetSha(2), 5: DemoData.assetSha(1), 6: DemoData.assetSha(2) };
+  }
+
+  static assetSha(number: number): string {
+    return `${number}a7d3e9f0c4b18265d9e0f7a3c6b2d1e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9`.slice(0, 64);
+  }
+
+  static suiteSha(suite: string): string | null {
+    return (catalog.datasets as unknown as DatasetSummary[]).find((item) => item.path.endsWith(`/${suite}.jsonl`))?.sha256 ?? null;
+  }
+
   private static gate(
     id: number, agent: string, number: number, suite: string, trigger: GateRun['trigger'], by: string | null, hours: number,
     rates: RateSummary[], thresholds: number[], latency: { p50: number; p95: number }, baseline: string | null = null,
@@ -183,7 +196,7 @@ export class DemoData {
     checks.push({ name: 'latency_p95', kind: 'latency', verdict: rates[0].n < 20 ? 'NOT_ENOUGH_DATA' : 'PASS', n: rates[0].n, observed: latency.p95, threshold: suite.startsWith('code') ? 60 : 10 });
     if (baseline) {
       const worse = rates[0].proportion < 0.9;
-      checks.push({ name: 'vs_baseline:match', kind: 'paired', verdict: worse ? 'FAIL' : 'PASS', n: rates[0].n, observed: worse ? -0.3 : 0.025, threshold: 0.05, difference: worse ? -0.3 : 0.025 });
+      checks.push({ name: 'vs_baseline:match', kind: 'paired', verdict: worse ? 'FAIL' : 'PASS', n: rates[0].n, observed: worse ? -0.3 : 0.025, threshold: -0.05, difference: worse ? -0.3 : 0.025 });
     }
     const verdicts = checks.map((check) => check.verdict);
     const verdict = verdicts.includes('FAIL') ? 'FAIL' : verdicts.includes('NOT_ENOUGH_DATA') ? 'NOT_ENOUGH_DATA' : 'PASS';
@@ -200,11 +213,12 @@ export class DemoData {
       created_by: by,
       created_at: DemoData.ago(hours),
       reused: false,
+      can_continue: false,
       trigger,
       summary: { rates, checks, latency: { n: rates[0].n, p50: latency.p50, p95: latency.p95, ttft_n: rates[0].n, ttft_p50: latency.p50 / 3, ttft_p95: latency.p95 / 3, tokens_per_s: 62 } },
       resolved: {
-        candidate: { name: model, provider: model.startsWith('groq') ? 'groq' : 'ollama', digest: model.startsWith('groq') ? null : 'sha256:a80c4f17acd5', upstream: model.startsWith('groq') ? 'openai/gpt-oss-120b' : model },
-        dataset_sha256: '5f1c9a0be2d74b3e8e61d2c0a9f7b6e4d3c2b1a09f8e7d6c5b4a39281706f5e4',
+        candidate: { name: model, provider: model.startsWith('groq') ? 'groq' : 'ollama', digest: model.startsWith('groq') ? null : model.startsWith('qwen') ? 'sha256:845dbda0ea48' : 'sha256:a80c4f17acd5', upstream: model.startsWith('groq') ? 'openai/gpt-oss-120b' : model },
+        dataset_sha256: DemoData.GATE_DATA[id] ?? DemoData.suiteSha(suite.split('@')[0]),
         prompt_ref: null,
       },
       usage: { prompt_tokens: tokens, completion_tokens: Math.round(tokens / 6), cost: model.startsWith('groq') ? 0.0042 : null, models: [{ model, provider: model.startsWith('groq') ? 'groq' : 'ollama', calls: rates[0].n * 2, prompt_tokens: tokens, completion_tokens: Math.round(tokens / 6) }] },
@@ -213,25 +227,37 @@ export class DemoData {
   }
 
   static gateOf(agent: string, number: number): GateRun[] {
-    return DemoData.gates.filter((gate) => gate.version === `support/${agent}@v${number}`);
+    return DemoData.gates.filter((gate) => gate.version.endsWith(`/${agent}@v${number}`));
+  }
+
+  /** What the last gate of a version proves today. */
+  static proof(gate: GateRun | null, live: boolean): Pick<FleetEntry, 'gate' | 'failing' | 'not_checked' | 'checked_at' | 'last_passed_at'> {
+    const passed = gate?.verdict === 'PASS' ? gate.created_at : null;
+    const entry = DemoData.night?.entries.find((item) => item.version === gate?.version);
+    const checked = entry && entry.outcome !== 'error' ? DemoData.night.started_at : (gate?.created_at ?? null);
+    return { gate, failing: gate?.verdict === 'FAIL', not_checked: live && (gate === null || entry?.outcome === 'error'), checked_at: checked, last_passed_at: passed };
   }
 
   static get fleet(): FleetEntry[] {
-    return DemoData.agents.flatMap((agent) =>
-      DemoData.versions[agent.slug]
-        .filter((version) => version.stage === 'production' || version.stage === 'candidate')
-        .map((version) => ({
+    return DemoData.agents.flatMap((agent) => {
+      const all = DemoData.versions[agent.slug] ?? [];
+      const out = all.filter((version) => version.stage === 'production' || version.stage === 'candidate');
+      const newest = all.at(-1);
+      const last = newest?.stage === 'dev' ? DemoData.gateOf(agent.slug, newest.number)[0] : undefined;
+      const failed = newest && last?.verdict === 'FAIL' ? { ref: newest.ref, number: newest.number, model: newest.spec.model, gate: last } : null;
+      return (out.length ? out : all.slice(-1)).map((version, index) => ({
           ref: version.ref,
-          project: 'support',
+          project: agent.project,
           team: 'support',
           agent: agent.slug,
           agent_type: agent.type,
           number: version.number,
           stage: version.stage,
           model: version.spec.model,
-          gate: DemoData.gateOf(agent.slug, version.number)[0] ?? null,
-        })),
-    );
+          ...DemoData.proof(DemoData.gateOf(agent.slug, version.number)[0] ?? null, version.stage === 'production'),
+          failed_newest: index === 0 ? failed : null,
+      }));
+    });
   }
 
   static gateSettings(agent: Agent): GateSettingsView {
@@ -241,7 +267,7 @@ export class DemoData {
     for (const [name, value] of Object.entries(detail?.suite.checks ?? {})) if (value && 'min_ci_lower' in value) rates[name] = value.min_ci_lower;
     return {
       suite,
-      dataset: agent.slug === 'refund-bot' ? 'refund-golden@2' : `${suite}.jsonl`,
+      dataset: DemoData.datasetName(agent) ?? `${suite}.jsonl`,
       required_fields: detail?.suite.dataset.fields ?? [],
       settings: { suite },
       suite_rates: rates,
@@ -250,13 +276,40 @@ export class DemoData {
     };
   }
 
+  private static datasetName(agent: Agent): string | undefined {
+    const own = DemoData.assets.find((asset) => asset.id === DemoData.agentAssets.get(agent.slug));
+    return own && `${own.name}@${own.latest!.number}`;
+  }
+
+  /** The own dataset of an agent, and the rows that a visitor wrote. */
+  static readonly agentAssets = new Map<string, number>([
+    ['refund-bot', 1],
+    ['ticket-triage', 2],
+  ]);
+  /** By dataset and version: "1@3". */
+  static readonly ownRows = new Map<string, Record<string, unknown>[]>();
+
   static agentDatasets(agent: Agent): AgentDatasets {
+    const own = DemoData.assets.find((asset) => asset.id === DemoData.agentAssets.get(agent.slug));
+    const gates = DemoData.gates.filter((gate) => gate.version.includes(`/${agent.slug}@`));
     return {
       agent: agent.slug,
-      project: 'support',
+      project: agent.project,
       suite: DemoData.gateSettings(agent).suite,
       versions: [
-        { label: agent.slug === 'refund-bot' ? 'refund-golden v2' : `${agent.type}.jsonl`, source: agent.slug === 'refund-bot' ? 'uploaded' : 'suite', asset_id: agent.slug === 'refund-bot' ? 1 : null, number: 2, rows: 40, sha256: '5f1c9a0be2d74b3e8e61d2c0a9f7b6e4d3c2b1a09f8e7d6c5b4a39281706f5e4', current: true, gates: DemoData.gates.filter((gate) => gate.version.includes(agent.slug)).length, last_gate_id: DemoData.gates.find((gate) => gate.version.includes(agent.slug))?.id ?? null, last_verdict: DemoData.gates.find((gate) => gate.version.includes(agent.slug))?.verdict ?? null, last_at: DemoData.ago(5) },
+        {
+          label: own ? `${own.name} v${own.latest!.number}` : `${agent.type}.jsonl`,
+          source: own ? 'uploaded' : 'suite',
+          asset_id: own?.id ?? null,
+          number: own?.latest?.number ?? 1,
+          rows: own?.latest?.rows ?? 40,
+          sha256: own?.latest?.sha256 ?? DemoData.suiteSha(DemoData.gateSettings(agent).suite) ?? '',
+          current: true,
+          gates: gates.length,
+          last_gate_id: gates[0]?.id ?? null,
+          last_verdict: gates[0]?.verdict ?? null,
+          last_at: gates[0]?.created_at ?? null,
+        },
       ],
     };
   }
@@ -301,7 +354,7 @@ export class DemoData {
       fields,
       note,
       media_type: rows === null ? 'pdf' : 'jsonl',
-      sha256: `${number}a7d3e9f0c4b18265d9e0f7a3c6b2d1e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9`.slice(0, 64),
+      sha256: DemoData.assetSha(number),
       size_bytes: rows === null ? 1_482_113 : rows * 140,
       created_by: 'can',
       created_at: DemoData.ago(hours),
@@ -309,10 +362,23 @@ export class DemoData {
     };
   }
 
-  static rows(assetId: number): Record<string, unknown>[] {
-    if (assetId === 1) return (DemoData.sample('suites/chat.jsonl')?.rows ?? []).slice(0, 20);
-    if (assetId === 2) return (DemoData.sample('suites/extraction.jsonl')?.rows ?? []).slice(0, 18);
-    return [];
+  /** Every row of a version; without a number, of the newest one. */
+  static rows(assetId: number, number?: number): Record<string, unknown>[] {
+    const asset = DemoData.assets.find((item) => item.id === assetId);
+    const version = asset?.history.find((item) => item.number === (number ?? asset.latest?.number));
+    const own = DemoData.ownRows.get(`${assetId}@${version?.number}`);
+    if (own) return own;
+    if (assetId === 2) return (DemoData.sample('suites/extraction.jsonl')?.rows ?? []).slice(0, version?.rows ?? 0);
+    if (assetId !== 1) return [];
+    const sample = DemoData.sample('suites/chat.jsonl')?.rows ?? [];
+    return Array.from({ length: version?.rows ?? 0 }, (_, index) => sample[index] ?? DemoData.refundRow(index));
+  }
+
+  /** The sample file holds 20 rows; the others follow the same policy. */
+  private static refundRow(index: number): Record<string, unknown> {
+    const day = 9 + ((index * 5) % 9);
+    const calls = [500, 120, 501, 340][index % 4];
+    return { id: `refund-${String(index).padStart(3, '0')}`, question: `I cancel my subscription on day ${day} after ${calls} API calls. Do I get a full refund?`, label: day <= 14 && calls <= 500 ? 'yes' : 'no' };
   }
 
   // Prompts -----------------------------------------------------------------
@@ -353,7 +419,7 @@ export class DemoData {
       .map((version) => ({
         version: version.ref,
         name: version.spec.prompt.name,
-        project: 'support',
+        project: version.ref.split('/')[0],
         team: 'support',
         system: version.spec.prompt.system ?? '',
         template: version.spec.prompt.template,
@@ -393,13 +459,13 @@ export class DemoData {
 
   static readonly gateLayout: Record<string, { x: number; y: number }> = {
     golden: { x: 0, y: 0 },
-    model: { x: 0, y: 120 },
-    prompt: { x: 0, y: 240 },
-    answers: { x: 250, y: 110 },
-    match: { x: 500, y: 40 },
-    latency: { x: 500, y: 190 },
-    gate: { x: 750, y: 40 },
-    report: { x: 1000, y: 120 },
+    model: { x: 0, y: 165 },
+    prompt: { x: 0, y: 330 },
+    answers: { x: 260, y: 165 },
+    match: { x: 520, y: 60 },
+    latency: { x: 520, y: 260 },
+    gate: { x: 780, y: 60 },
+    report: { x: 1040, y: 160 },
   };
 
   static readonly ragWorkflow: Workflow = {
@@ -414,7 +480,15 @@ export class DemoData {
     edges: [],
   };
 
+  /** The graphs that a visitor saved, by "id@number". */
+  static readonly workflowContents = new Map<string, SavedWorkflowVersion>();
+  private static saved: SavedWorkflowDetail[] | null = null;
+
   static workflows(): SavedWorkflowDetail[] {
+    return (DemoData.saved ??= DemoData.firstWorkflows());
+  }
+
+  private static firstWorkflows(): SavedWorkflowDetail[] {
     const version = (id: number, workflow: Workflow, hours: number) => ({ id, number: 1, nodes: workflow.nodes.length, note: 'First version', content_hash: `${id}`.padEnd(64, 'e'), created_by: 'can', created_at: DemoData.ago(hours) });
     return [
       { id: 1, name: 'refund-gate', description: 'The chat gate of the refund bot as a graph.', project: 'support', created_at: DemoData.ago(50), versions: 1, latest: version(1, DemoData.gateWorkflow, 50), history: [version(1, DemoData.gateWorkflow, 50)] },
@@ -422,9 +496,11 @@ export class DemoData {
     ];
   }
 
-  static workflowVersion(id: number): SavedWorkflowVersion {
+  static workflowVersion(id: number, number = 1): SavedWorkflowVersion | undefined {
+    const own = DemoData.workflowContents.get(`${id}@${number}`);
+    if (own || id > 2) return own;
     const workflow = id === 1 ? DemoData.gateWorkflow : DemoData.ragWorkflow;
-    const record = DemoData.workflows()[id - 1].latest;
+    const record = DemoData.workflows()[id - 1].history.at(-1)!;
     return { ...record, workflow, layout: id === 1 ? DemoData.gateLayout : { sweep: { x: 0, y: 0 } }, yaml: `name: ${workflow.name}\nnodes: ${workflow.nodes.length}\n` };
   }
 
@@ -452,6 +528,7 @@ export class DemoData {
     const failed = summary.status === 'failed';
     return {
       ...summary,
+      can_continue: false,
       params: {},
       error: failed ? 'answers: the model llama3.2:1b is not on the gateway' : null,
       workflow,
@@ -474,10 +551,11 @@ export class DemoData {
   // Operate -----------------------------------------------------------------
 
   static readonly status: SystemStatus = {
+    nightly_on: true,
     executor: 'celery',
     gateway: { reachable: true, egress_mode: 'allowlist', providers: ['ollama', 'groq'] },
     runs: { running: 0, waiting: 0 },
-    labs: ['rag', 'prompt', 'schema', 'memory', 'review'].map((name) => ({ name, profile: `lab-${name}`, installed: true, healthy: true })),
+    labs: ['rag', 'prompt', 'schema', 'memory', 'review'].map((name) => ({ name, profile: `lab-${name}`, installed: true, healthy: true, off: false })),
   };
 
   static readonly observability: ObservabilityReport = {
@@ -496,11 +574,13 @@ export class DemoData {
 
   static readonly providers: ProviderReport = {
     egress_mode: 'allowlist',
+    egress_locked: false,
+    models: [{ name: 'groq-gpt-oss-120b', provider: 'groq', model: 'openai/gpt-oss-120b', added: true }],
     allowlist: ['api.groq.com'],
     providers: [
-      { name: 'ollama', kind: 'ollama', local: true, host: 'ollama', key_env: '', key_set: false, allowed: true },
-      { name: 'groq', kind: 'openai_compat', local: false, host: 'api.groq.com', key_env: 'GROQ_API_KEY', key_set: true, allowed: true },
-      { name: 'openai', kind: 'openai_compat', local: false, host: 'api.openai.com', key_env: 'OPENAI_API_KEY', key_set: false, allowed: false },
+      { name: 'ollama', kind: 'ollama', local: true, host: 'ollama', key_env: '', key_set: false, key_source: '', added: false, allowed: true },
+      { name: 'groq', kind: 'openai_compat', local: false, host: 'api.groq.com', key_env: 'GROQ_API_KEY', key_set: true, key_source: 'app', added: false, allowed: true },
+      { name: 'openai', kind: 'openai_compat', local: false, host: 'api.openai.com', key_env: 'OPENAI_API_KEY', key_set: false, key_source: '', added: false, allowed: false },
     ],
   };
 
@@ -524,7 +604,7 @@ export class DemoData {
   ];
 
   static readonly notes: NoteRecord[] = [
-    { id: 1, project: 'support', target_kind: 'agent', target: 'refund-bot', body: 'v2 fixes the day-14 edge case. Keep v1 in production until on-call agrees.', author: 'lena', created_at: DemoData.ago(28) },
+    { id: 1, project: 'support', target_kind: 'agent', target: 'refund-bot', body: 'v2 fixes the day-14 edge case. Keep v1 in production until on-call agrees.', author: 'lena', created_at: DemoData.ago(28), edited_at: null, needs_answer: false, solved_by: null, solved_at: null, can_edit: true, can_delete: true },
   ];
 
   static readonly audit: AuditEntry[] = [
@@ -541,21 +621,25 @@ export class DemoData {
     DemoData.entry(30, 24 * 9 - 1, 'lena', 'version.stage', 'support/refund-bot@v1', 'production'),
   ];
 
+  static log(action: string, target: string, reason = ''): void {
+    DemoData.audit.unshift({ id: Math.max(...DemoData.audit.map((entry) => entry.id)) + 1, at: new Date().toISOString(), actor: DemoData.me.username, action, target, reason, detail: {} });
+  }
+
   private static entry(id: number, hours: number, actor: string | null, action: string, target: string, reason: string): AuditEntry {
     return { id, at: DemoData.ago(hours), actor, action, target, reason, detail: {} };
   }
 
-  static readonly night: NightReport = {
+  static night: NightReport = {
     id: 12,
     started_at: DemoData.ago(19),
     started_by: null,
     ran: 1,
-    skipped: 2,
-    errors: 0,
+    skipped: 1,
+    errors: 1,
     entries: [
       { project: 'support', version: 'support/ticket-triage@v2', outcome: 'ran', reason: 'model digest changed', gate_id: 5, verdict: 'NOT_ENOUGH_DATA', changes: [{ field: 'model', before: 'qwen2.5:7b', after: 'llama3.2:3b' }] },
       { project: 'support', version: 'support/refund-bot@v1', outcome: 'skipped', reason: 'no input changed', gate_id: 1, verdict: 'PASS', changes: null },
-      { project: 'support', version: 'support/ticket-triage@v1', outcome: 'skipped', reason: 'no input changed', gate_id: 2, verdict: 'PASS', changes: null },
+      { project: 'support', version: 'support/ticket-triage@v1', outcome: 'error', reason: 'the model server did not answer', gate_id: null, verdict: null, changes: null },
     ],
   };
 }

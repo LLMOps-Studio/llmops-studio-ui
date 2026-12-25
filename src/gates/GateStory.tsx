@@ -26,10 +26,17 @@ export function GateProgressCard({ steps }: { steps: GateStep[] }) {
           >
             <span className="flex flex-col">
               <span className="text-[13px] font-semibold text-strong">{step.name}</span>
-              <span className="text-xs text-ink-muted">{step.what}</span>
+              <span className="text-xs text-ink-muted">
+                {step.count && <b className="font-semibold text-ink-soft">{t('{0} of {1} answers', step.count.done, step.count.total)} · </b>}
+                {step.what}
+              </span>
             </span>
             <span className="hidden sm:block">
-              <Progress value={step.state === 'done' ? 1 : step.state === 'runs' ? 0.5 : 0} tone={step.state === 'done' ? 'pass' : step.state === 'failed' ? 'fail' : 'run'} label={step.name} />
+              <Progress
+                value={step.state === 'done' ? 1 : step.count ? step.count.done / step.count.total : step.state === 'runs' ? 0.5 : 0}
+                tone={step.state === 'done' ? 'pass' : step.state === 'failed' ? 'fail' : 'run'}
+                label={step.name}
+              />
             </span>
             <span>
               <StateChip tone={CHIPS[step.state].tone}>{CHIPS[step.state].word}</StateChip>

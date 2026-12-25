@@ -1,3 +1,4 @@
+import { ModelName } from '../agent/ModelPlace';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Play, Repeat, Save } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -61,6 +62,12 @@ interface Option {
 
 const SAVE_NAME = 'rag-answer';
 
+/** The first field of a template that the lab has no value for. */
+function strangeField(template: string): string | null {
+  const names = [...template.matchAll(/\{([A-Za-z_][A-Za-z0-9_]*)\}/g)].map((match) => match[1]);
+  return names.find((name) => name !== 'context' && name !== 'question') ?? null;
+}
+
 function Editor({ versions }: { versions: PromptVersion[] }) {
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -82,7 +89,8 @@ function Editor({ versions }: { versions: PromptVersion[] }) {
       scoreName: `${prompt.name}@v${prompt.latest.number}`,
     })),
   ];
-  const [selected, setSelected] = useState(options.at(-1)?.key ?? CUSTOM);
+  // A saved prompt with other fields cannot run here, so it is not the first choice.
+  const [selected, setSelected] = useState(([...options].reverse().find((item) => strangeField(item.template) === null) ?? options.at(-1))?.key ?? CUSTOM);
   const [model, setModel] = useState('');
   const stored = options.find((item) => item.key === selected);
   const [template, setTemplate] = useState(stored?.template ?? '');
@@ -96,6 +104,7 @@ function Editor({ versions }: { versions: PromptVersion[] }) {
   }, [storedTemplate]);
 
   const edited = !stored || template !== stored.template;
+  const strange = strangeField(template);
   const asLabVersion = !edited && stored?.labVersion ? stored.labVersion : null;
 
   const saveToPrompts = () =>
@@ -138,12 +147,12 @@ function Editor({ versions }: { versions: PromptVersion[] }) {
     <>
       <LabBar
         busy={run.isPending || evaluate.isPending}
-        missing={template.trim() ? null : t('The template is empty.')}
+        missing={!template.trim() ? t('The template is empty.') : strange ? t('This lab fills only {context} and {question}. The template also has {{0}}.', strange) : null}
         result={
           result && {
-            text: result.identical === result.outputs.length ? t('STABLE') : t('NOT STABLE'),
+            text: result.outputs.length === 1 ? t('ANSWERED') : result.identical === result.outputs.length ? t('STABLE') : t('NOT STABLE'),
             tone: result.identical === result.outputs.length ? 'good' : 'wait',
-            line: t('{0} of {1} answers are the same', result.identical, result.outputs.length),
+            line: result.outputs.length === 1 ? t('Run it 5 times to see if the answer stays the same.') : t('{0} of {1} answers are the same', result.identical, result.outputs.length),
           }
         }
         ready={edited ? t('Edited: runs use this text, not the stored version.') : t('Same text as {0}', stored?.label ?? '')}
@@ -208,7 +217,7 @@ function Editor({ versions }: { versions: PromptVersion[] }) {
                     {run.data.identical} / {run.data.outputs.length} {t('identical')}
                   </span>
                   <span>p50 {formatSeconds(run.data.latency_p50_s)}</span>
-                  <Mono>{run.data.model}</Mono>
+                  <ModelName name={run.data.model} />
                 </p>
               </div>
             )}
@@ -313,7 +322,7 @@ function Leaderboard() {
                   <Mono>{row.prompt_version}</Mono>
                 </Td>
                 <Td>
-                  <Mono>{row.model}</Mono>
+                  <ModelName name={row.model} />
                 </Td>
                 <Td>{score(row.avg_faithfulness)}</Td>
                 <Td>{rateWithInterval(row.avg_hallucination, row.hallucination_ci_lower, row.hallucination_ci_upper)}</Td>
