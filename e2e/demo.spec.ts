@@ -46,6 +46,7 @@ test.describe('demo script', () => {
         await expect(page.getByText(/Setup \d of 5/)).toBeVisible();
       }
       await session.open('How to use', 'What Evenbeam does');
+      await page.getByRole('navigation', { name: 'Documentation' }).getByRole('link', { name: 'Words' }).click();
       await expect(page.getByText(/the pessimistic end of the Wilson interval/)).toBeVisible();
       // The demo works in the team's project, not in the admin's personal one.
       await session.chooseProject(TEAM);

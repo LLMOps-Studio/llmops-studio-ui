@@ -9,7 +9,7 @@ export function SystemStatusBadge() {
   const { gateway, runs, executor } = data;
   const title = `Executor: ${executor}. Gateway providers: ${gateway.providers.join(', ') || 'none'}. Runs: ${runs.running} running · ${runs.waiting} waiting.`;
   return (
-    <span title={title}>
+    <span title={title} className="whitespace-nowrap">
       <StatusDot tone={gateway.reachable ? 'up' : 'down'}>{gateway.reachable ? gateway.egress_mode : t('gateway unreachable')}</StatusDot>
     </span>
   );

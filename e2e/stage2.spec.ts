@@ -199,7 +199,7 @@ test.describe('stage 2 acceptance', () => {
       expect(projects.map((project) => project.kind)).toEqual(['personal']);
       personal = projects[0].slug;
       await expect(page).toHaveURL(new RegExp(`project=${personal}`));
-      await expect(page.getByRole('button', { name: 'Project: Elif (personal)' })).toBeVisible();
+      await expect(page.getByRole('button', { name: `Project: ${ELIF} (personal)` })).toBeVisible();
     });
 
     await test.step('N1. a second project from the Projects page', async () => {
