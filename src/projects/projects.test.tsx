@@ -112,6 +112,15 @@ describe('project frame', () => {
     expect(mounts).toBe(1);
   });
 
+  it('a last choice that does not exist any more gives the personal project', async () => {
+    window.localStorage.setItem('evenbeam.project.lead', 'gone');
+    stub().install();
+    const { router } = renderRoutes(routes, '/projects');
+    expect(await screen.findByRole('button', { name: 'Project: lead (personal)' })).toBeInTheDocument();
+    await vi.waitFor(() => expect(router.state.location.search).toBe('?project=lead-personal'));
+    expect(window.localStorage.getItem('evenbeam.project.lead')).toBe('lead-personal');
+  });
+
   it('a link with a project opens that project', async () => {
     stub().install();
     renderRoutes(routes, '/projects?project=support');
