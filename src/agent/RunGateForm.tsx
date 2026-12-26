@@ -1,6 +1,7 @@
+import { TokensLeft } from '../projects/TokensLeft';
 import { Play } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useGateSettings, useStartGate, useSuites } from '../api/queries';
 import type { Agent, Version } from '../api/types';
 import { Button, Card, SelectField, useToast } from '../components/ui';
@@ -59,6 +60,15 @@ export function RunGateForm({ agent, version, production, versions }: { agent: A
       <Button variant="primary" onClick={run} busy={start.isPending} disabled={!chosen}>
         <Play aria-hidden className="size-4" /> {t('Run gate')}
       </Button>
+      <TokensLeft project={agent.project} />
+      {settings.data && !settings.data.dataset.includes('@') && (
+        <p className="w-full text-[13px] text-warn">
+          {t('It asks the sample questions of the suite, not questions of this agent.')}{' '}
+          <Link to="?tab=datasets" className="text-link hover:underline">
+            {t('Give it its own questions')}
+          </Link>
+        </p>
+      )}
       <p className="text-xs text-ink-muted">
         {chosen === own && settings.data ? t("Dataset {0} and the agent's gate settings. ", settings.data.dataset) : ''}
         {baseline === 'none'

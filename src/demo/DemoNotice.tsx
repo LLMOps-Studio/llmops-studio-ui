@@ -15,9 +15,7 @@ export function DemoNotice() {
         <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-7 cursor-pointer items-center gap-1.5 rounded-full bg-primary-500 px-3 font-semibold text-on-primary">
           <Play aria-hidden className="size-3" /> {t('Watch a real run')}
         </button>
-        <a href="https://github.com/evenbeam/evenbeam" className="underline underline-offset-2">
-          {t('Install Evenbeam')}
-        </a>
+        <span>{t('What you run here gives sample answers. A reload starts again.')}</span>
       </div>
       {open && (
         <Suspense fallback={null}>

@@ -9,7 +9,7 @@ import type { NightResults } from './NightResults';
 /** What a person does with an agent in this state. */
 const ACTIONS: Partial<Record<AgentState, { label: string; state: string; tone: StateTone }>> = {
   fails: { label: t('Review'), state: t('FAILS'), tone: 'bad' },
-  unchecked: { label: t('Review'), state: t('NOT CHECKED'), tone: 'none' },
+  unchecked: { label: t('Review'), state: t('NOT CHECKED'), tone: 'late' },
   approve: { label: t('Decide'), state: t('TO APPROVE'), tone: 'wait' },
   close: { label: t('Open'), state: t('CLOSE TO LIMIT'), tone: 'wait' },
   running: { label: t('Open'), state: t('RUNNING'), tone: 'wait' },
@@ -71,6 +71,7 @@ export function FleetTable({ agents, owners, night, showProject }: FleetTablePro
               </Td>
               <Td>
                 <Match agent={agent} />
+                {agent.state === 'unchecked' && agent.lastPassed && <span className="block text-xs text-late">{agent.lastPassed}</span>}
               </Td>
               <Td className="font-mono whitespace-nowrap">{latency ? formatSeconds(latency.p95) : '–'}</Td>
               <Td className={cn('whitespace-nowrap', checked?.bad && 'text-fail')}>{checked?.text ?? '–'}</Td>

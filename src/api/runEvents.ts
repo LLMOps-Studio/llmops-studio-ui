@@ -21,18 +21,25 @@ export interface RunProgress {
   lost: boolean;
 }
 
-const EVENT_KINDS = ['run_started', 'node_started', 'node_finished', 'run_finished'] as const;
+const EVENT_KINDS = ['run_started', 'node_started', 'node_finished', 'run_paused', 'run_finished'] as const;
+/** A run in one of these states goes on; its stream stays open. */
+const OPEN: Run['status'][] = ['queued', 'running', 'paused'];
 const EMPTY: RunProgress = { nodes: {}, log: [], finished: false, lost: false };
+
+/** A paused run has no node that works. */
+function held(nodes: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(nodes).map(([id, status]) => [id, status === 'running' ? 'pending' : status]));
+}
 
 /**
  * Follows a run over SSE. The first event is a snapshot of the run, so a
  * page opened during the run starts from the right state.
  */
-export function useRunEvents(runId: string | null | undefined, onFinished?: () => void): RunProgress {
+export function useRunEvents(runId: string | null | undefined, onChange?: () => void): RunProgress {
   const [progress, setProgress] = useState<RunProgress>(EMPTY);
   // The latest callback, so a new closure from the page does not reconnect.
-  const finishedRef = useRef(onFinished);
-  finishedRef.current = onFinished;
+  const changeRef = useRef(onChange);
+  changeRef.current = onChange;
 
   useEffect(() => {
     if (!runId) return undefined;
@@ -42,22 +49,21 @@ export function useRunEvents(runId: string | null | undefined, onFinished?: () =
     source.addEventListener('snapshot', (message) => {
       const run = JSON.parse((message as MessageEvent<string>).data) as Run;
       const nodes = Object.fromEntries(run.nodes.map((node: NodeRun) => [node.node_id, node.status]));
-      setProgress((current) => ({ ...current, nodes: { ...nodes, ...current.nodes }, finished: run.status !== 'running' && run.status !== 'queued' }));
-      if (run.status !== 'running' && run.status !== 'queued') source.close();
+      setProgress((current) => ({ ...current, nodes: { ...nodes, ...current.nodes }, finished: !OPEN.includes(run.status) }));
+      if (!OPEN.includes(run.status)) source.close();
     });
     for (const kind of EVENT_KINDS) {
       source.addEventListener(kind, (message) => {
         const event = JSON.parse((message as MessageEvent<string>).data) as RunEvent;
         setProgress((current) => ({
           ...current,
-          nodes: event.node_id ? { ...current.nodes, [event.node_id]: event.status } : current.nodes,
+          nodes: event.node_id ? { ...current.nodes, [event.node_id]: event.status } : kind === 'run_paused' ? held(current.nodes) : current.nodes,
           log: event.node_id ? [...current.log, event] : current.log,
           finished: current.finished || kind === 'run_finished',
         }));
-        if (kind === 'run_finished') {
-          source.close();
-          finishedRef.current?.();
-        }
+        if (kind === 'run_finished') source.close();
+        // The page reads the run again when it ends, pauses or goes on.
+        if (event.node_id === null) changeRef.current?.();
       });
     }
     source.onerror = () => {

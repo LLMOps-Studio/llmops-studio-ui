@@ -1,3 +1,4 @@
+import { ModelName } from '../agent/ModelPlace';
 import { useMutation } from '@tanstack/react-query';
 import { CheckCircle2, Plus, ShieldQuestion, Sparkles, Trash2, XCircle } from 'lucide-react';
 import { useState } from 'react';
@@ -216,7 +217,7 @@ function ProbeCard({ report }: { report: ProbeReport }) {
         title={t('Empty-input probe')}
         actions={
           <span className="text-xs text-ink-muted">
-            <Term name="n">n</Term> = {report.n} · <Mono>{report.model}</Mono>
+            <Term name="n">n</Term> = {report.n} · <ModelName name={report.model} />
           </span>
         }
       />

@@ -1,10 +1,12 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
+import { useProjects } from '../api/queries';
 import { useMe } from '../auth/session';
 import { ErrorState, Spinner } from '../components/ui';
 import { ProjectContext } from '../projects/ProjectContext';
 import { useProjectFrame } from '../projects/useProjectFrame';
 import { Aurora } from './Aurora';
 import { DemoNotice } from '../demo/DemoNotice';
+import { PasswordNotice } from './PasswordNotice';
 import { TopBar } from './TopBar';
 import { t } from '../i18n';
 
@@ -13,6 +15,7 @@ export function AppShell() {
   const { data: me, isPending, error } = useMe();
   const location = useLocation();
   const choice = useProjectFrame(me);
+  const projects = useProjects();
 
   if (isPending) return <Spinner label={t('Checking your session')} />;
   if (error) {
@@ -30,9 +33,11 @@ export function AppShell() {
         <Aurora />
         {import.meta.env.VITE_DEMO === '1' && <DemoNotice />}
         <TopBar />
+        <PasswordNotice />
         {/* A new project mounts the page again: no data of the last one stays. */}
         <main key={choice.selected ?? ''} className="flex-1">
-          <Outlet />
+          {/* The page waits for its project: a page that mounts again loses what the user typed. */}
+          {choice.selected === null && projects.isFetching ? <Spinner /> : <Outlet />}
         </main>
       </div>
     </ProjectContext.Provider>

@@ -4,3 +4,6 @@ Copyright 2026 Muhammet Ali Varlık
 This product bundles the Inter and JetBrains Mono fonts (from the
 @fontsource-variable packages). The fonts are licensed under the SIL Open
 Font License 1.1: https://openfontlicense.org
+
+The third-party software of the images and its licences:
+https://github.com/evenbeam/evenbeam-platform/blob/main/THIRD_PARTY.md

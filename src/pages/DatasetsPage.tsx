@@ -1,9 +1,13 @@
+import { CircleCheck } from 'lucide-react';
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useAsset, useAssets, useDatasetSample, useDatasets, useMarkOfficial, useProjects } from '../api/queries';
 import type { AssetDetail, AssetKind, AssetRecord } from '../api/types';
 import { RowEditor } from '../assets/RowEditor';
 import { UploadForm } from '../assets/UploadForm';
 import { TraceImports } from '../imports/TraceImports';
+import { ArchiveButton } from '../archive/ArchiveButton';
+import { EditDescription } from '../edit/details';
 import { useCanWrite, useSelectedProject } from '../projects/ProjectContext';
 import { useAccess } from '../auth/session';
 import { BUTTON_BASE, BUTTON_SIZES, BUTTON_VARIANTS, Button, Card, CardHeader, Chips, EmptyState, ErrorState, Mono, PageHeader, Spinner, StateChip, Table, Td, Th, useToast } from '../components/ui';
@@ -57,6 +61,7 @@ function Assets({ kinds }: { kinds: AssetKind[] }) {
   const datasets = useAssets('dataset');
   const corpora = useAssets('corpus');
   const canWrite = useCanWrite('asset.write');
+  const [uploaded, setUploaded] = useState<AssetDetail | null>(null);
   const lists = kinds.map((kind) => (kind === 'dataset' ? datasets : corpora));
   const error = lists.find((list) => list.error)?.error;
   const pending = lists.some((list) => list.isPending);
@@ -76,7 +81,13 @@ function Assets({ kinds }: { kinds: AssetKind[] }) {
   const upload = canWrite && (
     // "All" uploads a golden set; the Corpora chip uploads a document.
     <div id="upload" className="scroll-mt-24">
-      <UploadForm kind={kinds[0]} onCreated={(asset) => select(asset.id)} />
+      <UploadForm
+        kind={kinds[0]}
+        onCreated={(asset) => {
+          setUploaded(asset);
+          select(asset.id);
+        }}
+      />
     </div>
   );
   if (error) return <ErrorState error={error} />;
@@ -98,6 +109,7 @@ function Assets({ kinds }: { kinds: AssetKind[] }) {
   return (
     <div className="grid items-start gap-3.5 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="flex min-w-0 flex-col gap-3.5">
+        {uploaded && <Uploaded key={uploaded.id} asset={uploaded} />}
         <Card className="overflow-hidden">
           <CardHeader title={kinds.length > 1 ? t('Datasets and corpora') : kinds[0] === 'dataset' ? t('Datasets') : t('Corpora')} />
           <Table aria-label={t('Datasets')}>
@@ -139,6 +151,20 @@ function Assets({ kinds }: { kinds: AssetKind[] }) {
   );
 }
 
+/** Says that the upload worked. The form is below the list, so the page goes to this line. */
+function Uploaded({ asset }: { asset: AssetDetail }) {
+  return (
+    <p
+      role="status"
+      ref={(line) => line?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })}
+      className="eb-pop flex items-center gap-2 rounded-xl border border-pass bg-pass-bg/45 px-[18px] py-3 text-sm text-ink"
+    >
+      <CircleCheck aria-hidden className="size-5 shrink-0 text-pass" />
+      {asset.kind === 'dataset' ? t('{0} is uploaded: {1} rows, version 1.', asset.name, asset.latest?.rows ?? 0) : t('{0} is uploaded, version 1.', asset.name)}
+    </p>
+  );
+}
+
 function AssetRow({ asset, chosen, onChoose }: { asset: AssetRecord; chosen: boolean; onChoose: () => void }) {
   const { latest } = asset;
   const rows = latest?.rows ?? 0;
@@ -164,6 +190,7 @@ function AssetRow({ asset, chosen, onChoose }: { asset: AssetRecord; chosen: boo
 function Versions({ asset, selected, onSelect }: { asset: AssetDetail; selected: number | null; onSelect: (number: number) => void }) {
   const access = useAccess();
   const projects = useProjects();
+  const canArchive = useCanWrite('asset.write');
   const mark = useMarkOfficial(asset.id);
   const toast = useToast();
   const team = projects.data?.find((project) => project.slug === asset.project)?.team ?? null;
@@ -178,7 +205,16 @@ function Versions({ asset, selected, onSelect }: { asset: AssetDetail; selected:
     );
   return (
     <Card aria-label={t('{0}, versions', asset.name)} className="overflow-hidden">
-      <CardHeader title={t('Versions of {0}', asset.name)} />
+      <CardHeader title={t('Versions of {0}', asset.name)} actions={
+          canArchive && (
+            <span className="flex">
+              <EditDescription kind="asset" id={asset.id} name={asset.name} description={asset.description} />
+              <ArchiveButton small thing={{ kind: 'asset', key: String(asset.id) }} name={asset.name} />
+            </span>
+          )
+        }
+      />
+      {asset.description && <p className="px-[18px] pb-3 text-[13px] text-ink-soft">{asset.description}</p>}
       <ol>
         {asset.history.map((version) => {
           const official = asset.official === version.number;

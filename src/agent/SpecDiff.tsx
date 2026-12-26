@@ -1,3 +1,4 @@
+import { ModelName } from './ModelPlace';
 import type { Version } from '../api/types';
 import { Mono, Table, Td, Th } from '../components/ui';
 import { t } from '../i18n';
@@ -45,11 +46,11 @@ export function SpecDiff({ version, production }: { version: Version; production
               <Td className="text-ink-muted">{label}</Td>
               {compare && (
                 <Td>
-                  <Mono className="line-clamp-2 break-all">{read(compare.spec)}</Mono>
+                  {label === t('Model') ? <ModelName name={compare.spec.model} /> : <Mono className="line-clamp-2 break-all">{read(compare.spec)}</Mono>}
                 </Td>
               )}
               <Td>
-                <Mono className={cn('line-clamp-2 break-all', changed && 'text-link')}>{value}</Mono>
+                {label === t('Model') ? <ModelName name={value} className={cn(changed && 'text-link')} /> : <Mono className={cn('line-clamp-2 break-all', changed && 'text-link')}>{value}</Mono>}
                 {changed && <span className="sr-only"> {t('changed')}</span>}
               </Td>
             </tr>

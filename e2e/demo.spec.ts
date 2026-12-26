@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { DemoSession } from './DemoSession';
 import { GateRows } from './GateRows';
+import { MainNav } from './MainNav';
 
 /**
  * The demo script of evenbeam-platform/docs/demo.md, on a running stack with
@@ -46,13 +47,17 @@ test.describe('demo script', () => {
         await expect(page.getByText(/Setup \d of 5/)).toBeVisible();
       }
       await session.open('How to use', 'What Evenbeam does');
+      await page.getByRole('navigation', { name: 'Documentation' }).getByRole('link', { name: 'Words' }).click();
       await expect(page.getByText(/the pessimistic end of the Wilson interval/)).toBeVisible();
       // The demo works in the team's project, not in the admin's personal one.
       await session.chooseProject(TEAM);
     });
 
     await test.step('3. team with a lead and a viewer, new agent and version', async () => {
-      await session.open('Teams', 'Teams');
+      // The page has the name of the chosen team as its title.
+      await (await new MainNav(page).link('Teams')).click();
+      await page.getByRole('list', { name: 'Teams' }).getByRole('button', { name: /^Customer Support/ }).click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Customer Support' })).toBeVisible();
       const members = page.getByRole('table', { name: /^Members of / });
       await expect(members.getByText('lena', { exact: true }).first()).toBeVisible();
       await expect(members.getByText('vic', { exact: true }).first()).toBeVisible();
@@ -111,7 +116,7 @@ test.describe('demo script', () => {
     await test.step('4b. a lab as a studio node: save, run, undo, save v2, run, compare', async () => {
       const flow = `${agent}-flow`;
       const runAndWait = async () => {
-        await page.getByRole('button', { name: 'Run', exact: true }).click();
+        await page.getByRole('region', { name: 'State' }).getByRole('button', { name: 'Run', exact: true }).click();
         await expect(page.getByLabel('status succeeded')).toHaveCount(0);
         await expect(page.getByLabel('status succeeded')).toBeVisible({ timeout: LAB_TIMEOUT_MS });
       };
@@ -163,7 +168,7 @@ test.describe('demo script', () => {
       const golden = `${agent}-golden`;
       await session.open('Datasets', 'Datasets');
       await page.getByLabel('Name').fill(golden);
-      await page.getByLabel('File').setInputFiles({ name: 'golden.jsonl', mimeType: 'application/jsonl', buffer: Buffer.from(GOLDEN) });
+      await page.getByLabel('File', { exact: true }).setInputFiles({ name: 'golden.jsonl', mimeType: 'application/jsonl', buffer: Buffer.from(GOLDEN) });
       await page.getByLabel('Check for suite').selectOption('chat');
       await page.getByRole('button', { name: 'Upload', exact: true }).click();
       await expect(page.getByText(`${golden} v1 uploaded.`)).toBeVisible();
@@ -215,7 +220,8 @@ test.describe('demo script', () => {
 
     await test.step('8. the gate is a workflow in the studio', async () => {
       await page.getByRole('link', { name: 'Open in Studio' }).click();
-      await expect(page.getByText(/Graph valid · \d+ nodes/)).toBeVisible();
+      await expect(page.getByLabel('status succeeded').first()).toBeVisible();
+      await expect(page.getByRole('region', { name: 'State' }).getByRole('button', { name: 'Edit and run' })).toBeVisible();
     });
 
     await test.step('7. promotion needs a PASS', async () => {

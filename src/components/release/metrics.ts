@@ -11,6 +11,8 @@ const LABELS: Record<string, string> = {
   security_recall: t('Security recall'),
   finding_precision: t('Finding precision'),
   faithfulness: t('Faithfulness'),
+  judge: t('Judge says good'),
+  service: t('Own service says good'),
   latency_p95: t('Latency p95'),
   latency: t('Latency'),
   vs_baseline: t('Non-inferiority vs baseline'),
@@ -45,7 +47,7 @@ export function checkRule(check: CheckSummary): string {
     case 'latency':
       return `p95 ≤ ${check.threshold} s`;
     case 'paired':
-      return t('difference ≥ {0} points (one-sided lower bound)', (check.threshold * 100).toFixed(0));
+      return t('at most {0} points worse (one-sided lower bound)', Math.abs(check.threshold * 100).toFixed(0));
     default:
       return t('threshold {0}', check.threshold);
   }

@@ -5,6 +5,7 @@ import { useProjects } from '../api/queries';
 import { cn } from '../lib/utils';
 import { useProjectChoice } from './ProjectContext';
 import { ProjectSelection } from './selection';
+import { TokensLeft } from './TokensLeft';
 import { t } from '../i18n';
 
 /** The project of every page, in the header: search, "All projects", new project. */
@@ -51,10 +52,10 @@ export function ProjectPicker() {
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={t('Project: {0}', label)}
-        title={current?.kind === 'team' ? t('team {0}', current.team) : undefined}
+        title={current?.kind === 'team' ? `${label} · ${t('team {0}', current.team)}` : label}
         className="flex min-h-9 items-center gap-1.5 rounded-lg border border-line-strong bg-transparent px-3 text-[13px] text-ink transition-colors hover:bg-raised"
       >
-        <span className="max-w-44 truncate">{label}</span>
+        <span className="max-w-28 truncate">{label}</span>
         <ChevronDown aria-hidden className="size-3.5 text-ink-muted" />
       </button>
       {open && (
@@ -67,6 +68,7 @@ export function ProjectPicker() {
             aria-label={t('Search projects')}
             className="mb-2 h-8 w-full rounded-md border border-line bg-canvas px-2 text-sm text-ink outline-none focus:border-primary-500"
           />
+          {!all && current && <TokensLeft everywhere project={current.slug} className="mb-1.5 w-full px-2" />}
           <ul role="listbox" aria-label={t('Projects')} className="max-h-72 overflow-y-auto">
             {shown.map((project) => (
               <li key={project.slug}>

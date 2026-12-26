@@ -1,3 +1,4 @@
+import { ModelPlace, useModelPlace } from '../agent/ModelPlace';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import { cn } from '../lib/utils';
 import { portColor, type StudioNode } from './model';
@@ -41,7 +42,10 @@ export function StudioNodeCard({ data, selected }: NodeProps<StudioNode>) {
           {unused && <span className="shrink-0 text-[11px] text-link">{t('not used')}</span>}
         </span>
         <NodePicture type={spec.type} className="my-0.5" />
-        <span className={cn('truncate font-mono text-[11px] leading-[15px]', result ? (result === 'FAIL' ? 'text-fail' : 'text-pass') : 'text-ink-muted')}>{result ?? nodeValue(spec.type, config)}</span>
+        <span className="flex h-[15px] min-w-0 items-center gap-1.5">
+          {spec.type === 'model_ref' && <NodePlace alias={String(config.alias ?? '')} />}
+          <span className={cn('truncate font-mono text-[11px] leading-[15px]', result ? (result === 'FAIL' ? 'text-fail' : 'text-pass') : 'text-ink-muted')}>{result ?? nodeValue(spec.type, config)}</span>
+        </span>
       </div>
       {spec.inputs.map((port, index) => (
         <PortHandle key={`in-${port.name}`} kind="target" name={port.name} type={port.type} index={index} />
@@ -51,6 +55,10 @@ export function StudioNodeCard({ data, selected }: NodeProps<StudioNode>) {
       ))}
     </div>
   );
+}
+
+function NodePlace({ alias }: { alias: string }) {
+  return <ModelPlace bare place={useModelPlace(alias)} />;
 }
 
 function PortHandle({ kind, name, type, index }: { kind: 'source' | 'target'; name: string; type: string; index: number }) {

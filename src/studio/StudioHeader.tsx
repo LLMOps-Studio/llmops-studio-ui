@@ -75,7 +75,8 @@ function MoreMenu({ onOpen, onImport, onExport, canExport }: { onOpen: StudioHea
   const file = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!shown) return;
-    const close = (event: MouseEvent) => !box.current?.contains(event.target as Node) && setShown(null);
+    // A question of the list (Archive) opens outside of the box.
+    const close = (event: MouseEvent) => !box.current?.contains(event.target as Node) && !(event.target as Element).closest('[aria-modal]') && setShown(null);
     document.addEventListener('mousedown', close);
     return () => document.removeEventListener('mousedown', close);
   }, [shown]);

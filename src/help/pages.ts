@@ -95,6 +95,7 @@ export const HELP: HelpFolder[] = [
         lead: t('A version can get worse while nobody touches it: a provider updates a model, or somebody changes the dataset. So the live versions are checked again every night.'),
         sections: [
           [t('Same inputs, no new run'), t('If the model, the prompt, the dataset and the suite are the same, the last result stays. This saves time and money.')],
+          [t('On or off'), t('An admin sets the hour, or switches the check off, on the Checks page. No restart is necessary.')],
           [t('Nothing goes back by itself'), t('A FAIL in the night does not change the live version. It goes to the top of Fleet and into the inbox, and a person decides.')],
         ],
         open: { to: '/checks', label: t('Open the nightly checks') },
@@ -113,6 +114,9 @@ export const HELP: HelpFolder[] = [
           [t('Where the checks come from'), t('The type of the agent chooses a suite, and the suite is the list of checks. Open Suites to see each check and what makes it fail.')],
           [t('When a gate runs'), t('When a person presses Run gate, when CI calls it, and each night for the live versions.')],
           [t('A gate that hangs'), t('Press Stop on its page. A stopped gate gives no verdict; an earlier verdict stays.')],
+          [t('The signs of the models'), t('Green: the model runs on this computer. Blue: it runs on your Ollama on another computer. Violet: it runs at a cloud provider, and the text leaves this computer.')],
+          [t('Tokens left'), t('The top bar shows what the project may still use today. An admin sets the limit in Projects. It is the limit of Evenbeam; a provider can have its own.')],
+          [t('Pause or stop'), t('Pause holds a run or a gate; Resume goes on with the same run and the answers it has. Stop ends it. After a stop, a new run can take over the answers.')],
         ],
         open: { to: '/suites', label: t('Open Suites') },
       },
@@ -161,7 +165,11 @@ export const HELP: HelpFolder[] = [
         title: t('Roles'),
         lead: t('A person has a role in the team and a role in each project. A team lead is a lead in every project. The others need a role in a project; without one they see only its name.'),
         demo: 'roles',
-        sections: [[t('Admin'), t('An admin adds people and teams, controls the providers and reads the audit log.')]],
+        sections: [
+          [t('Admin'), t('An admin adds people and teams, controls the providers and reads the audit log.')],
+          [t('Passwords'), t('Only you know your password. If you forget it, an admin sends you a link that works one time, for 24 hours. Your old password works until you use the link, and you can cancel it.')],
+          [t('Your profile'), t('Click your initials in the top bar to change your name or your password, and to see your roles.')],
+        ],
         open: { to: '/teams', label: t('Open Teams') },
       },
       {

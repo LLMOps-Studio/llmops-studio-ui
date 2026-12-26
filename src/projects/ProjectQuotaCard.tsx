@@ -15,7 +15,7 @@ export function ProjectQuotaCard({ project }: { project: Project }) {
   return (
     <Card>
       <CardHeader title={t('Daily model use')} actions={<p className="text-xs text-ink-muted">{t('Resets at 00:00 UTC.')}</p>} />
-      {quota.error ? <ErrorState error={quota.error} /> : quota.isPending ? <Spinner /> : <QuotaBody key={quota.dataUpdatedAt} project={project} quota={quota.data} />}
+      {quota.error ? <ErrorState error={quota.error} /> : quota.isPending ? <Spinner /> : <QuotaBody key={`${quota.data.requests_per_day}/${quota.data.tokens_per_day}`} project={project} quota={quota.data} />}
     </Card>
   );
 }

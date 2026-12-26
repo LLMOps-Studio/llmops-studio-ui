@@ -57,15 +57,17 @@ _Formerly LLMOps Studio._
 | `/inbox` | Inbox | What waits for you in the project. |
 | `/agents`, `/agents/{project}/{agent}` | Agents | The agent list and a form to register an agent. An agent page has a version picker, the state and the next step of the version, and tabs (`?tab=`): the spec next to the production spec, the versions, the gates, the datasets, the settings and the comments. |
 | `/agents/{project}/{agent}/model` | Change the model | Copy the live version with another model, run its gate, make it live or go back. |
-| `/gates`, `/gates/{id}` | Gate runs | The newest gate runs. The **Nightly** tab (`/gates?tab=nightly`) shows the affected versions and the reports of the nightly checks; an admin can start a check. A gate page shows the verdict in words, the trigger, the changed inputs, the checks, the workflow nodes, the report and a re-run. A gate that waits shows its place in the queue. **Stop** ends a waiting or running gate; an earlier verdict stays. |
+| `/gates`, `/gates/{id}` | Gate runs | The newest gate runs. The **Nightly** tab (`/gates?tab=nightly`) shows the affected versions and the reports of the nightly checks; an admin can start a check. A gate page shows the verdict in words, the trigger, the changed inputs, the checks, the workflow nodes, the report and a re-run. A gate that waits shows its place in the queue. **Pause** holds a gate and **Resume** goes on with its answers. **Stop** ends it; an earlier verdict stays. |
 | `/suites` | Gate catalog | The order of a gate and the checks of each suite: what a check asks, what it needs, when it fails and its limit. |
 | `/datasets` | Datasets | The dataset files with item count, content hash and the suites that read them, and sample rows. |
 | `/prompts` | Prompts | The prompts of the agent versions, with variables and the versions that use them. |
-| `/studio` | Workflow Studio | The canvas. `/studio?run={id}` shows the graph of a run with its node status. `/studio?add={node type}` adds a node. |
+| `/studio` | Workflow Studio | The canvas. Run, Pause, Resume and Stop are in the state line. `/studio?run={id}` shows the graph of a run with its node status; **Edit and run** makes a new workflow from it. `/studio?add={node type}` adds a node. |
 | `/projects` | Projects | The projects that you see, with your role. The model-use panel shows the requests and tokens of today against the daily limits. A team project has a members panel (the lead adds and removes members and changes roles) and an activity panel (who did what, with filters for user and kind). A project with no role for you shows its name only. |
 | `/labs/{lab}` | Labs | The lab calls go through the studio (`/api/v1/labs/{lab}`), which checks your role in the selected project. RAG (upload, grid, trade-off), Prompt (sandbox, diff, leaderboard), Schema (schema builder, empty-input probe), Memory (chat, feedback, consistency), Review (findings by line, agent steps). |
 | `/observability` | Observability | Gateway latency percentiles with n, overhead, rejections and queue wait, per key and model. |
-| `/checks`, `/operate/labs`, `/providers`, `/access`, `/audit`, `/teams` | Operate | The nightly checks, the state of the labs, the providers, People (users and API keys, for all your projects or for one project with a role), the audit log, teams and their invite links. The Providers page also sets the projects that can use each provider. |
+| `/checks`, `/operate/labs`, `/providers`, `/access`, `/audit`, `/teams` | Operate | The nightly checks, the state of the labs, the providers, People (users and API keys, for all your projects or for one project with a role), the audit log with filters for person, action and days, teams and their invite links. An admin can switch the nightly check off. The Providers page also sets the projects that can use each provider. |
+| `/profile` | My profile | Your name, your roles and your password. The password links that an admin made for you. |
+| `/password/{token}` | Set a password | A link of an admin opens it. You set your own password. The old password works until you save. |
 | `/help/{topic}` | Documentation | Folders with one page for each topic, with examples to try. |
 
 The top bar shows the project, the gateway status and the egress mode.
@@ -155,6 +157,8 @@ The tests use jsdom and a fetch stub (`src/test/render.tsx`). They need no backe
 `e2e/stage3.spec.ts` checks the team scenarios: project roles, a member with no project role, a viewer and the labs, a project of the same team, an admin override with a reason, a user who changes team, and provider access per project. Run it after `demo.spec.ts`. One scenario needs a real model.
 
 `e2e/stage4.spec.ts` checks the nightly check, the run queue and the project quota: a new corpus version of one project runs the gate of that project only, a version with no changed input is skipped, the Nightly tab shows why a gate ran, and a project over its daily limit gets HTTP 429. Run it after `demo.spec.ts`. A new Ollama digest needs a new model download, so the unit tests of studio-core check it.
+
+`e2e/v11.spec.ts` checks the changes that need no restart: a password link, a server that an admin adds, pause and resume of a gate, a gate of a project, the nightly switch, the archive and the filters of the audit log. Run it after `demo.spec.ts`.
 
 The test needs the full stack with the demo data:
 

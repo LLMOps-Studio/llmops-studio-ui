@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useEffect } from 'react';
 import type { Me, Project } from '../api/types';
 import { AppShell } from '../layout/AppShell';
 import { AgentDatasetsCard } from '../pages/AgentDatasetsCard';
@@ -89,6 +90,37 @@ describe('project frame', () => {
     expect(router.state.location.pathname).toBe('/slow');
   });
 
+  it('the first page mounts once, so it keeps what the user typed', async () => {
+    window.localStorage.clear();
+    stub().install();
+    // The project list comes after the user is known.
+    const answer = globalThis.fetch;
+    vi.stubGlobal('fetch', async (...args: Parameters<typeof fetch>) => {
+      const url = args[0] instanceof Request ? args[0].url : String(args[0]);
+      if (url.includes('/api/v1/projects')) await new Promise((resolve) => setTimeout(resolve, 100));
+      return answer(...args);
+    });
+    let mounts = 0;
+    const Form = () => {
+      useEffect(() => void (mounts += 1), []);
+      return <input aria-label="Username" />;
+    };
+    renderRoutes([{ ...routes[0], children: [{ path: '/form', element: <Form /> }] }], '/form');
+
+    expect(await screen.findByRole('button', { name: 'Project: lead (personal)' })).toBeInTheDocument();
+    expect(await screen.findByLabelText('Username')).toBeInTheDocument();
+    expect(mounts).toBe(1);
+  });
+
+  it('a last choice that does not exist any more gives the personal project', async () => {
+    window.localStorage.setItem('evenbeam.project.lead', 'gone');
+    stub().install();
+    const { router } = renderRoutes(routes, '/projects');
+    expect(await screen.findByRole('button', { name: 'Project: lead (personal)' })).toBeInTheDocument();
+    await vi.waitFor(() => expect(router.state.location.search).toBe('?project=lead-personal'));
+    expect(window.localStorage.getItem('evenbeam.project.lead')).toBe('lead-personal');
+  });
+
   it('a link with a project opens that project', async () => {
     stub().install();
     renderRoutes(routes, '/projects?project=support');
@@ -100,7 +132,7 @@ describe('projects page', () => {
   it('lists projects with counts and creates a team project', async () => {
     const fetch = stub().on('POST', '/api/v1/projects', 201, { ...PROJECTS[0], slug: 'docs-rag', name: 'Docs RAG' });
     fetch.install();
-    renderRoutes(routes, '/projects?new=1');
+    const { router } = renderRoutes(routes, '/projects?new=1');
 
     expect(await screen.findByText(/lead \(personal\) ·/)).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText(/Slug/), 'docs-rag');
@@ -111,6 +143,8 @@ describe('projects page', () => {
     expect(await screen.findByText('Project Docs RAG created.')).toBeInTheDocument();
     const post = fetch.requests.find((request) => request.method === 'POST')!;
     expect(await post.clone().json()).toMatchObject({ slug: 'docs-rag', name: 'Docs RAG', team: 'support' });
+    await vi.waitFor(() => expect(router.state.location.search).toBe('?project=docs-rag'));
+    await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Create' })).not.toBeInTheDocument());
   });
 });
 

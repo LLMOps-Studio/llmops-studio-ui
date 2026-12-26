@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react';
 import { cn } from '../../lib/utils';
 
-export type StateTone = 'good' | 'wait' | 'bad' | 'none';
+export type StateTone = 'good' | 'wait' | 'bad' | 'late' | 'none';
 
 const TONES: Record<StateTone, string> = {
   good: 'bg-pass-bg text-pass',
   wait: 'bg-run-bg text-run',
   bad: 'bg-fail-bg text-fail',
+  // It was good before, and nobody knows if it still is.
+  late: 'bg-late-bg text-late',
   none: 'bg-nd-bg text-nd',
 };
 

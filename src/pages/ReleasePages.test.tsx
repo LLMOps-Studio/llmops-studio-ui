@@ -74,7 +74,7 @@ describe('gate run', () => {
     stub().on('GET', '/api/v1/gates/7', 200, gate).on('GET', '/api/v1/runs/run-7', 200, RUN).install();
     renderRoutes(routes, '/gates/7');
 
-    expect(await screen.findByText('difference ≥ -5 points (one-sided lower bound)')).toBeInTheDocument();
+    expect(await screen.findByText('at most 5 points worse (one-sided lower bound)')).toBeInTheDocument();
     expect(screen.getByText('Observed difference -1.0 points · about 140 items would decide')).toBeInTheDocument();
     const candidate = screen.getByRole('cell', { name: 'Candidate' }).closest('tr')!;
     expect(within(candidate).getByText('llama3.2:3b')).toBeInTheDocument();

@@ -1,8 +1,9 @@
+import { TokensLeft } from '../projects/TokensLeft';
 import { ArrowRight, Check, FlaskConical, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { LatestGate } from '../agent/LatestGate';
-import type { Place } from '../agent/ModelPlace';
+import { ModelName, ModelPlace, type Place } from '../agent/ModelPlace';
 import { useAgent, useChangeStage, useCopyWithModel, useGateSettings, useModels, useStartGate, useSuites, useSystemStatus, useVersionGates, useVersions } from '../api/queries';
 import type { Agent, GateRun, Version } from '../api/types';
 import { useAccess } from '../auth/session';
@@ -136,7 +137,9 @@ function Choice({ agent, from, onCopied }: { agent: Agent; from: Version; onCopi
           <h2 className="text-sm font-semibold text-strong">{t('The copy')}</h2>
           <dl className="grid grid-cols-[72px_1fr] gap-y-2">
             <dt className="text-ink-muted">{t('Now')}</dt>
-            <dd className="break-words">{from.spec.model}</dd>
+            <dd>
+              <ModelName name={from.spec.model} />
+            </dd>
             <dt className="text-ink-muted">{t('New')}</dt>
             <dd className={cn('break-words', model ? 'font-semibold text-link' : 'text-ink-muted')}>{model || t('choose a model')}</dd>
             <dt className="text-ink-muted">{t('Prompt')}</dt>
@@ -148,6 +151,7 @@ function Choice({ agent, from, onCopied }: { agent: Agent; from: Version; onCopi
           <Button variant="primary" disabled={!model || !allowed || !suite} busy={copy.isPending || gate.isPending} onClick={() => void start()}>
             <FlaskConical aria-hidden className="size-4" /> {t('Copy and run the gate')}
           </Button>
+          <TokensLeft project={agent.project} />
         </Card>
       </div>
     </>
@@ -168,9 +172,10 @@ function ModelRow({ name, place, live, closed, chosen, onChoose }: ModelRowProps
     <tr className={cn(chosen && 'bg-amber-soft/45')}>
       <Td>
         <span className="block font-semibold break-all text-strong">{name}</span>
-        {place?.provider && <span className="block text-xs text-ink-muted">{place.provider}</span>}
       </Td>
-      <Td>{place && place.local !== null && <StateChip tone={place.local ? 'good' : 'none'}>{place.local ? t('LOCAL') : t('PROVIDER')}</StateChip>}</Td>
+      <Td>
+        <ModelPlace place={place} />
+      </Td>
       <Td className="text-ink-muted">
         {closed ? t('Closed: the gateway is local-only.') : place?.local ? t('no text leaves this machine') : place?.local === false ? t('the questions leave this machine') : ''}
       </Td>
@@ -209,7 +214,9 @@ function VersionsCard({ agent }: { agent: Agent }) {
           {list.map((version) => (
             <tr key={version.number}>
               <Td className="font-semibold text-strong">v{version.number}</Td>
-              <Td className="font-mono text-xs">{version.spec.model}</Td>
+              <Td className="text-xs">
+                <ModelName name={version.spec.model} />
+              </Td>
               <Td className={cn(version.stage === 'production' && 'text-pass')}>{t(version.stage)}</Td>
               <Td className="whitespace-nowrap text-ink-muted">{formatAgo(version.created_at)}</Td>
             </tr>

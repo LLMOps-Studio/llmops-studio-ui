@@ -53,7 +53,7 @@ export class ProjectSelection {
     url.searchParams.set(ProjectSelection.PARAM, project);
     // A new URL needs a new request: copy the method, headers and body
     // (a Request as the init of another one loses its streamed body).
-    const body = request.method === 'GET' || request.method === 'HEAD' ? undefined : await request.clone().blob();
+    const body = request.method === 'GET' || request.method === 'HEAD' ? undefined : await request.clone().arrayBuffer();
     return new Request(url, {
       method: request.method,
       headers: request.headers,

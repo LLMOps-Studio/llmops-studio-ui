@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { useMakePasswordLink } from '../api/accounts';
 import { api } from '../api/client';
+import { appUrl, CopyLink } from '../components/CopyLink';
 import { keys, useProjects } from '../api/queries';
 import type { ApiKey, ApiKeyCreated, ProjectRole } from '../api/types';
 import { useAccess } from '../auth/session';
@@ -11,7 +13,7 @@ import { Page } from '../layout/AppShell';
 import { OperateTabs } from '../layout/AreaTabs';
 import { formatDate } from '../lib/format';
 import { t } from '../i18n';
-import { MyPassword, UsersCard } from './UsersCard';
+import { UsersCard } from './UsersCard';
 
 export function AccessPage() {
   const access = useAccess();
@@ -26,7 +28,6 @@ export function AccessPage() {
         </>
       )}
       <ApiKeys />
-      <MyPassword />
     </Page>
   );
 }
@@ -186,19 +187,22 @@ function ApiKeys() {
 function CreateUser() {
   const toast = useToast();
   const queryClient = useQueryClient();
+  const makeLink = useMakePasswordLink();
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
-  const [password, setPassword] = useState('');
+  const [link, setLink] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const create = useMutation({
-    mutationFn: async () =>
-      (await api.POST('/api/v1/users', { body: { username, display_name: displayName, password, is_admin: isAdmin } })).data,
+    mutationFn: async () => {
+      setLink(null);
+      await api.POST('/api/v1/users', { body: { username, display_name: displayName, is_admin: isAdmin } });
+    },
     onSuccess: () => {
+      makeLink.mutate(username, { onSuccess: (made) => setLink(appUrl(`password/${made.token}`)) });
       toast(t('User {0} created. Add the user to a team on the Teams page.', username), 'success');
       void queryClient.invalidateQueries({ queryKey: keys.users });
       setUsername('');
       setDisplayName('');
-      setPassword('');
       setIsAdmin(false);
     },
   });
@@ -208,33 +212,24 @@ function CreateUser() {
   };
   return (
     <Card>
-      <CardHeader title={t('New user')} />
-      <form onSubmit={submit} className="grid gap-4 px-[18px] pb-4 sm:grid-cols-3 sm:items-start">
+      <CardHeader title={t('New user')} note={t('the user sets the password with a link that you send')} />
+      <form onSubmit={submit} className="grid gap-4 px-[18px] pb-4 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-start">
         <TextField label={t('Username')} required value={username} onChange={(e) => setUsername(e.target.value)} />
         <TextField label={t('Display name')} value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
-        <TextField
-          label={t('Initial password')}
-          type="password"
-          required
-          minLength={12}
-          autoComplete="new-password"
-          hint={t('At least 12 characters.')}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-        <label className="flex items-center gap-2 text-sm text-ink-soft">
+        <label className="flex items-center gap-2 text-sm text-ink-soft sm:mt-[26px] sm:h-10">
           <input type="checkbox" checked={isAdmin} onChange={(e) => setIsAdmin(e.target.checked)} className="size-4 accent-primary-500" />
           {t('Platform admin')}
         </label>
-        <div className="sm:col-span-2 sm:text-right">
-          <Button type="submit" variant="primary" busy={create.isPending}>
+        <div className="sm:pt-[26px]">
+          <Button type="submit" variant="primary" busy={create.isPending || makeLink.isPending}>
             {t('Create user')}
           </Button>
         </div>
       </form>
-      {create.error && (
+      {link && <CopyLink link={link} />}
+      {(create.error ?? makeLink.error) && (
         <div className="px-4 pb-4">
-          <ErrorState error={create.error} />
+          <ErrorState error={create.error ?? makeLink.error} />
         </div>
       )}
     </Card>

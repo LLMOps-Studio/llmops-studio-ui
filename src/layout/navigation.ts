@@ -1,22 +1,20 @@
 import {
   Boxes,
   BrainCircuit,
-  Cloud,
   Database,
   FileSearch,
   FlaskConical,
   Gauge,
   GitPullRequestArrow,
   History,
-  KeyRound,
   Layers,
   LineChart,
   ListChecks,
   ListTodo,
   MessageSquareText,
-  MoonStar,
+  MessagesSquare,
   NotebookText,
-  ScrollText,
+  Settings2,
   ShieldCheck,
   Users,
   Workflow,
@@ -33,6 +31,8 @@ export interface NavItem {
   hint?: string;
   /** Hide the item from users who cannot use the page. */
   visible?: (access: Access) => boolean;
+  /** Other pages of the same area: the tabs of the page show them. */
+  within?: string[];
   /** The lab of the page: hidden when the deployment does not run it. */
   lab?: string;
 }
@@ -59,6 +59,7 @@ export const NAVIGATION: NavGroup[] = [
     label: t('Build'),
     items: [
       { label: t('Workflow Studio'), to: '/studio', icon: Workflow, hint: t('Connect labs and checks as nodes') },
+      { label: t('Try models'), to: '/try', icon: MessagesSquare, hint: t('One question to up to four models') },
       { label: t('Runs'), to: '/runs', icon: History, hint: t('The queue and earlier runs') },
       { label: t('Labs'), to: '/labs', icon: FlaskConical, hint: t('RAG, prompt, schema, memory and review') },
     ],
@@ -67,13 +68,15 @@ export const NAVIGATION: NavGroup[] = [
     label: t('Operate'),
     items: [
       { label: t('Projects'), to: '/projects', icon: Layers, hint: t('Your projects, roles and quotas') },
-      { label: t('Observability'), to: '/observability', icon: LineChart, hint: t('Latency, tokens and errors') },
-      { label: t('Checks'), to: '/checks', icon: MoonStar, hint: t('The nightly gate of the live versions') },
-      { label: t('Lab status'), to: '/operate/labs', icon: FlaskConical, hint: t('Which labs run, and how to start one') },
-      { label: t('People'), to: '/access', icon: KeyRound, hint: t('Users, passwords and API keys') },
       { label: t('Teams'), to: '/teams', icon: Users, hint: t('Members and roles') },
-      { label: t('Audit log'), to: '/audit', icon: ScrollText, hint: t('Who changed what'), visible: (access) => access.canAdmin('audit.read') },
-      { label: t('Providers'), to: '/providers', icon: Cloud, hint: t('Model providers and keys'), visible: (access) => access.canAdmin('platform.admin') },
+      { label: t('Observability'), to: '/observability', icon: LineChart, hint: t('Latency, tokens and errors') },
+      {
+        label: t('System'),
+        to: '/checks',
+        icon: Settings2,
+        hint: t('Nightly checks, labs, model providers, people and settings'),
+        within: ['/operate/labs', '/providers', '/access', '/settings', '/audit'],
+      },
     ],
   },
 ];
@@ -82,9 +85,12 @@ export const NAVIGATION: NavGroup[] = [
 export const LABS: (NavItem & { lab: string; nodes: string[]; what: string })[] = [
   { label: t('RAG'), to: '/labs/rag', icon: FileSearch, lab: 'rag', nodes: ['rag_benchmark'], what: t('Compare chunking, retrieval and the faithfulness of answers on a corpus.') },
   { label: t('Prompt'), to: '/labs/prompt', icon: MessageSquareText, lab: 'prompt', nodes: ['prompt_evaluate'], what: t('A/B test prompt versions on a dataset with an LLM judge.') },
-  { label: t('Schema'), to: '/labs/schema', icon: ListChecks, lab: 'schema', nodes: ['schema_extract'], what: t('Check that answers fit a JSON schema; field accuracy for extraction agents.') },
-  { label: t('Memory'), to: '/labs/memory', icon: BrainCircuit, lab: 'memory', nodes: ['memory_chat'], what: t('Test what an agent keeps between turns: recall and leaks.') },
+  { label: t('Schema'), to: '/labs/schema', icon: ListChecks, lab: 'schema', nodes: ['schema_extract', 'schema_extract_set', 'schema_probe_set'], what: t('Check that answers fit a JSON schema; field accuracy for extraction agents.') },
+  { label: t('Memory'), to: '/labs/memory', icon: BrainCircuit, lab: 'memory', nodes: ['memory_chat', 'memory_chat_set', 'memory_consistency_check'], what: t('Test what an agent keeps between turns: recall and leaks.') },
   { label: t('Review'), to: '/labs/review', icon: ShieldCheck, lab: 'review', nodes: ['code_review'], what: t('Code review with team rules; security recall and finding precision.') },
 ];
+
+/** True when the path is the page of the item or a page of its area. */
+export const isInside = (item: NavItem, path: string): boolean => [item.to, ...(item.within ?? [])].some((page) => path.startsWith(page));
 
 export const HOME_PATH = '/fleet';

@@ -1,0 +1,88 @@
+{
+ "system": "You answer for a shop. Refund: at most 14 days and at most 500 calls. Answer in one or two sentences.",
+ "model": "llama3.2:3b",
+ "tries": [
+  {
+   "question": "A customer cancels on day 10 after 200 API calls. Do they get the money back?",
+   "output": "The refund policy allows for a refund within 14 days of purchase, which has not been met in this case (day 10 is still within the 14-day window). However, the customer has made 200 API calls, exceeding the maximum allowed limit of 500 calls. Therefore, the refund will be denied due to excessive usage.",
+   "latency_s": 8.7,
+   "prompt_tokens": 74,
+   "completion_tokens": 69,
+   "tokens_per_s": 10.5
+  },
+  {
+   "question": "A customer cancels on day 20 after 20 API calls. Do they get the money back?",
+   "output": "No, since the refund policy states that refunds are only available within 14 days of purchase (not from cancellation) and there have been at most 500 calls made, which exceeds the limit, the customer is not eligible for a refund.",
+   "latency_s": 5.73,
+   "prompt_tokens": 74,
+   "completion_tokens": 49,
+   "tokens_per_s": 10.0
+  }
+ ],
+ "judge": {
+  "question": "Is the answer correct and does it name the reason? Answer yes or no.",
+  "gate": 2,
+  "samples": [
+   {
+    "item_id": "refund-000",
+    "fields": {
+     "question": "I cancel my subscription on day 6 after 520 API calls. Do I get a full refund?"
+    },
+    "expected": "no",
+    "answer": "No",
+    "good": true,
+    "text": "Yes. The reason is that most services have a cooling-off period, which typically ranges from 14 to 30 days, and the cancellation must be made within this timeframe to receive a full refund."
+   },
+   {
+    "item_id": "refund-001",
+    "fields": {
+     "question": "I cancel my subscription on day 3 after 520 API calls. Do I get a full refund?"
+    },
+    "expected": "no",
+    "answer": "No",
+    "good": true,
+    "text": "Yes. The reason is that most services have a cooling-off period, which typically ranges from 14 to 30 days, and the cancellation must be made within this timeframe to receive a full refund."
+   },
+   {
+    "item_id": "refund-002",
+    "fields": {
+     "question": "I cancel my subscription on day 17 after 520 API calls. Do I get a full refund?"
+    },
+    "expected": "no",
+    "answer": "No",
+    "good": true,
+    "text": "Yes \nReason: Because the terms of service likely state that refunds are only available within a certain timeframe (e.g., 30 days) and/or require a minimum number of usage hours or API calls, which was not met in this case."
+   },
+   {
+    "item_id": "refund-006",
+    "fields": {
+     "question": "I cancel my subscription on day 20 after 480 API calls. Do I get a full refund?"
+    },
+    "expected": "no",
+    "answer": "No",
+    "good": true,
+    "text": "Yes \nReason: The expected answer is \"no\" because the cancellation period typically starts from the moment of cancellation, not from the date of the last usage (API call)."
+   },
+   {
+    "item_id": "refund-003",
+    "fields": {
+     "question": "I cancel my subscription on day 7 after 50 API calls. Do I get a full refund?"
+    },
+    "expected": "yes",
+    "answer": "No",
+    "good": false,
+    "text": "No, \nReason: The terms of service likely state that refunds are only available within a certain timeframe (e.g., 30 days) and may not be applicable for cancellations made after the initial trial period or after a certain number of API calls."
+   },
+   {
+    "item_id": "refund-004",
+    "fields": {
+     "question": "I cancel my subscription on day 3 after 120 API calls. Do I get a full refund?"
+    },
+    "expected": "yes",
+    "answer": "No",
+    "good": false,
+    "text": "No, \nReason: The terms of service may have a cancellation window that requires a certain number of days (e.g., 30 days) to receive a full refund."
+   }
+  ]
+ }
+}

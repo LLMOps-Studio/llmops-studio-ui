@@ -30,9 +30,9 @@ export function LabShell({ info, children }: { info: LabInfo; children: ReactNod
         description={info.description}
         actions={
           <>
-            <a href={info.api.docsUrl} target="_blank" rel="noreferrer" title={t('This lab also runs alone')} className={cn(BUTTON_BASE, BUTTON_SIZES.sm, BUTTON_VARIANTS.ghost)}>
+            {import.meta.env.VITE_DEMO !== '1' && <a href={info.api.docsUrl} target="_blank" rel="noreferrer" title={t('This lab also runs alone')} className={cn(BUTTON_BASE, BUTTON_SIZES.sm, BUTTON_VARIANTS.ghost)}>
               <BookOpen aria-hidden className="size-4" /> {t('API docs')} <Mono className="text-xs">LAB_ONLY={info.standalone}</Mono>
-            </a>
+            </a>}
             <Link to={`/studio?add=${info.node}`} className={cn(BUTTON_BASE, BUTTON_SIZES.sm, BUTTON_VARIANTS.secondary)}>
               <Workflow aria-hidden className="size-4" /> {t('Open as Studio node')}
             </Link>

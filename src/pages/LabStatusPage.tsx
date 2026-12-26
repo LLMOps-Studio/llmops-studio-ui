@@ -1,22 +1,36 @@
 import { Link } from 'react-router';
+import { useLabPower } from '../api/platform';
 import { useSystemStatus } from '../api/queries';
+import type { SystemStatus } from '../api/types';
+import { useAccess } from '../auth/session';
 import { BUTTON_BASE, BUTTON_SIZES, BUTTON_VARIANTS, Card, CardHeader, Mono, PageHeader, StateBar, StateChip, Table, Td, Th } from '../components/ui';
 import { t } from '../i18n';
 import { Page } from '../layout/AppShell';
 import { OperateTabs } from '../layout/AreaTabs';
 import { LABS } from '../layout/navigation';
+import { LabPowerView } from '../operate/LabPowerTable';
 import { cn } from '../lib/utils';
 
 /** Which labs run, and how to start the others (canvas: Operate, Labs). */
 export function LabStatusPage() {
   const { data } = useSystemStatus();
-  const rows = LABS.map((lab) => ({ lab, state: data?.labs.find((item) => item.name === lab.lab) }));
-  const silent = rows.filter(({ state }) => state?.installed && !state.healthy);
-  const running = rows.filter(({ state }) => state?.installed && state.healthy);
+  const power = useLabPower(useAccess()?.canAdmin('platform.admin') ?? false);
   return (
     <Page>
       <PageHeader crumb={t('Operate')} title={t('Labs')} />
       <OperateTabs />
+      {power.data ? <LabPowerView report={power.data} status={data} /> : <LabList data={data} />}
+    </Page>
+  );
+}
+
+/** The labs for a user who may not switch them. */
+function LabList({ data }: { data: SystemStatus | undefined }) {
+  const rows = LABS.map((lab) => ({ lab, state: data?.labs?.find((item) => item.name === lab.lab) }));
+  const silent = rows.filter(({ state }) => state?.installed && !state.off && !state.healthy);
+  const running = rows.filter(({ state }) => state?.installed && !state.off && state.healthy);
+  return (
+    <>
       {data &&
         (silent.length > 0 ? (
           <StateBar label={t('State')} state={t('NO ANSWER')} tone="bad" line={t('{0}: gates and workflows that use it end with an error.', silent.map(({ lab }) => lab.label).join(', '))} />
@@ -38,7 +52,7 @@ export function LabStatusPage() {
           </thead>
           <tbody>
             {rows.map(({ lab, state }) => {
-              const runs = !state || (state.installed && state.healthy);
+              const runs = !state || (state.installed && !state.off && state.healthy);
               return (
                 <tr key={lab.lab}>
                   <Td>
@@ -49,7 +63,9 @@ export function LabStatusPage() {
                     {!state ? (
                       <StateChip tone="none">{t('UNKNOWN')}</StateChip>
                     ) : (
-                      <StateChip tone={runs ? 'good' : state.installed ? 'bad' : 'none'}>{runs ? t('RUNS') : state.installed ? t('NO ANSWER') : t('STOPPED')}</StateChip>
+                      <StateChip tone={runs ? 'good' : state.installed && !state.off ? 'bad' : 'none'}>
+                        {runs ? t('RUNS') : state.off ? t('OFF') : state.installed ? t('NO ANSWER') : t('STOPPED')}
+                      </StateChip>
                     )}
                   </Td>
                   <Td>
@@ -67,7 +83,13 @@ export function LabStatusPage() {
                       </span>
                     ) : (
                       <span className="block text-right text-xs text-ink-muted">
-                        {t('Start it with')} <Mono className="text-xs">{`make up STACK="… ${state?.profile}"`}</Mono>
+                        {state?.installed ? (
+                          t('An admin switches it on.')
+                        ) : (
+                          <>
+                            {t('Start it with')} <Mono className="text-xs">{`make up STACK="… ${state?.profile}"`}</Mono>
+                          </>
+                        )}
                       </span>
                     )}
                   </Td>
@@ -77,6 +99,6 @@ export function LabStatusPage() {
           </tbody>
         </Table>
       </Card>
-    </Page>
+    </>
   );
 }

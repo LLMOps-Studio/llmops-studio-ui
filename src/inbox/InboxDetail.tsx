@@ -12,7 +12,7 @@ import { suiteName } from '../lib/format';
 import { cn } from '../lib/utils';
 import type { InboxItem } from './Inbox';
 
-export const INBOX_TONES: Record<InboxItem['kind'], StateTone> = { system: 'bad', fails: 'bad', approve: 'wait', unchecked: 'none' };
+export const INBOX_TONES: Record<InboxItem['kind'], StateTone> = { system: 'bad', fails: 'bad', rejected: 'bad', approve: 'wait', unchecked: 'late', question: 'wait', proposal: 'wait', address: 'wait' };
 const LAST = 5;
 
 /** Where the chosen item stands and what to do with it. */
@@ -35,7 +35,7 @@ function Actions({ item, version }: { item: InboxItem; version: FleetEntry }) {
   const navigate = useNavigate();
   const toast = useToast();
   const { gate } = version;
-  const earlier = item.kind === 'approve' ? undefined : versions.data?.filter((other) => other.stage === 'retired' && other.can_roll_back).sort((a, b) => b.number - a.number)[0];
+  const earlier = item.kind === 'approve' || item.kind === 'rejected' ? undefined : versions.data?.filter((other) => other.stage === 'retired' && other.can_roll_back).sort((a, b) => b.number - a.number)[0];
   const rerun = () =>
     start.mutate(
       { project: version.project, agent: version.agent, number: version.number, suite: suiteName(gate!.suite), force: true },

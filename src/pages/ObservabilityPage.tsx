@@ -1,3 +1,4 @@
+import { ModelName } from '../agent/ModelPlace';
 import { useObservability } from '../api/queries';
 import type { LatencyRow } from '../api/types';
 import { Kpi } from '../components/release';
@@ -99,7 +100,7 @@ function LatencyBars({ rows }: { rows: LatencyRow[] }) {
         <li key={`${row.key}-${row.model}`} className="flex flex-col gap-1.5 py-2">
           <div className="flex flex-wrap gap-2.5 text-[13px]">
             <Mono className="font-semibold text-strong">{row.key || '—'}</Mono>
-            <Mono className="text-ink-muted">{row.model}</Mono>
+            <ModelName name={row.model} className="text-ink-muted" />
             <span className="flex-1" />
             <Mono className="text-xs">
               p50 {seconds(row.p50_s)} · p95 {seconds(row.p95_s)} · p99 {seconds(row.p99_s)} · <Term name="n">n</Term> {row.n.toLocaleString()}

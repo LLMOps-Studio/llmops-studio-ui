@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AppShell } from '../layout/AppShell';
 import { ME } from '../test/fixtures';
@@ -169,7 +169,7 @@ describe('prompts', () => {
     expect(await screen.findByText('Diff v1 → v2')).toBeInTheDocument();
     expect(await screen.findByText(/\+ Answer: \{question\}/)).toHaveClass('text-pass');
     expect(screen.getByText(/- Answer yes or no\./)).toHaveClass('text-fail');
-    expect(screen.queryByText('System')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('main')).queryByText('System')).not.toBeInTheDocument();
   });
 
   it('saves an edit as a new version', async () => {

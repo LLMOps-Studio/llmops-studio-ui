@@ -153,7 +153,7 @@ class ImportSteps {
 
   async upload(format: string, filename: string, text: string, records: number): Promise<void> {
     await this.page.goto('/datasets?tab=imports');
-    await expect(this.page.getByRole('heading', { level: 1, name: 'Datasets' })).toBeVisible();
+    await expect(this.page.getByRole('heading', { level: 1, name: 'From production' })).toBeVisible();
     await this.page.getByLabel('Format').selectOption({ label: format });
     await this.page.getByLabel('Trace file').setInputFiles({ name: filename, mimeType: 'application/json', buffer: Buffer.from(text) });
     await this.page.getByRole('button', { name: 'Upload' }).click();
@@ -199,7 +199,7 @@ test.describe('stage 2 acceptance', () => {
       expect(projects.map((project) => project.kind)).toEqual(['personal']);
       personal = projects[0].slug;
       await expect(page).toHaveURL(new RegExp(`project=${personal}`));
-      await expect(page.getByRole('button', { name: 'Project: Elif (personal)' })).toBeVisible();
+      await expect(page.getByRole('button', { name: `Project: ${ELIF} (personal)` })).toBeVisible();
     });
 
     await test.step('N1. a second project from the Projects page', async () => {
@@ -268,7 +268,8 @@ test.describe('stage 2 acceptance', () => {
       const saved = page.getByRole('table', { name: 'Saved prompts' });
       await expect(saved.getByText(PROMPT, { exact: true })).toHaveCount(1);
       await (await new MainNav(page).link('Workflow Studio')).click();
-      await page.getByRole('button', { name: 'Open', exact: true }).click();
+      await page.getByRole('button', { name: 'More', exact: true }).click();
+      await page.getByRole('menuitem', { name: 'Open' }).click();
       const dialog = page.getByRole('dialog', { name: 'Saved workflows' });
       await expect(dialog.getByText(FLOW_A)).toHaveCount(project === personal ? 1 : 0);
       await page.keyboard.press('Escape');
@@ -375,10 +376,10 @@ test.describe('stage 2 acceptance', () => {
     await test.step('N1. the gate shows in the gate runs of its project only', async () => {
       await session.chooseProject(DOCS);
       await session.open('Gates', 'Gates');
-      await expect(page.getByText(`${DOCS}/${BOT_B}@v1`).first()).toBeVisible();
+      await expect(page.getByRole('img', { name: `last 1 gates of ${BOT_B}` })).toBeVisible();
       await session.chooseProject(personal);
       await session.open('Gates', 'Gates');
-      await expect(page.getByText(`${DOCS}/${BOT_B}@v1`)).toHaveCount(0);
+      await expect(page.getByText(BOT_B)).toHaveCount(0);
     });
   });
 

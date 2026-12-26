@@ -1,3 +1,4 @@
+import { ModelPlace, useModelPlace } from './ModelPlace';
 import type { Version } from '../api/types';
 import { Card, Mono, VerdictBadge } from '../components/ui';
 import { t } from '../i18n';
@@ -22,8 +23,11 @@ export function VersionList({ versions, selected, onChoose }: { versions: Versio
             >
               <Mono className="w-8 font-semibold text-strong">v{version.number}</Mono>
               <span className="flex min-w-48 flex-1 flex-col gap-0.5">
-                <span className="truncate text-[13px]">
-                  {version.spec.model} · {version.spec.prompt.name}@{version.spec.prompt.version ?? '1'}
+                <span className="flex min-w-0 items-center gap-1.5 text-[13px]">
+                  <VersionPlace version={version} />
+                  <span className="truncate">
+                    {version.spec.model} · {version.spec.prompt.name}@{version.spec.prompt.version ?? '1'}
+                  </span>
                 </span>
                 <span className="text-xs text-ink-muted">
                   {formatAgo(version.created_at)} · {version.created_by ?? t('unknown')} · <Mono className="text-xs">{version.content_hash.slice(0, 7)}</Mono>
@@ -37,4 +41,8 @@ export function VersionList({ versions, selected, onChoose }: { versions: Versio
       </ul>
     </Card>
   );
+}
+
+function VersionPlace({ version }: { version: Version }) {
+  return <ModelPlace bare place={useModelPlace(version.spec.model)} />;
 }

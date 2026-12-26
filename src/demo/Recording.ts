@@ -210,6 +210,7 @@ export class Recording {
       run_id: `recorded-${id}`,
       created_by: 'lena',
       reused: false,
+      can_continue: false,
       changes: null,
       verdict: done ? gate.verdict : null,
       summary: done ? gate.summary : null,
@@ -283,7 +284,7 @@ export class Recording {
         number: version.number,
         stage: version.stage,
         model: version.spec.model,
-        gate: this.gates().find((gate) => gate.version === version.ref) ?? null,
+        ...DemoData.proof(this.gates().find((gate) => gate.version === version.ref) ?? null, version.stage === 'production'),
       }));
     });
   }

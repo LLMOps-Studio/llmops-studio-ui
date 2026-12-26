@@ -1,17 +1,20 @@
 import { MoonStar } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { useNight, useNights, usePendingChanges, useStartNight } from '../api/queries';
+import { useOperation } from '../api/platform';
+import { useNight, useNights, usePendingChanges, useStartNight, useSystemStatus } from '../api/queries';
 import type { InputChange, NightSummary, RevalidationEntry } from '../api/types';
 import { useAccess } from '../auth/session';
 import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, Spinner, StateBar, Table, Td, Th, VerdictBadge, useToast } from '../components/ui';
 import { formatAgo, formatDate } from '../lib/format';
 import { cn } from '../lib/utils';
 import { t } from '../i18n';
+import { localHour } from '../operate/hours';
+import { CheckSettings } from '../operate/CheckSettings';
 import { LiveVersionsCard } from './LiveVersionsCard';
 
 /** After this time without a check, something is wrong with the scheduler. */
-const PROOF_MS = 26 * 3_600_000;
+const PROOF_HOURS = 26;
 const OUTCOME = { ran: 'text-run', skipped: 'text-ink-muted', error: 'text-fail' } as const;
 
 /**
@@ -24,6 +27,8 @@ export function NightlyChecks() {
   const nights = useNights();
   const canStart = useAccess()?.canAdmin('platform.admin') ?? false;
   const start = useStartNight();
+  const operation = useOperation(canStart).data;
+  const hour = operation?.nightly_hour_utc;
   const toast = useToast();
   const [chosen, setChosen] = useState<number | null>(null);
   const shown = chosen ?? nights.data?.[0]?.id ?? null;
@@ -37,16 +42,27 @@ export function NightlyChecks() {
       onError: (error) => toast(error.message, 'error'),
     });
 
+  const on = useSystemStatus().data?.nightly_on ?? true;
   const last = nights.data?.[0];
-  const late = last !== undefined && Date.now() - new Date(last.started_at).getTime() > PROOF_MS;
+  const late = last !== undefined && Date.now() - new Date(last.started_at).getTime() > (operation?.proof_hours ?? PROOF_HOURS) * 3_600_000;
   return (
     <>
       {nights.data && (
         <StateBar
           label={t('State')}
-          state={!last ? t('NO CHECK YET') : late ? t('NOT RUNNING') : t('RUNNING')}
-          tone={!last ? 'none' : late ? 'bad' : 'good'}
-          line={!last ? t('The scheduler runs the first check tonight.') : late ? t('No check since {0}. Look at the scheduler.', formatDate(last.started_at)) : t('Last check {0}, the next one tonight.', formatAgo(last.started_at))}
+          state={!on ? t('OFF') : !last ? t('NO CHECK YET') : late ? t('NOT RUNNING') : t('RUNNING')}
+          tone={!on ? 'none' : !last ? 'none' : late ? 'bad' : 'good'}
+          line={
+            !on
+              ? t('No check starts by itself. A gate by hand still checks a version.')
+              : !last
+                ? t('The scheduler runs the first check tonight.')
+                : late
+                ? t('No check since {0}. Look at the scheduler.', formatDate(last.started_at))
+                : hour === undefined
+                  ? t('Last check {0}, the next one tonight.', formatAgo(last.started_at))
+                  : t('last check {0}, next at {1}', formatAgo(last.started_at), localHour(hour))
+          }
         >
           {canStart && (
             <Button busy={start.isPending} onClick={runNow}>
@@ -65,14 +81,17 @@ export function NightlyChecks() {
             ) : nights.isPending ? (
               <Spinner />
             ) : nights.data.length === 0 ? (
-              <EmptyState title={t('No check yet.')}>{t('The scheduler runs the first check tonight.')}</EmptyState>
+              <EmptyState title={t('No check yet.')}>{on && t('The scheduler runs the first check tonight.')}</EmptyState>
             ) : (
               <NightTable nights={nights.data} chosen={shown} onChoose={setChosen} />
             )}
           </Card>
           {shown !== null && <NightReportCard id={shown} />}
         </div>
-        <NextCheck />
+        <div className="flex min-w-0 flex-col gap-3.5">
+          {canStart && <CheckSettings />}
+          <NextCheck />
+        </div>
       </div>
     </>
   );
@@ -113,7 +132,8 @@ function ChangeList({ changes }: { changes: InputChange[] }) {
       {changes.map((change, index) => (
         <span key={change.field}>
           {index > 0 && ', '}
-          {change.field} {t('changed (')}<Mono className="text-xs">{change.before ?? '–'}</Mono> → <Mono className="text-xs">{change.after ?? '–'}</Mono>)
+          {change.field} {t('changed (')}
+          <Mono className="text-xs">{change.before ?? '–'}</Mono> → <Mono className="text-xs">{change.after ?? '–'}</Mono>)
         </span>
       ))}
     </span>

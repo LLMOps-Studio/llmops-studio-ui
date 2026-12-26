@@ -18,13 +18,26 @@ const entry = (agent: string, stage: FleetEntry['stage'], verdict: string | null
 
 describe('Inbox', () => {
   it('puts broken parts first, then failures, approvals and unchecked agents', () => {
-    const down = { gateway: { reachable: true }, labs: [{ name: 'rag', installed: true, healthy: false, profile: 'x' }, { name: 'memory', installed: false, healthy: false, profile: 'y' }] } as unknown as SystemStatus;
+    const down = {
+      gateway: { reachable: true },
+      labs: [
+        { name: 'rag', installed: true, healthy: false, profile: 'x' },
+        { name: 'memory', installed: false, healthy: false, profile: 'y' },
+      ],
+    } as unknown as SystemStatus;
     const fleet = [entry('a', 'production', 'none'), entry('b', 'candidate', 'PASS'), entry('c', 'production', 'FAIL')];
     expect(Inbox.of(fleet, down, LEAD).map((item) => item.key)).toEqual(['lab-rag', 'support/c-fails', 'support/b-approve', 'support/a-unchecked']);
   });
 
   it('shows only what the user can do', () => {
     expect(Inbox.of([entry('b', 'candidate', 'PASS'), entry('c', 'production', 'FAIL')], UP, VIEWER)).toEqual([]);
+  });
+
+  it('names a newer version that failed, while the live one stays', () => {
+    const live = { ...entry('b', 'production', 'PASS'), failed_newest: { ref: 'support/b@v3', number: 3, model: 'm', gate: { ...FLEET[0].gate!, id: 9, verdict: 'FAIL' } as GateRun } };
+    const engineer = new Access({ ...ME, permissions: { support: ['agent.read', 'version.create'] } } as Me);
+    expect(Inbox.of([live], UP, engineer)).toMatchObject([{ key: 'support/b-rejected', to: '/gates/9', version: { number: 3, stage: 'dev' } }]);
+    expect(Inbox.of([live], UP, VIEWER)).toEqual([]);
   });
 
   it('does not ask for approval of a candidate that did not pass', () => {

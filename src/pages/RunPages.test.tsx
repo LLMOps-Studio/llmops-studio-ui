@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SavedList, SaveForm } from '../studio/SavedWorkflows';
+import { keys } from '../api/queries';
 import { ME } from '../test/fixtures';
 import { FetchStub, renderRoutes } from '../test/render';
 import { RunComparePage } from './RunComparePage';
@@ -61,6 +62,22 @@ describe('runs', () => {
     expect(await screen.findByText('No runs yet.')).toBeInTheDocument();
     const listed = fetch.requests.find((request) => new URL(request.url).pathname === '/api/v1/runs')!;
     expect(new URL(listed.url).searchParams.get('workflow_id')).toBe('3');
+  });
+});
+
+describe('list of runs', () => {
+  it('follows a run until it ends', async () => {
+    const fetch = stub().on('GET', '/api/v1/runs', 200, [{ ...RUN('aaaaaaaa11', 'triage@v2'), status: 'running', finished_at: null }]);
+    fetch.install();
+    renderRoutes(routes, '/runs');
+
+    expect(await screen.findByText('running now')).toBeInTheDocument();
+    fetch.on('GET', '/api/v1/runs', 200, [RUN('aaaaaaaa11', 'triage@v2')]);
+    expect(await screen.findByText('finished', undefined, { timeout: 5_000 })).toBeInTheDocument();
+  });
+
+  it('does not share the cache of Studio, which asks for one run', () => {
+    expect(keys.runs(3, 0, 1)).not.toEqual(keys.runs(3, 0, 24));
   });
 });
 

@@ -1,6 +1,57 @@
 # Changelog
 
-## 1.0.1 (2026-12-24)
+## 1.1.0
+
+Version 1.0.1 has no release of its own: its changes are part of 1.1.0.
+
+### Added
+- **Try models** (`/try`): one question to up to four models, side by side. Choose the best answer and make an agent with it. It finds an Ollama on this computer.
+- **Providers**: enter a provider key, add provider models, choose the egress mode and use your own Ollama. No restart is necessary.
+- **Judge**: choose a model that reads the answers. You judge some answers first; the page shows if the judge agrees with you.
+- **Own check service**: add the address of your program and test it. The secret shows one time.
+- **Own gates** on the Suites page: change the limits, see what changes on the last versions, propose, publish.
+- **Continue** for a stopped gate, and NO ANSWER when the model does not answer for 2 minutes.
+- **Messages** on the Teams page: one channel for each team, and the choice of each project.
+- **Labs**: always on, when needed, or off, with the memory of each lab.
+- **Settings** (`/settings`): what works at once and where to change it, the limits of runs and the hour of the morning message. The hour of the nightly check is on the Checks page.
+- **Input and output** of a node in Workflow Studio: double click a node after a run.
+- **Archive** for agents, datasets, corpora, prompts, workflows and teams. The Projects page brings them back.
+- Comments: edit, delete, "needs an answer" and "solved". A question shows in the inbox. Ctrl+Enter sends.
+- **Pause** and **Resume** for a run or a gate. The same run goes on with the answers it has.
+- Workflow Studio: Run, Pause, Resume and Stop are always in the state line. **Edit and run** opens the graph of an old run as a new workflow.
+- **Continue in a new run** for a stopped run in Workflow Studio.
+- The inbox shows a newer version that failed its gate.
+- Each model has a coloured sign: green for this computer, blue for your Ollama on another computer, violet for a cloud provider. The model lists have a group for each.
+- Providers: a window with a list chooses the projects that may use a provider. Before, it was a text with commas.
+- The top bar and the pages that start a model show the tokens or requests that the project may still use today.
+- The audit log has filters for the person, the action and the days.
+- **My profile** (`/profile`): your name, your roles and your password.
+- **Password link**: an admin sends a link and the user sets the password (`/password/{token}`). The old password works until then. The user sees who made the link and can cancel it. A new user starts in the same way. An admin can sign a user out everywhere.
+- Comments on a gate run.
+- Models of a server without a key (vLLM, LM Studio). A server on this computer has the green sign.
+- Edit an agent (owner, contact, description), a team name and descriptions. Give or take admin rights. Delete a trace file. Switch the nightly check off.
+- A page that breaks shows a message and keeps the menu.
+- The demo answers with sample data for what needs a server.
+
+### Changed
+- An admin does not type passwords any more.
+- A live version without a new check is blue (NOT CHECKED) and shows when it last passed. A failed check stays red.
+- The light theme: soft green cards on a quieter ground, with no white areas.
+- The Operate menu has four entries; the tabs of the page have the rest.
+
+### Fixed
+- The list of runs shows every run after a run in Workflow Studio, and follows a run until it ends.
+- The first page after the sign-in keeps what you type while the projects load.
+- When the last project of a user does not exist any more, the app opens the personal project.
+- File upload: the field shows the chosen file, takes a dropped file, and the page says when the upload is done. After an upload, the field is empty again.
+- The window "New project" closes when the project is made.
+- A long project name does not push the end of the top bar off the page.
+
+### Security
+- Security headers (Content-Security-Policy and others). The build takes the exact packages of `package-lock.json`.
+
+
+## 1.0.1 (part of 1.1.0)
 
 ### Added
 - **Stop** for a running or queued gate or workflow run, and the state STOPPED. An earlier verdict of the version stays.

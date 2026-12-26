@@ -25,13 +25,17 @@ export function useProjectFrame(me: Me | null | undefined): ProjectChoice {
   const username = me?.username ?? '';
   const fromUrl = params.get(ProjectSelection.PARAM);
   const personal = projects.data?.find((project) => project.kind === 'personal' && project.owner === username);
-  const selected = fromUrl ?? (username ? projectSelection.stored(username) : null) ?? personal?.slug ?? projects.data?.[0]?.slug ?? null;
+  // The last choice can be a project that is gone, or that the user cannot open any more.
+  const last = username ? projectSelection.stored(username) : null;
+  const known = last === null || last === ProjectSelection.ALL || !projects.data || projects.data.some((project) => project.slug === last);
+  const selected = fromUrl ?? (known ? last : null) ?? personal?.slug ?? projects.data?.[0]?.slug ?? null;
 
   // Set before the page renders, so its first request has the project.
   projectSelection.current = selected;
 
   useEffect(() => {
-    if (!username || selected === null) return;
+    // The URL waits for the project list: only then is the last choice sure.
+    if (!username || selected === null || (fromUrl === null && projects.isPending)) return;
     projectSelection.store(username, selected);
     const idle = (router?.state.navigation.state ?? 'idle') === 'idle';
     if (idle && fromUrl !== selected) {
@@ -43,7 +47,7 @@ export function useProjectFrame(me: Me | null | undefined): ProjectChoice {
         { replace: true },
       );
     }
-  }, [username, selected, fromUrl, key, router, setParams]);
+  }, [username, selected, fromUrl, projects.isPending, key, router, setParams]);
 
   const select = useCallback(
     (project: string) =>

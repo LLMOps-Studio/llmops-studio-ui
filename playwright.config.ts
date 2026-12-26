@@ -12,6 +12,8 @@ export default defineConfig({
   retries: 0,
   reporter: [['list']],
   use: {
+    // A click on something that is not there fails here, not at the end of the test.
+    actionTimeout: Number(process.env.E2E_EXPECT_TIMEOUT_S ?? 60) * 1000,
     baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:3000',
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',

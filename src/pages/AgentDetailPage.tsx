@@ -1,6 +1,8 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { CheckServicesCard } from '../agent/CheckServicesCard';
+import { ExtraChecks } from '../agent/JudgeCard';
 import { DecisionCard } from '../agent/DecisionCard';
 import { GateHistory } from '../agent/GateHistory';
 import { GateSettingsSummary } from '../agent/GateSettingsSummary';
@@ -13,6 +15,8 @@ import { VersionList } from '../agent/VersionList';
 import { VersionPicker } from '../agent/VersionPicker';
 import { useAgent, useAgentDatasets, useNotes, useVersionGates, useVersions } from '../api/queries';
 import type { Agent, Stage } from '../api/types';
+import { ArchiveButton } from '../archive/ArchiveButton';
+import { EditAgent } from '../edit/details';
 import { useAccess } from '../auth/session';
 import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, Spinner, Tabs, type TabItem } from '../components/ui';
 import { Page } from '../layout/AppShell';
@@ -35,6 +39,7 @@ export function AgentDetailPage() {
   const record = useAgent(project, agent);
   const versions = useVersions(project, agent);
   const access = useAccess();
+  const navigate = useNavigate();
   const list = [...(versions.data ?? [])].sort((a, b) => b.number - a.number);
   const selected = list.find((version) => version.number === Number(params.get('v'))) ?? list[0];
   const gates = useVersionGates(project, agent, selected?.number ?? null);
@@ -73,7 +78,7 @@ export function AgentDetailPage() {
     <NewVersion
       agent={data}
       key={selected?.number ?? 0}
-      draft={selected?.spec}
+      draft={selected?.spec ?? (params.has('model') ? { model: params.get('model')!, prompt: { system: params.get('system') ?? '' } } : undefined)}
       onCreated={(number) => {
         setAdding(false);
         go({ v: number, tab: 'overview' });
@@ -145,7 +150,7 @@ export function AgentDetailPage() {
               />
               <SpecDiff version={selected} production={production} />
               <p className="px-5 py-3 text-xs text-ink-muted">
-                {t('Created')} {formatDate(selected.created_at)} {t('by')} {selected.created_by ?? t('unknown')} {t('· content hash')} <Mono>{selected.content_hash.slice(0, 12)}</Mono>
+                {t('Created {0} by {1} · content hash', formatDate(selected.created_at), selected.created_by ?? t('unknown'))} <Mono>{selected.content_hash.slice(0, 12)}</Mono>
               </p>
             </Card>
             <div className="flex flex-col gap-4">
@@ -182,12 +187,22 @@ export function AgentDetailPage() {
               <GateSettingsSummary agent={data} onEdit={() => setEditSettings(!editSettings)} editing={editSettings} />
             </div>
             {editSettings && <GateSettingsCard agent={data} />}
+            <div className="grid items-start gap-4 lg:grid-cols-2">
+              <ExtraChecks agent={data} />
+              <CheckServicesCard project={data.project} team={data.team ?? null} />
+            </div>
+            {access?.canIn('agent.update', data.team ?? null, data.project) && (
+              <div className="flex gap-2">
+                <EditAgent agent={data} />
+                <ArchiveButton thing={{ kind: 'agent', key: data.slug, project: data.project }} name={data.slug} onDone={() => void navigate('/agents')} />
+              </div>
+            )}
           </>
         )}
         {tab === 'comments' && (
           <div className="grid items-start gap-4 lg:grid-cols-2">
-            <NotesCard project={data.project} team={data.team ?? null} kind="version" target={`${data.slug}@${selected.number}`} title={t('Notes on v{0}', selected.number)} />
-            <NotesCard project={data.project} team={data.team ?? null} kind="agent" target={data.slug} title={t('Notes on the agent')} />
+            <NotesCard project={data.project} team={data.team ?? null} kind="version" target={`${data.slug}@${selected.number}`} title={t('Comments on v{0}', selected.number)} />
+            <NotesCard project={data.project} team={data.team ?? null} kind="agent" target={data.slug} title={t('Comments on the agent')} />
           </div>
         )}
       </div>

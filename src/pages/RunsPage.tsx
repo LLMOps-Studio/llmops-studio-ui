@@ -10,13 +10,14 @@ import { formatAgo, formatSeconds } from '../lib/format';
 import { cn } from '../lib/utils';
 import { QueuePlace } from '../runs/QueuePlace';
 import { RunQueueCard } from '../runs/RunQueueCard';
-import { StopRunButton } from '../runs/StopRunButton';
+import { RunControls } from '../runs/RunControls';
 import { t } from '../i18n';
 
 const PILL = {
   succeeded: { label: t('DONE'), className: 'bg-pass-bg text-pass', tone: 'pass', value: 1 },
   failed: { label: t('FAILED'), className: 'bg-fail-bg text-fail', tone: 'fail', value: 1 },
   stopped: { label: t('STOPPED'), className: 'bg-nd-bg text-nd', tone: 'nd', value: 1 },
+  paused: { label: t('PAUSED'), className: 'bg-late-bg text-late', tone: 'nd', value: 0.6 },
   running: { label: t('RUNNING'), className: 'bg-run-bg text-run', tone: 'run', value: 0.6 },
   queued: { label: t('QUEUED'), className: 'bg-nd-bg text-nd', tone: 'nd', value: 0 },
 } as const;
@@ -110,9 +111,9 @@ export function RunsPage() {
                     {run.finished_at && ` · ${formatSeconds((Date.parse(run.finished_at) - Date.parse(run.created_at)) / 1000)}`}
                   </span>
                 </div>
-                <div className="text-[13px]">{run.status === 'queued' ? <QueuePlace runId={run.id} /> : run.status === 'running' ? t('running now') : run.status === 'failed' ? t('stopped with an error') : run.status === 'stopped' ? t('stopped by a user') : t('finished')}</div>
+                <div className="text-[13px]">{run.status === 'queued' ? <QueuePlace runId={run.id} /> : run.status === 'running' ? t('running now') : run.status === 'paused' ? t('waits until someone resumes it') : run.status === 'failed' ? t('stopped with an error') : run.status === 'stopped' ? t('stopped by a user') : t('finished')}</div>
                 <div className="mt-auto flex flex-wrap items-center justify-end gap-3 border-t border-line pt-2.5">
-                  {(run.status === 'queued' || run.status === 'running') && <StopRunButton runId={run.id} project={run.project ?? ''} label={t('Stop run {0}', short)} />}
+                  {(run.status === 'queued' || run.status === 'running' || run.status === 'paused') && <RunControls runId={run.id} project={run.project ?? ''} status={run.status} name={short} stopLabel={t('Stop run {0}', short)} />}
                   {canVersion && run.status === 'succeeded' && (
                     <Link to={`/runs/${run.id}/version`} className="text-xs text-link hover:underline">
                       {t('Create version')}

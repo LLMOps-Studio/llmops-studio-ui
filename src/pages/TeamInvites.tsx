@@ -4,7 +4,8 @@ import { api } from '../api/client';
 import { ApiError } from '../api/errors';
 import { useProjects } from '../api/queries';
 import type { Invite, ProjectRole, Role, Team } from '../api/types';
-import { Button, Card, CardHeader, Mono, SelectField, Table, Td, TextField, Th, useToast } from '../components/ui';
+import { appUrl, CopyLink } from '../components/CopyLink';
+import { Button, Card, CardHeader, SelectField, Table, Td, TextField, Th, useToast } from '../components/ui';
 import { formatDate } from '../lib/format';
 import { t } from '../i18n';
 
@@ -12,10 +13,6 @@ const ROLES: Role[] = ['viewer', 'engineer', 'lead'];
 const PROJECT_ROLES: ProjectRole[] = ['viewer', 'reviewer', 'engineer', 'lead'];
 
 /** The address of the sign-up page of a token (also under the base path of GitHub Pages). */
-function joinUrl(token: string): string {
-  return `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/?$/, '/')}join/${token}`;
-}
-
 /** Sign-up links of a team: a lead shares one link with many people. */
 export function TeamInvites({ team }: { team: Team }) {
   const queryClient = useQueryClient();
@@ -51,7 +48,7 @@ export function TeamInvites({ team }: { team: Team }) {
         })
       ).data,
     onSuccess: (created) => {
-      if (created) setLink(joinUrl(created.token));
+      if (created) setLink(appUrl(`join/${created.token}`));
       void queryClient.invalidateQueries({ queryKey: key });
     },
     onError: fail,
@@ -70,11 +67,6 @@ export function TeamInvites({ team }: { team: Team }) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     create.mutate();
-  };
-  const copy = async () => {
-    if (!link) return;
-    await navigator.clipboard.writeText(link);
-    toast(t('Link copied.'), 'success');
   };
   const teamProjects = (projects.data ?? []).filter((item) => item.team === team.slug);
   const active = (invites.data ?? []).filter((invite) => invite.active);
@@ -113,17 +105,7 @@ export function TeamInvites({ team }: { team: Team }) {
           </div>
         </form>
       )}
-      {link && (
-        <div role="status" className="eb-pop flex flex-col gap-2 border-t border-line bg-amber-soft px-[18px] py-3">
-          <span className="text-xs font-semibold text-link">{t('Copy the link now. It is not shown again.')}</span>
-          <div className="flex items-center gap-2">
-            <Mono className="min-w-0 flex-1 truncate text-xs">{link}</Mono>
-            <Button size="sm" variant="primary" onClick={() => void copy()}>
-              {t('Copy')}
-            </Button>
-          </div>
-        </div>
-      )}
+      {link && <CopyLink link={link} />}
       {active.length > 0 && (
         <Table aria-label={t('Active links')}>
           <thead>
