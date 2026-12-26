@@ -1,6 +1,8 @@
 # Changelog
 
-## 1.1.0 (not released)
+## 1.1.0
+
+Version 1.0.1 has no release of its own: its changes are part of 1.1.0.
 
 ### Added
 - **Try models** (`/try`): one question to up to four models, side by side. Choose the best answer and make an agent with it. It finds an Ollama on this computer.
@@ -47,7 +49,7 @@
 - Security headers (Content-Security-Policy and others). The build takes the exact packages of `package-lock.json`.
 
 
-## 1.0.1 (2026-12-24)
+## 1.0.1 (part of 1.1.0)
 
 ### Added
 - **Stop** for a running or queued gate or workflow run, and the state STOPPED. An earlier verdict of the version stays.
