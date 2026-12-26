@@ -37,6 +37,11 @@
 - The light theme: soft green cards on a quieter ground, with no white areas.
 - The Operate menu has four entries; the tabs of the page have the rest.
 
+### Fixed
+- The list of runs shows every run after a run in Workflow Studio, and follows a run until it ends.
+- The window "New project" closes when the project is made.
+- A long project name does not push the end of the top bar off the page.
+
 ### Security
 - Security headers (Content-Security-Policy and others). The build takes the exact packages of `package-lock.json`.
 

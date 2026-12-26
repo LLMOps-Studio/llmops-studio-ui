@@ -96,7 +96,7 @@ export const keys = {
   gatePage: (filter: GateQuery) => ['gates', 'page', filter] as const,
   gate: (id: number) => ['gates', id] as const,
   run: (id: string) => ['runs', id] as const,
-  runs: (workflowId: number | null, offset: number) => ['runs', 'list', workflowId ?? 'all', offset] as const,
+  runs: (workflowId: number | null, offset: number, limit: number) => ['runs', 'list', workflowId ?? 'all', offset, limit] as const,
   runComparison: (a: string, b: string) => ['runs', 'compare', a, b] as const,
   versionSpecDraft: (runId: string) => ['runs', runId, 'version-spec'] as const,
   gateComparison: (a: number, b: number) => ['gates', 'compare', a, b] as const,
@@ -778,12 +778,14 @@ export interface RunPageData {
 /** One page of the newest runs; with ``workflowId``, of one saved workflow. */
 export function useRuns(workflowId: number | null, offset: number, limit: number) {
   return useQuery({
-    queryKey: keys.runs(workflowId, offset),
+    queryKey: keys.runs(workflowId, offset, limit),
     queryFn: async (): Promise<RunPageData> => {
       const { data, response } = await api.GET('/api/v1/runs', { params: { query: { limit, offset, workflow_id: workflowId } } });
       const runs = data ?? [];
       return { runs, total: Number(response.headers.get('X-Total-Count') ?? runs.length) };
     },
+    // A run that has not ended changes: the list follows it.
+    refetchInterval: (query) => (query.state.data?.runs.some((run) => run.status === 'queued' || run.status === 'running') ? 2_000 : false),
     placeholderData: keepPreviousData,
   });
 }

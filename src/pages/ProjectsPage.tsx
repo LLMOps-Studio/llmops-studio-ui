@@ -6,6 +6,7 @@ import { useAccess } from '../auth/session';
 import { Button, Card, EmptyState, ErrorState, Modal, PageHeader, SelectField, Spinner, TextField, useToast } from '../components/ui';
 import { Page } from '../layout/AppShell';
 import { useProjectChoice } from '../projects/ProjectContext';
+import { ProjectSelection } from '../projects/selection';
 import { ProjectTable } from '../projects/ProjectTable';
 import { t } from '../i18n';
 
@@ -56,7 +57,6 @@ function NewProject() {
   const access = useAccess();
   const teams = useTeams();
   const create = useCreateProject();
-  const { select } = useProjectChoice();
   const toast = useToast();
   const shown = params.get('new') === '1';
   const [slug, setSlug] = useState('');
@@ -65,13 +65,15 @@ function NewProject() {
   const [team, setTeam] = useState(params.get('team') ?? '');
   const teamChoices = (teams.data ?? []).filter((item) => access?.can('project.write', item.slug));
 
-  const show = (on: boolean) =>
+  /** Opens or closes the window. `project` also selects the new project: two changes of the URL in one step lose the first. */
+  const show = (on: boolean, project?: string) =>
     setParams(
       (current) => {
         const next = new URLSearchParams(current);
         next.delete('team');
         if (on) next.set('new', '1');
         else next.delete('new');
+        if (project) next.set(ProjectSelection.PARAM, project);
         return next;
       },
       { replace: true },
@@ -84,11 +86,10 @@ function NewProject() {
       {
         onSuccess: (project) => {
           toast(t('Project {0} created.', project.name), 'success');
-          show(false);
+          show(false, project.slug);
           setSlug('');
           setName('');
           setDescription('');
-          select(project.slug);
         },
         onError: (error) => toast(error.message, 'error'),
       },

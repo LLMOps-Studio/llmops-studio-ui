@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { DemoSession } from './DemoSession';
 import { GateRows } from './GateRows';
+import { MainNav } from './MainNav';
 
 /**
  * The demo script of evenbeam-platform/docs/demo.md, on a running stack with
@@ -53,7 +54,10 @@ test.describe('demo script', () => {
     });
 
     await test.step('3. team with a lead and a viewer, new agent and version', async () => {
-      await session.open('Teams', 'Teams');
+      // The page has the name of the chosen team as its title.
+      await (await new MainNav(page).link('Teams')).click();
+      await page.getByRole('list', { name: 'Teams' }).getByRole('button', { name: /^Customer Support/ }).click();
+      await expect(page.getByRole('heading', { level: 1, name: 'Customer Support' })).toBeVisible();
       const members = page.getByRole('table', { name: /^Members of / });
       await expect(members.getByText('lena', { exact: true }).first()).toBeVisible();
       await expect(members.getByText('vic', { exact: true }).first()).toBeVisible();
@@ -164,7 +168,7 @@ test.describe('demo script', () => {
       const golden = `${agent}-golden`;
       await session.open('Datasets', 'Datasets');
       await page.getByLabel('Name').fill(golden);
-      await page.getByLabel('File').setInputFiles({ name: 'golden.jsonl', mimeType: 'application/jsonl', buffer: Buffer.from(GOLDEN) });
+      await page.getByLabel('File', { exact: true }).setInputFiles({ name: 'golden.jsonl', mimeType: 'application/jsonl', buffer: Buffer.from(GOLDEN) });
       await page.getByLabel('Check for suite').selectOption('chat');
       await page.getByRole('button', { name: 'Upload', exact: true }).click();
       await expect(page.getByText(`${golden} v1 uploaded.`)).toBeVisible();

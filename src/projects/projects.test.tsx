@@ -100,7 +100,7 @@ describe('projects page', () => {
   it('lists projects with counts and creates a team project', async () => {
     const fetch = stub().on('POST', '/api/v1/projects', 201, { ...PROJECTS[0], slug: 'docs-rag', name: 'Docs RAG' });
     fetch.install();
-    renderRoutes(routes, '/projects?new=1');
+    const { router } = renderRoutes(routes, '/projects?new=1');
 
     expect(await screen.findByText(/lead \(personal\) ·/)).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText(/Slug/), 'docs-rag');
@@ -111,6 +111,8 @@ describe('projects page', () => {
     expect(await screen.findByText('Project Docs RAG created.')).toBeInTheDocument();
     const post = fetch.requests.find((request) => request.method === 'POST')!;
     expect(await post.clone().json()).toMatchObject({ slug: 'docs-rag', name: 'Docs RAG', team: 'support' });
+    await vi.waitFor(() => expect(router.state.location.search).toBe('?project=docs-rag'));
+    await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Create' })).not.toBeInTheDocument());
   });
 });
 
