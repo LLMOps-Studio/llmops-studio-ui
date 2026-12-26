@@ -220,7 +220,8 @@ test.describe('demo script', () => {
 
     await test.step('8. the gate is a workflow in the studio', async () => {
       await page.getByRole('link', { name: 'Open in Studio' }).click();
-      await expect(page.getByText(/Graph valid · \d+ nodes/)).toBeVisible();
+      await expect(page.getByLabel('status succeeded').first()).toBeVisible();
+      await expect(page.getByRole('region', { name: 'State' }).getByRole('button', { name: 'Edit and run' })).toBeVisible();
     });
 
     await test.step('7. promotion needs a PASS', async () => {

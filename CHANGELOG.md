@@ -39,6 +39,7 @@
 
 ### Fixed
 - The list of runs shows every run after a run in Workflow Studio, and follows a run until it ends.
+- The first page after the sign-in keeps what you type while the projects load.
 - The window "New project" closes when the project is made.
 - A long project name does not push the end of the top bar off the page.
 

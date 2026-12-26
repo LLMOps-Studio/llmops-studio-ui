@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useEffect } from 'react';
 import type { Me, Project } from '../api/types';
 import { AppShell } from '../layout/AppShell';
 import { AgentDatasetsCard } from '../pages/AgentDatasetsCard';
@@ -87,6 +88,28 @@ describe('project frame', () => {
     expect(await screen.findByRole('heading', { name: 'Slow page' })).toBeInTheDocument();
     await vi.waitFor(() => expect(router.state.location.search).toBe('?project=lead-personal'));
     expect(router.state.location.pathname).toBe('/slow');
+  });
+
+  it('the first page mounts once, so it keeps what the user typed', async () => {
+    window.localStorage.clear();
+    stub().install();
+    // The project list comes after the user is known.
+    const answer = globalThis.fetch;
+    vi.stubGlobal('fetch', async (...args: Parameters<typeof fetch>) => {
+      const url = args[0] instanceof Request ? args[0].url : String(args[0]);
+      if (url.includes('/api/v1/projects')) await new Promise((resolve) => setTimeout(resolve, 100));
+      return answer(...args);
+    });
+    let mounts = 0;
+    const Form = () => {
+      useEffect(() => void (mounts += 1), []);
+      return <input aria-label="Username" />;
+    };
+    renderRoutes([{ ...routes[0], children: [{ path: '/form', element: <Form /> }] }], '/form');
+
+    expect(await screen.findByRole('button', { name: 'Project: lead (personal)' })).toBeInTheDocument();
+    expect(await screen.findByLabelText('Username')).toBeInTheDocument();
+    expect(mounts).toBe(1);
   });
 
   it('a link with a project opens that project', async () => {
