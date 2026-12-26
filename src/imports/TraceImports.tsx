@@ -15,7 +15,7 @@ import {
   useUploadTraces,
 } from '../api/queries';
 import type { CandidateRecord, CandidateStatus, ImportDetail, TraceFormat } from '../api/types';
-import { Button, Card, CardHeader, EmptyState, ErrorState, Mono, SelectField, Spinner, Table, Td, TextField, Th, useToast } from '../components/ui';
+import { Button, Card, CardHeader, EmptyState, ErrorState, FileField, Mono, SelectField, Spinner, Table, Td, TextField, Th, useToast } from '../components/ui';
 import { ArchiveButton } from '../archive/ArchiveButton';
 import { formatDate } from '../lib/format';
 import { cn } from '../lib/utils';
@@ -130,6 +130,7 @@ function UploadTraces({ onUploaded }: { onUploaded: (id: number) => void }) {
       {
         onSuccess: (detail) => {
           toast(t('{0} records read{1}. Next: map the fields.', detail.records, detail.skipped ? `, ${detail.skipped} skipped` : ''), 'success');
+          setFile(null);
           onUploaded(detail.id);
         },
         onError: (error) => toast(error.message, 'error'),
@@ -147,11 +148,11 @@ function UploadTraces({ onUploaded }: { onUploaded: (id: number) => void }) {
             </option>
           ))}
         </SelectField>
-        <TextField
+        <FileField
           label={t('Trace file')}
-          type="file"
           accept=".json,.jsonl"
-          onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+          file={file}
+          onFile={setFile}
           hint={t('UTF-8, at most 10 MB and 20,000 records.')}
         />
         <Button type="submit" variant="primary" busy={upload.isPending} disabled={!file}>

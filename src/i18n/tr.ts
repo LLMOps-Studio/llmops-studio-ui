@@ -2389,4 +2389,9 @@ export const TR: Record<string, string> = {
   "Passwords": "Parolalar",
   "Only you know your password. If you forget it, an admin sends you a link that works one time, for 24 hours. Your old password works until you use the link, and you can cancel it.": "Parolanızı yalnız siz bilirsiniz. Unutursanız yönetici size bir kez, 24 saat boyunca çalışan bir link gönderir. Linki kullanana kadar eski parolanız çalışır; linki iptal de edebilirsiniz.",
   "End sessions": "Oturumları kapat",
+  "{0} · ready to upload": "{0} · yüklemeye hazır",
+  "Choose a file or drop it here": "Dosya seçin veya buraya bırakın",
+  "{0} MB": "{0} MB",
+  "{0} is uploaded: {1} rows, version 1.": "{0} yüklendi: {1} satır, sürüm 1.",
+  "{0} is uploaded, version 1.": "{0} yüklendi, sürüm 1.",
 };

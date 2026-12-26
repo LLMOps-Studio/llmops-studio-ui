@@ -1,3 +1,5 @@
+import { CircleCheck } from 'lucide-react';
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useAsset, useAssets, useDatasetSample, useDatasets, useMarkOfficial, useProjects } from '../api/queries';
 import type { AssetDetail, AssetKind, AssetRecord } from '../api/types';
@@ -59,6 +61,7 @@ function Assets({ kinds }: { kinds: AssetKind[] }) {
   const datasets = useAssets('dataset');
   const corpora = useAssets('corpus');
   const canWrite = useCanWrite('asset.write');
+  const [uploaded, setUploaded] = useState<AssetDetail | null>(null);
   const lists = kinds.map((kind) => (kind === 'dataset' ? datasets : corpora));
   const error = lists.find((list) => list.error)?.error;
   const pending = lists.some((list) => list.isPending);
@@ -78,7 +81,13 @@ function Assets({ kinds }: { kinds: AssetKind[] }) {
   const upload = canWrite && (
     // "All" uploads a golden set; the Corpora chip uploads a document.
     <div id="upload" className="scroll-mt-24">
-      <UploadForm kind={kinds[0]} onCreated={(asset) => select(asset.id)} />
+      <UploadForm
+        kind={kinds[0]}
+        onCreated={(asset) => {
+          setUploaded(asset);
+          select(asset.id);
+        }}
+      />
     </div>
   );
   if (error) return <ErrorState error={error} />;
@@ -100,6 +109,7 @@ function Assets({ kinds }: { kinds: AssetKind[] }) {
   return (
     <div className="grid items-start gap-3.5 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="flex min-w-0 flex-col gap-3.5">
+        {uploaded && <Uploaded key={uploaded.id} asset={uploaded} />}
         <Card className="overflow-hidden">
           <CardHeader title={kinds.length > 1 ? t('Datasets and corpora') : kinds[0] === 'dataset' ? t('Datasets') : t('Corpora')} />
           <Table aria-label={t('Datasets')}>
@@ -138,6 +148,20 @@ function Assets({ kinds }: { kinds: AssetKind[] }) {
       </div>
       {detail.data && <Versions asset={detail.data} selected={number} onSelect={(version) => select(detail.data.id, version)} />}
     </div>
+  );
+}
+
+/** Says that the upload worked. The form is below the list, so the page goes to this line. */
+function Uploaded({ asset }: { asset: AssetDetail }) {
+  return (
+    <p
+      role="status"
+      ref={(line) => line?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })}
+      className="eb-pop flex items-center gap-2 rounded-xl border border-pass bg-pass-bg/45 px-[18px] py-3 text-sm text-ink"
+    >
+      <CircleCheck aria-hidden className="size-5 shrink-0 text-pass" />
+      {asset.kind === 'dataset' ? t('{0} is uploaded: {1} rows, version 1.', asset.name, asset.latest?.rows ?? 0) : t('{0} is uploaded, version 1.', asset.name)}
+    </p>
   );
 }
 

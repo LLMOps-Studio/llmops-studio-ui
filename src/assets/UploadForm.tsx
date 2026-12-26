@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { useCreateAsset, useSuites } from '../api/queries';
 import type { AssetDetail, AssetKind } from '../api/types';
 import { WritesTo } from '../projects/WritesTo';
-import { Button, Card, CardHeader, ErrorState, SelectField, TextField, useToast } from '../components/ui';
+import { Button, Card, CardHeader, ErrorState, FileField, SelectField, TextField, useToast } from '../components/ui';
 import { t } from '../i18n';
 
 const ACCEPT: Record<AssetKind, string> = {
@@ -39,14 +39,12 @@ export function UploadForm({ kind, onCreated }: { kind: AssetKind; onCreated: (a
       <CardHeader title={kind === 'dataset' ? t('Upload a dataset') : t('Upload a corpus')} actions={<WritesTo />} />
       <form onSubmit={submit} className="grid gap-4 p-4 sm:grid-cols-3">
         <TextField label={t('Name')} required value={name} onChange={(event) => setName(event.target.value)} hint={t('e.g. refund-golden')} />
-        <TextField
+        <FileField
           label={t('File')}
-          type="file"
           accept={ACCEPT[kind]}
-          required
-          onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+          file={file}
+          onFile={setFile}
           hint={kind === 'dataset' ? t('JSONL: one JSON object per line, UTF-8, at most 10 MB.') : t('PDF or plain text, at most 10 MB.')}
-          className="pt-1.5"
         />
         {kind === 'dataset' && (
           <SelectField
